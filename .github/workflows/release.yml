@@ -32,13 +32,12 @@ jobs:
         shell: pwsh
         run: |
           $nsisDir = "C:\Program Files (x86)\NSIS"
+          if (-not (Test-Path "$nsisDir\makensis.exe") -and -not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
           if (Test-Path "$nsisDir\makensis.exe") {
             Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
-          } elseif (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-            choco install nsis -y --no-progress
-            if (Test-Path "$nsisDir\makensis.exe") {
-              Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
-            }
+            $env:PATH = "$nsisDir;$env:PATH"
           }
           makensis /VERSION
 
