@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420">
+  <defs>
+    <mask id="cutout-gap">
+      <rect width="420" height="420" fill="#FFFFFF"/>
+      <circle cx="210" cy="138" r="96" fill="#000000"/>
+    </mask>
+  </defs>
+  <g transform="translate(210, 210) scale(1.22) translate(-210, -205)">
+    <!-- V-образная основа с прозрачным вырезом под круг -->
+    <path d="M 58 118 C 58 102 72 94 88 94 L 138 94 C 158 94 172 106 182 126 L 210 186 L 238 126 C 248 106 262 94 282 94 L 332 94 C 348 94 362 102 362 118 C 362 130 356 142 348 156 L 246 338 C 234 358 222 366 210 366 C 198 366 186 358 174 338 L 72 156 C 64 142 58 130 58 118 Z" fill="#007A87" mask="url(#cutout-gap)"/>
+    
+    <!-- Центральный круг -->
+    <circle cx="210" cy="138" r="74" fill="#13313D"/>
+    
+    <!-- Стрелка загрузки -->
+    <path d="M 210 96 L 210 156 M 184 132 L 210 158 L 236 132" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <line x1="182" y1="178" x2="238" y2="178" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  </g>
+</svg>

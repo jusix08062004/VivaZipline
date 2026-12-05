@@ -1,0 +1,205 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: CI Quality Gate
+    uses: ./.github/workflows/ci.yml
+
+  package-windows:
+    name: Package Windows (x64)
+    needs: gate
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Ensure NSIS (makensis) is available
+        shell: pwsh
+        run: |
+          $nsisDir = "C:\Program Files (x86)\NSIS"
+          if (Test-Path "$nsisDir\makensis.exe") {
+            Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
+          } elseif (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            if (Test-Path "$nsisDir\makensis.exe") {
+              Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
+            }
+          }
+          makensis /VERSION
+
+      - name: Build Windows portable archive & NSIS installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          go tool viva package -target windows -arch amd64 -format nsis,zip -o dist
+          Get-ChildItem dist
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/*
+          if-no-files-found: error
+
+  package-linux:
+    name: Package Linux (x64)
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Linux packaging tools & Viva dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dpkg \
+            rpm \
+            libxcb1 \
+            libxcb-cursor0 \
+            libcairo2 \
+            libfontconfig1 \
+            libpango-1.0-0 \
+            libpangocairo-1.0-0 \
+            libglib2.0-0 \
+            libvulkan1
+
+      - name: Build Linux tar.gz, deb & rpm packages
+        run: |
+          mkdir -p dist
+          go tool viva package -target linux -arch amd64 -format tar.gz,deb,rpm -o dist
+          ls -lh dist
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/*
+          if-no-files-found: error
+
+  package-macos:
+    name: Package macOS (arm64, x64 & Universal)
+    needs: gate
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build macOS arm64, amd64 & universal bundles
+        run: |
+          mkdir -p dist/arm64 dist/amd64 dist/universal
+          VERSION=$(grep -E '^version\s*=' viva.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "Packaging VivaZipline version $VERSION for macOS"
+
+          go tool viva package -target darwin -arch arm64 -format app,zip,dmg -o dist/arm64/VivaZipline.app
+          go tool viva package -target darwin -arch amd64 -format app,zip,dmg -o dist/amd64/VivaZipline.app
+
+          mv dist/arm64/*.zip dist/arm64/*.dmg dist/
+          mv dist/amd64/*.zip dist/amd64/*.dmg dist/
+
+          # Assemble Universal (arm64 + x86_64) .app bundle and archive
+          cp -R dist/arm64/VivaZipline.app dist/universal/VivaZipline.app
+          lipo -create \
+            dist/arm64/VivaZipline.app/Contents/MacOS/vivazipline \
+            dist/amd64/VivaZipline.app/Contents/MacOS/vivazipline \
+            -output dist/universal/VivaZipline.app/Contents/MacOS/vivazipline
+          if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+            codesign --force --deep --options runtime --sign "$APPLE_SIGNING_IDENTITY" dist/universal/VivaZipline.app
+          fi
+          ditto -c -k --sequesterRsrc --keepParent \
+            dist/universal/VivaZipline.app \
+            "dist/vivazipline-${VERSION}-darwin-universal.zip"
+
+          ls -lh dist/*.zip dist/*.dmg
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: |
+            dist/*.zip
+            dist/*.dmg
+          if-no-files-found: error
+
+  package-extensions:
+    name: Package Browser Extensions
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build Chrome, Edge & Firefox extension archives
+        run: |
+          go run tools/build_extensions.go
+          ls -lh build/extensions/*.zip build/extensions/*.xpi
+
+      - name: Upload browser extension artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-extensions
+          path: |
+            build/extensions/*.zip
+            build/extensions/*.xpi
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [package-windows, package-linux, package-macos, package-extensions]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

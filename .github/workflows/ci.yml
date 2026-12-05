@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Format, Vet & Extensions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet and viva vet
+        run: |
+          go vet ./...
+          go tool viva vet
+
+      - name: Cross-platform go vet
+        run: |
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=linux GOARCH=amd64 go vet ./...
+
+      - name: Verify browser extension bundling
+        run: go run tools/build_extensions.go
+
+  test:
+    name: Test & Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Linux X11, Cairo, Pango & Vulkan software dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxcb1 \
+            libxcb-shape0 \
+            libx11-xcb1 \
+            libxkbcommon-x11-0 \
+            libxcb-cursor0 \
+            libcairo2 \
+            libfontconfig1 \
+            libpango-1.0-0 \
+            libpangocairo-1.0-0 \
+            libglib2.0-0 \
+            libvulkan1 \
+            mesa-vulkan-drivers \
+            xvfb \
+            fonts-dejavu-core
+
+      - name: Run test suite (Linux)
+        if: runner.os == 'Linux'
+        env:
+          HOME: ${{ runner.temp }}/viva-home
+          VIVA_SOFTWARE_RENDERING: '1'
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+        run: |
+          mkdir -p "$HOME"
+          xvfb-run -a go test -v -count=1 ./...
+
+      - name: Run test suite (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VIVA_SOFTWARE_RENDERING: '1'
+        run: |
+          go tool viva vet
+          go test -v -count=1 ./...
+
+      - name: Run test suite (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          go vet ./...
+          go tool viva vet
+          go test -v -race -count=1 ./...
+
+      - name: Build release & headless binaries (Linux amd64)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p build
+          go tool viva build -target linux -arch amd64 -o build/vivazipline-linux-amd64
+          go build -tags vivahead -o build/vivazipline-headless .
+
+      - name: Verify headless GUI smoke render (Linux)
+        if: runner.os == 'Linux'
+        env:
+          HOME: ${{ runner.temp }}/viva-headless-home
+          VIVA_HEADLESS: '1'
+          VIVA_SOFTWARE_RENDERING: '1'
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+        run: |
+          mkdir -p "$HOME"
+          xvfb-run -a ./build/vivazipline-headless layout >/dev/null
+          rm -rf build/vivazipline-linux-amd64 build/vivazipline-headless
+
+      - name: Build release & headless binaries (Windows amd64)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          go tool viva build -target windows -arch amd64 -o build/vivazipline-windows-amd64.exe
+          go build -tags vivahead -o build/vivazipline-headless.exe .
+
+      - name: Build release & headless binaries (macOS arm64 & amd64)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build
+          go tool viva build -target darwin -arch arm64 -o build/vivazipline-darwin-arm64
+          go tool viva build -target darwin -arch amd64 -o build/vivazipline-darwin-amd64
+          go build -tags vivahead -o build/vivazipline-headless .

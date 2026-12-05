@@ -1,0 +1,25 @@
+# Build artifacts & compiled binaries
+/build/
+/dist/
+/release-assets/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Logs and local runtime state
+*.log
+/zipline-data/

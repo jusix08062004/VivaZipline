@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  
+  <g transform="translate(256, 256) scale(1.24) translate(-256, -251)">
+    <!-- Компактная V-образная основа с мягкими краями -->
+    <path d="M 104 164 C 104 148 118 140 134 140 L 184 140 C 204 140 218 152 228 172 L 256 232 L 284 172 C 294 152 308 140 328 140 L 378 140 C 394 140 408 148 408 164 C 408 176 402 188 394 202 L 292 384 C 280 404 268 412 256 412 C 244 412 232 404 220 384 L 118 202 C 110 188 104 176 104 164 Z" fill="#007A87"/>
+    
+    <!-- Равномерный защитный зазор -->
+    <circle cx="256" cy="184" r="94" fill="#FFFFFF"/>
+    
+    <!-- Центральный круг -->
+    <circle cx="256" cy="184" r="74" fill="#13313D"/>
+    
+    <!-- Стрелка загрузки -->
+    <path d="M 256 142 L 256 202 M 230 178 L 256 204 L 282 178" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <line x1="228" y1="224" x2="284" y2="224" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  </g>
+
+</svg>
