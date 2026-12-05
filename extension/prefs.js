@@ -1,17 +1,10 @@
-// Zipline: the extension's settings, and its keyboard shortcuts. Loaded after background.js (importScripts
-// in Chrome, listed after it in the Firefox manifest); it uses its helpers.
-//
-// The settings live in the app (Options → Browser) and come with each ping (config.browser). A copy is
-// kept here (storage.local "prefs") for when the app isn't running; a change made here then (the popup's
-// toggles, a video button's "Don't show on this site") takes effect at once and goes to the app as soon
-// as it answers again ("prefsDirty"). Settings an older version kept here go to the app once.
+// VivaZipline extension settings and keyboard shortcuts.
+// Synced with the desktop app (Settings -> Browser) on each ping.
 
-const LEGACY = { intercept: null, minKB: null, skipExts: null, videoButton: null, noButtonHosts: null };
 let prefsChain = Promise.resolve();
 const prefsDo = f => (prefsChain = prefsChain.then(f).catch(() => {}));
 
-// syncPrefs runs after each ping that worked: a change made while the app was away goes to it first,
-// then the app's settings become the copy here.
+// syncPrefs pushes pending offline popup changes first, then mirrors desktop settings locally.
 function syncPrefs() {
   return prefsDo(async () => {
     const s = await B.storage.local.get({ prefs: null, prefsDirty: false });
@@ -25,7 +18,7 @@ function syncPrefs() {
   });
 }
 
-// setPrefs changes some settings here and in the app (later, if it isn't running).
+// setPrefs updates local prefs immediately and sends the delta to VivaZipline when connected.
 function setPrefs(change) {
   return prefsDo(async () => {
     const cur = { ...DEFAULTS, ...((await B.storage.local.get({ prefs: null })).prefs || {}), ...change };
@@ -37,62 +30,46 @@ function setPrefs(change) {
   });
 }
 
-// what an older version kept here goes to the app (once)
-B.storage.local.get(LEGACY).then(old => {
-  if (Object.values(old).every(v => v == null)) return;
-  const change = {};
-  if (old.intercept != null) change.takeover = !!old.intercept;
-  if (old.minKB != null) change.minKB = +old.minKB || 0;
-  if (old.skipExts != null) change.skipTypes = String(old.skipExts);
-  if (old.videoButton != null) change.videoButton = !!old.videoButton;
-  if (Array.isArray(old.noButtonHosts)) change.noButton = old.noButtonHosts;
-  return prefsDo(async () => {
-    const cur = { ...DEFAULTS, ...((await B.storage.local.get({ prefs: null })).prefs || {}), ...change };
-    await B.storage.local.set({ prefs: cur, prefsDirty: true });
-    await B.storage.local.remove(Object.keys(LEGACY));
-  }).then(() => appUp && syncPrefs());
-}).catch(() => {});
-
-// ---- the popup, and the video button's menu
-B.runtime.onMessage.addListener((msg, sender, reply) => {
+// ---- Popup and video overlay messages
+B.runtime.onMessage.addListener((msg, _sender, reply) => {
   switch (msg && msg.type) {
-    case "prefs": settings().then(prefs => reply({ prefs, theme: (appCfg && appCfg.theme) || "" })); return true;
-    case "set-prefs": setPrefs(msg.change || {}).then(reply); return true;
-    case "hide-button": (async () => { // "Don't show on this site"
-      const host = String(msg.host || "").toLowerCase(), s = await settings();
-      reply(host && !s.noButton.includes(host) ? await setPrefs({ noButton: [...s.noButton, host] }) : { ok: true });
-    })(); return true;
-    case "show-app": call("show", { page: msg.page || "" }, 3000, { start: true }).then(r => reply({ ok: !!r })); return true; // "Open Zipline", Options → Browser
+    case "prefs":
+      settings().then(prefs => reply({ prefs, theme: (appCfg && appCfg.theme) || "" }));
+      return true;
+    case "set-prefs":
+      setPrefs(msg.change || {}).then(reply);
+      return true;
+    case "hide-button":
+      (async () => {
+        const host = String(msg.host || "").toLowerCase();
+        const s = await settings();
+        reply(host && !s.noButton.includes(host) ? await setPrefs({ noButton: [...s.noButton, host] }) : { ok: true });
+      })();
+      return true;
+    case "show-app":
+      call("show", { page: msg.page || "" }, 3000, { start: true }).then(r => reply({ ok: !!r }));
+      return true;
   }
 });
 
-// ---- keyboard shortcuts (manifest "commands"; the browser's own shortcut opens the popup)
-// "Download with Zipline": the link under the pointer (links.js notes it), else this page's video.
-B.commands && B.commands.onCommand.addListener((name, tab) => { if (name === "zl-download") hotkeyDownload(tab); });
+// ---- Keyboard shortcut (Alt+Shift+Z): hovered link first, else active video on the page
+B.commands && B.commands.onCommand.addListener((name, tab) => {
+  if (name === "zl-download") hotkeyDownload(tab);
+});
+
 async function hotkeyDownload(tab) {
   if (!tab) [tab] = await B.tabs.query({ active: true, currentWindow: true });
   if (!tab || !/^https?:/i.test(tab.url || "")) return notifyBadge("off");
-  let link = null;
+  let pageData = null;
   try {
-    const res = await B.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: () => globalThis.__ziplineHover || null });
-    for (const r of res || []) if (r.result && r.result.url && (!link || r.result.t > link.t)) link = r.result;
+    pageData = await B.tabs.sendMessage(tab.id, { type: "zl-read-page" }, { frameId: 0 });
   } catch {}
-  if (link) {
+  const link = pageData && pageData.hover;
+  if (link && link.url) {
     if (!(await pingNow()) || !(await send(link.url, link.page || tab.url, "", tab.title || "", await ctxOfTab(tab)))) notifyBadge("off");
     return;
   }
-  let src = ""; // (the page's biggest video, as the video button would send it, when nothing else was seen)
-  try {
-    const res = await B.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
-      let best = null;
-      for (const v of document.querySelectorAll("video")) {
-        const r = v.getBoundingClientRect(), s = v.currentSrc || v.src;
-        if (s && !s.startsWith("blob:") && (!best || r.width * r.height > best.a)) best = { s, a: r.width * r.height };
-      }
-      return best && best.s;
-    } });
-    src = (res && res[0] && res[0].result) || "";
-  } catch {}
+  const src = (pageData && pageData.videoSrc) || "";
   const items = await mediaList(tab.id, src).catch(() => []);
   const r = items.length ? await sendMedia(tab.id, items[0].url, tab.url) : null;
   if (!r || !r.ok) notifyBadge("off");

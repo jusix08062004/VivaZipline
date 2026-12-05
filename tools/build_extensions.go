@@ -99,6 +99,16 @@ func validateManifest(path string) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		log.Fatalf("invalid json in %s: %v", path, err)
 	}
+	if _, hasKey := doc["key"]; hasKey {
+		log.Fatalf("%s must not contain store-rejected \"key\" field", path)
+	}
+	if perms, ok := doc["permissions"].([]any); ok {
+		for _, p := range perms {
+			if s, _ := p.(string); s == "scripting" || s == "activeTab" {
+				log.Fatalf("%s contains removed permission %q", path, s)
+			}
+		}
+	}
 }
 
 func buildTarget(srcRoot, dstDir, archivePath, manifestFile string) error {
@@ -134,7 +144,7 @@ func buildTarget(srcRoot, dstDir, archivePath, manifestFile string) error {
 			}
 			relSlash = "manifest.json"
 		}
-		if strings.HasPrefix(relSlash, ".") {
+		if strings.HasPrefix(relSlash, ".") || strings.HasSuffix(strings.ToLower(relSlash), ".md") {
 			return nil
 		}
 

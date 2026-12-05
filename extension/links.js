@@ -71,4 +71,27 @@
       else location.assign(href);
     });
   }, true);
+
+  // Reply to background page-metadata and hotkey-target queries without requiring scripting permission.
+  B.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (!msg || msg.type !== "zl-read-page") return;
+    const meta = s => ((document.querySelector(s) || {}).content || "").trim();
+    let dur = 0, bestVideo = null;
+    for (const v of document.querySelectorAll("video")) {
+      if (isFinite(v.duration) && v.duration > dur) dur = v.duration;
+      const r = v.getBoundingClientRect(), s = v.currentSrc || v.src;
+      if (s && !s.startsWith("blob:") && (!bestVideo || r.width * r.height > bestVideo.area)) {
+        bestVideo = { src: s, area: r.width * r.height };
+      }
+    }
+    reply({
+      og: meta('meta[property="og:title"], meta[name="og:title"]'),
+      tw: meta('meta[name="twitter:title"], meta[property="twitter:title"]'),
+      site: meta('meta[property="og:site_name"]'),
+      doc: document.title || "",
+      dur,
+      hover: globalThis.__ziplineHover || null,
+      videoSrc: bestVideo ? bestVideo.src : "",
+    });
+  });
 })();

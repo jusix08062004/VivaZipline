@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "VivaZipline Download Catcher",
-  "version": "1.0.0",
-  "description": "Send links, videos and downloads to the VivaZipline Download Manager app for fast multi-connection downloading.",
+  "version": "1.0.1",
+  "description": "Send links, videos, and downloads to VivaZipline Download Manager for fast multi-connection downloading.",
   "minimum_chrome_version": "116",
   "permissions": [
     "alarms",
@@ -12,9 +12,7 @@
     "storage",
     "nativeMessaging",
     "webRequest",
-    "declarativeNetRequestWithHostAccess",
-    "scripting",
-    "activeTab"
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -51,13 +49,13 @@
       "suggested_key": {
         "default": "Alt+Shift+Z"
       },
-      "description": "Download the link under the pointer (or this page's video) with VivaZipline"
+      "description": "Download hovered link or active video with VivaZipline"
     },
     "_execute_action": {
       "suggested_key": {
         "default": "Alt+Shift+X"
       },
-      "description": "Open VivaZipline's menu"
+      "description": "Open VivaZipline menu"
     }
   },
   "action": {
@@ -71,8 +69,8 @@
   },
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzSBptvLToADVCPHjxHglFZ2hmXjjBeT34te/XOrde8k/Z8Fd60CYpxwoxjbTPqhMs5oqlX6vnZPoldq8OtHOao7H7a3tTE1aWtMuuKf1p1nHvL9eD4mqA+tCYLhoFw1J5iAWqjr2d1DrC2HeSKRgy0Szu7n0WL9x0yL5dP96mcLh4UCM1xfSbXu3ey01arUxaYuw8f3NN9m3RsQv0RhGxTiP54S+JlQRvcRjki+3WPlQUPn/XlYVMo67SW0LgDegMwyQ2JfIuj9DnT8sufoxl+TiKrrN7JBABOd1WJgepEU4Ci6yauD40n62A3ul6TDE5XnJMh15jbI4ZYpJZ5JmqwIDAQAB"
+  }
 }

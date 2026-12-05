@@ -12,10 +12,10 @@
 // other, the toolbar button shows "!" and the popup says which side needs updating (linkpopup.js).
 (() => {
   const LB = globalThis.browser ?? globalThis.chrome;
-  const HOST = "app.zipline.host";
+  const HOST = "app.vivazipline.host";
   const HTTP = "http://127.0.0.1:17890";
   const VERSION = LB.runtime.getManifest().version;
-  const MIN_APP = "1.0"; // the oldest Zipline this extension works with
+  const MIN_APP = "0.4.0"; // oldest VivaZipline desktop version supported by this extension
   const enc = new TextEncoder();
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
   const randHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -45,8 +45,8 @@
     if (state.need) { // (again each time: other code clears the badge after its own messages)
       LB.action.setBadgeBackgroundColor({ color: "#d93a3a" });
       LB.action.setBadgeText({ text: "!" });
-      LB.action.setTitle({ title: state.need === "app" ? "Zipline needs updating" : "The Zipline extension needs updating" });
-    } else if (badged) { LB.action.setBadgeText({ text: "" }); LB.action.setTitle({ title: "Zipline" }); }
+      LB.action.setTitle({ title: state.need === "app" ? "VivaZipline needs updating" : "The VivaZipline extension needs updating" });
+    } else if (badged) { LB.action.setBadgeText({ text: "" }); LB.action.setTitle({ title: "VivaZipline" }); }
     badged = !!state.need;
   }
   // handshake: the app's version and the oldest extension it takes, from a reply's headers or the host's envelope

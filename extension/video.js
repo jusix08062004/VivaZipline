@@ -32,9 +32,9 @@
   :host{all:initial}
   *{box-sizing:border-box;font:500 13px/1.3 "Segoe UI",system-ui,-apple-system,sans-serif}
   .btn{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 10px;border:0;border-radius:999px;cursor:pointer;max-width:min(340px,calc(100vw - 16px));
-    background:#1a6cf0;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;transition:background .15s,opacity .15s}
+    background:#148291;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;transition:background .15s,opacity .15s}
   .lbl{overflow:hidden;text-overflow:ellipsis}
-  .btn:hover{background:#155fd6}
+  .btn:hover{background:#106e7b}
   .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .btn.ok{background:#1f9d55}.btn.bad{background:#d93a3a}
   .btn svg{flex:none}
@@ -118,8 +118,8 @@
   async function sendOne(url) {
     closeMenu(); setLabel("Sending…");
     const r = await msg({ type: "send-media", url, frameUrl: location.href });
-    if (r && r.ok) setLabel("Sent to Zipline ✓", "ok");
-    else setLabel(r && r.error ? r.error : "Couldn't reach Zipline", "bad");
+    if (r && r.ok) setLabel("Sent to VivaZipline ✓", "ok");
+    else setLabel(r && r.error ? r.error : "Couldn't reach VivaZipline", "bad");
     setTimeout(() => { setLabel("Download video"); }, 2600);
   }
 

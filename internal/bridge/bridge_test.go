@@ -53,4 +53,13 @@ func TestExtensionBridgePingAndCheck(t *testing.T) {
 	if !mgr.SettingsSnapshot().Browser.Takeover {
 		t.Fatal("expected Browser.Takeover to be updated via extension bridge")
 	}
+
+	raw := nmManifestJSON(`C:\Program Files\VivaZipline\vivazipline.exe`, true)
+	var doc nmManifest
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("invalid nmManifestJSON: %v", err)
+	}
+	if doc.Name != "app.vivazipline.host" || len(doc.AllowedExtensions) != 1 || doc.AllowedExtensions[0] != "vivazipline@vivazipline.dev" {
+		t.Fatalf("unexpected firefox native host manifest: %+v", doc)
+	}
 }

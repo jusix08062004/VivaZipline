@@ -19,13 +19,23 @@ import (
 )
 
 const (
-	nmHostName   = "app.zipline.host"
-	firefoxExtID = "zipline-catcher@zipline.app"
+	nmHostName   = "app.vivazipline.host"
+	firefoxExtID = "vivazipline@vivazipline.dev"
 	nmMaxOut     = 1 << 20
 	nmMaxIn      = 64 << 20
 )
 
-var chromeExtIDs = []string{"oogcbnoijbeekgjdkkjcbdbnhhjjbalf"}
+var chromeExtIDs = func() []string {
+	ids := []string{"oogcbnoijbeekgjdkkjcbdbnhhjjbalf"}
+	if extra := strings.TrimSpace(os.Getenv("VIVAZIPLINE_CHROME_EXT_IDS")); extra != "" {
+		for _, part := range strings.Split(extra, ",") {
+			if id := strings.TrimSpace(part); id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
+}()
 
 // NativeHostCaller reports the browser extension origin/id when started as a native messaging host.
 func NativeHostCaller(args []string) (string, bool) {

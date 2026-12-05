@@ -1,7 +1,7 @@
 [app]
 name = "VivaZipline"
 id = "dev.vivazipline.app"
-version = "0.4.1"
+version = "0.4.2"
 executable = "vivazipline"
 package = "."
 icon = "assets/app_icon_light.png"

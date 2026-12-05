@@ -11,20 +11,20 @@
     let st = up ? "Connected" : "App not running", dot = up ? "ok" : "bad", msg = "", btn = "", warn = false;
     if (s.need === "app") {
       st = "Update needed"; dot = "bad"; warn = true;
-      msg = `This Zipline${s.app ? ` (${s.app})` : ""} is too old for the extension. Update Zipline to ${s.minApp} or later.`;
+      msg = `VivaZipline${s.app ? ` (${s.app})` : ""} is older than required (${s.minApp}+).`;
     } else if (s.need === "ext") {
       warn = true;
-      msg = `Update the extension: Zipline ${s.app} works with the extension ${s.minExt} or later, and this is ${s.version}.`;
+      msg = `Extension update needed: VivaZipline ${s.app} requires ${s.minExt}+ (current ${s.version}).`;
     } else if (!up && s.pair === "pending") {
       st = "Waiting for you"; dot = "";
-      msg = "Zipline's window asks whether to let this browser in. Choose Allow there.";
+      msg = "Approve pairing in the VivaZipline window.";
     } else if (!up && (s.pair === "needed" || s.pair === "denied" || s.pair === "rejected")) {
       st = "Not connected";
-      msg = s.pair === "denied" ? "Zipline turned this browser down." : s.pair === "rejected" ? "Zipline no longer knows this browser." : "Connect this browser to Zipline. Its window asks you to allow it.";
+      msg = s.pair === "denied" ? "VivaZipline declined pairing." : s.pair === "rejected" ? "VivaZipline unpaired this browser." : "Connect this browser to VivaZipline via pairing prompt.";
       btn = asked === "pair" ? "Asking…" : "Connect";
     } else if (!up && s.host) {
-      msg = "Zipline isn't running.";
-      btn = asked === "start" ? "Starting…" : "Start Zipline";
+      msg = "VivaZipline isn't running.";
+      btn = asked === "start" ? "Starting…" : "Start VivaZipline";
     }
     el("dot").className = "dot " + dot;
     el("st").textContent = st;

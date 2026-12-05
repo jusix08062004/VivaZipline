@@ -12,7 +12,7 @@ const DEFAULTS = { takeover: false, minKB: 256, skipTypes: "html htm php asp asp
 const BLOCKED = ["youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com", "netflix.com", "nflxvideo.net",
   "disneyplus.com", "primevideo.com", "amazonvideo.com", "hulu.com", "max.com", "hbomax.com", "spotify.com",
   "tv.apple.com", "peacocktv.com", "paramountplus.com", "crunchyroll.com"];
-const BLOCKED_MSG = "Zipline doesn't download from YouTube or DRM-protected streaming services";
+const BLOCKED_MSG = "VivaZipline doesn't download from YouTube or DRM-protected streaming services";
 let blockedList = BLOCKED;
 const isBlockedHost = h => !!h && blockedList.some(b => h === b || h.endsWith("." + b));
 function useAppList(cfg) {
@@ -44,7 +44,6 @@ async function ping(start) { // start: the native host may start Zipline when it
     B.storage.local.set({ appCfg });
   }
   if (r && Array.isArray(r.refresh)) r.refresh.forEach(startRefresh);
-  if (r && Array.isArray(r.grab) && typeof startGrab === "function") r.grab.forEach(startGrab); // (grab.js)
   if (r && typeof takeJobs === "function") takeJobs(r); // downloads to hand back, cookies to send (takeover.js)
   return !!r;
 }
@@ -156,15 +155,13 @@ async function request(url, referer = "", filename = "", title = "", ctx = {}) {
 // sent the link (Download with Zipline), so it may start Zipline.
 async function sendRes(url, referer = "", filename = "", title = "", ctx = {}) {
   const r = await call("add", await request(url, referer, filename, title, ctx), 5000, { start: true });
-  return r && r.ok !== false ? { ok: true } : { ok: false, error: (r && r.error) || "Couldn't reach Zipline" };
+  return r && r.ok !== false ? { ok: true } : { ok: false, error: (r && r.error) || "Couldn't reach VivaZipline" };
 }
 const send = async (...a) => (await sendRes(...a)).ok;
 
 const MENUS = [
-  { id: "zl-link", title: "Download with Zipline", contexts: ["link"] },
-  { id: "zl-media", title: "Download this media with Zipline", contexts: ["image", "video", "audio"] },
-  { id: "zl-all", title: "Download all links with Zipline…", contexts: ["page", "frame", "selection"] },
-  { id: "zl-scan", title: "Scan this site with Zipline…", contexts: ["page", "frame"] },
+  { id: "zl-link", title: "Download with VivaZipline", contexts: ["link"] },
+  { id: "zl-media", title: "Download this media with VivaZipline", contexts: ["image", "video", "audio"] },
 ];
 async function setupMenus() {
   try { await B.contextMenus.removeAll(); } catch {}
@@ -174,15 +171,6 @@ B.runtime.onInstalled.addListener(setupMenus);
 B.runtime.onStartup.addListener(setupMenus);
 
 B.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === "zl-all") {
-    const r = await sendPageLinks(tab, info.frameId);
-    if (!r.ok) notifyBadge("off");
-    return;
-  }
-  if (info.menuItemId === "zl-scan") {
-    if (!(await scanSite(tab)).ok) notifyBadge("off");
-    return;
-  }
   const url = info.linkUrl || info.srcUrl;
   if (!url || !/^(https?|ftps?|magnet):/i.test(url)) return;
   if (!(await pingNow())) { notifyBadge("off"); return; }
@@ -232,7 +220,7 @@ function updateMedia(tabId, change) {
     const list = await mediaFor(tabId);
     change(list);
     await B.storage.session.set({ [mediaKey(tabId)]: list });
-    B.action.setBadgeBackgroundColor({ tabId, color: "#1a6cf0" });
+    B.action.setBadgeBackgroundColor({ tabId, color: "#148291" });
     const n = shown(list).length;
     B.action.setBadgeText({ tabId, text: n ? String(n) : "" });
   }).catch(() => {});
@@ -649,16 +637,7 @@ function cleanTitle(raw, host = "", site = "") {
   return t.slice(0, 120);
 }
 
-// readPage runs inside the page: what it calls its video, and how long a playing one is
-function readPage() {
-  const meta = s => ((document.querySelector(s) || {}).content || "").trim();
-  let dur = 0;
-  for (const v of document.querySelectorAll("video")) if (isFinite(v.duration) && v.duration > dur) dur = v.duration;
-  return { og: meta('meta[property="og:title"], meta[name="og:title"]'), tw: meta('meta[name="twitter:title"], meta[property="twitter:title"]'),
-    site: meta('meta[property="og:site_name"]'), doc: document.title || "", dur };
-}
-
-// pageInfo: the page's title (og:title, twitter:title, then the document's, cleaned) and a playing video's length
+// pageInfo: reads page title and playing video duration via content script (links.js).
 async function pageInfo(tabId) {
   const c = pageCache.get(tabId);
   if (c && Date.now() - c.t < 3000) return c.info;
@@ -668,8 +647,8 @@ async function pageInfo(tabId) {
   const host = hostOf(tab && tab.url);
   let top = null;
   try {
-    const res = await B.scripting.executeScript({ target: { tabId, allFrames: true }, func: readPage });
-    for (const r of res || []) if (r.result) { if (r.frameId === 0) top = r.result; info.dur = Math.max(info.dur, r.result.dur || 0); }
+    top = await B.tabs.sendMessage(tabId, { type: "zl-read-page" }, { frameId: 0 });
+    if (top && top.dur) info.dur = Math.max(info.dur, top.dur || 0);
   } catch {}
   info.title = cleanTitle((top && (top.og || top.tw || top.doc)) || (tab && tab.title) || "", host, top ? top.site : "");
   pageCache.set(tabId, { t: Date.now(), info });
@@ -704,7 +683,7 @@ async function mediaList(tabId, src) {
 async function sendMedia(tabId, url, frameUrl) {
   let tab = null;
   try { tab = await B.tabs.get(tabId); } catch {}
-  if (!(await pingNow())) return { ok: false, error: "Zipline isn't running" };
+  if (!(await pingNow())) return { ok: false, error: "VivaZipline isn't running" };
   const list = await mediaFor(tabId);
   const e = list.find(x => splitShown(x) && x.url === url) || list.find(x => x.kind !== "split" && covers(x, { url: url.split("#")[0], kind: "video" }));
   const split = e && e.kind === "split" ? e.files.map(f => f.url) : null; // (newest first: the app takes the newest picture's video)
@@ -716,7 +695,7 @@ async function sendMedia(tabId, url, frameUrl) {
     url: target, referer: h ? h.referer : (frameUrl || tab?.url || ""), origin: h ? h.origin : "", userAgent: (h && h.ua) || navigator.userAgent,
     cookie: h && !h.cookie ? "" : await cookieHeader(target, ctx), title: page.title, private: ctx.private, ...(split ? { split } : {}),
   }, 5000);
-  return r && r.ok !== false ? { ok: true } : { ok: false, error: (r && r.error) || "Couldn't reach Zipline" };
+  return r && r.ok !== false ? { ok: true } : { ok: false, error: (r && r.error) || "Couldn't reach VivaZipline" };
 }
 
 // ---- Taking over browser downloads: takeover.js ------------------------------------------
@@ -760,69 +739,8 @@ B.runtime.onMessage.addListener((msg, sender, reply) => {
     case "is-blocked": reply({ blocked: isBlockedHost(msg.host), message: blockedMsg() }); return;
     case "key-link": keyLink(msg, sender).then(reply); return true;
     case "bypass": addBypass(msg.url); reply({ ok: true }); return;
-    case "page-links": {
-      B.tabs.get(msg.tabId).then(tab => sendPageLinks(tab)).then(reply, e => reply({ ok: false, error: String(e && e.message || e) }));
-      return true;
-    }
-    case "scan-site": {
-      B.tabs.get(msg.tabId).then(tab => scanSite(tab)).then(reply, e => reply({ ok: false, error: String(e && e.message || e) }));
-      return true;
-    }
   }
 });
-
-// ---- "Download all links on this page" -------------------------------------------------
-// Collects every link, image and media source on the page (all frames) and hands the list
-// to Zipline, which opens a picker. No cookies go along: when you press Download there, the app
-// asks for those of the chosen files' sites only (a cookie job, takeover.js).
-
-function collectPageLinks() {
-  const out = [], seen = new Set();
-  const add = (u, text) => {
-    try {
-      const url = new URL(u, document.baseURI);
-      if (!/^(https?|ftps?):$/.test(url.protocol)) return;
-      url.hash = "";
-      const k = url.href;
-      if (seen.has(k) || out.length >= 5000) return;
-      seen.add(k);
-      out.push({ url: k, text: (text || "").replace(/\s+/g, " ").trim().slice(0, 140) });
-    } catch {}
-  };
-  const sel = getSelection && getSelection();
-  const inSel = el => !sel || sel.isCollapsed || sel.containsNode(el, true);
-  document.querySelectorAll("a[href], area[href]").forEach(a => inSel(a) && add(a.href, a.textContent || a.title || a.getAttribute("aria-label")));
-  document.querySelectorAll("img").forEach(i => inSel(i) && add(i.currentSrc || i.src, i.alt));
-  document.querySelectorAll("video, audio").forEach(v => {
-    if (!inSel(v)) return;
-    if (v.currentSrc && !v.currentSrc.startsWith("blob:")) add(v.currentSrc, document.title);
-    v.querySelectorAll("source[src]").forEach(s => add(s.src, document.title));
-  });
-  return out;
-}
-
-async function sendPageLinks(tab, frameId) {
-  if (!tab || !/^https?:/i.test(tab.url || "")) return { ok: false, error: "Open a web page first" };
-  if (!(await pingNow())) return { ok: false, error: "Zipline isn't running" };
-  let results;
-  try {
-    const target = frameId ? { tabId: tab.id, frameIds: [frameId] } : { tabId: tab.id, allFrames: true };
-    results = await B.scripting.executeScript({ target, func: collectPageLinks });
-  } catch (e) {
-    return { ok: false, error: "This page doesn't allow extensions to read it" };
-  }
-  const seen = new Set(), links = [];
-  for (const r of results || []) for (const l of r.result || []) if (!seen.has(l.url)) { seen.add(l.url); links.push(l); }
-  if (!links.length) return { ok: false, error: "No links found on this page" };
-  const ctx = await ctxOfTab(tab); // (where the cookies are, for when the app asks)
-  const r = await call("links", { page: tab.url, title: tab.title || "", links, userAgent: navigator.userAgent, ctx, private: ctx.private }, 8000, { start: true });
-  if (r && r.ok && typeof waitJobs === "function") waitJobs(); // (the picker may ask for cookies soon)
-  return r && r.ok ? { ok: true, count: links.length } : { ok: false, error: (r && r.error) || "Couldn't reach Zipline" };
-}
-
-// Site grabber helpers ("Scan this site", pages the app asks the browser to open): grab.js. Chrome loads it
-// here; Firefox lists it before this file in its manifest.
-try { importScripts("grab.js"); } catch {}
 
 // ---- Fresh links for expired downloads ----------------------------------------------------
 // When a download's link runs out, Zipline asks (in its ping reply) for the page it came from.
@@ -888,24 +806,9 @@ async function offer(st, urls, referer) {
   if (r && (r.matched || r.gone)) st.finish(true);
 }
 
-// links on the page that may be the file: same name first, then anything that says "download"
-async function scanPage(st) {
-  if (st.done || st.tabId == null) return;
-  let results = [];
-  try { results = await B.scripting.executeScript({ target: { tabId: st.tabId, allFrames: true }, func: collectPageLinks }); } catch { return; }
-  const want = plainName(st.job.name), named = [], maybe = [];
-  for (const r of results || []) for (const l of r.result || []) {
-    if (plainName(baseName(l.url)) === want || (l.text || "").toLowerCase().includes(want)) named.push(l.url);
-    else if (/download|get[-_ ]?file|mirror/i.test(l.url + " " + (l.text || ""))) maybe.push(l.url);
-  }
-  await offer(st, named.concat(maybe.slice(0, 8)));
-}
-
 B.tabs.onUpdated.addListener((tabId, info) => {
   const st = info.status === "complete" && refreshFor(tabId);
   if (!st) return;
-  setTimeout(() => scanPage(st), 1500);
-  setTimeout(() => scanPage(st), 7000); // pages that show the link after a moment
 });
 
 // a reply in that tab that is the file (or looks like it)
