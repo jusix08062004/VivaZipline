@@ -2,10 +2,12 @@ package uiapp
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/vivaui/viva/app"
@@ -162,7 +164,12 @@ type Model struct {
 func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 	lang := DetectDefaultLang(app.PreferredLanguages())
 	langIdx := LangIndex(lang)
-	dark := app.SystemAppearance() == app.AppearanceDark
+	// Querying Cocoa dark appearance invokes dispatch_sync on the macOS main queue,
+	// which deadlocks in `go test` where testing.tRunner owns the main thread.
+	dark := false
+	if !testing.Testing() && os.Getenv("VIVA_HEADLESS") == "" {
+		dark = app.SystemAppearance() == app.AppearanceDark
+	}
 
 	mod := &Model{
 		Manager:         m,

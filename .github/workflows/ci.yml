@@ -89,7 +89,7 @@ jobs:
       - name: Run test suite (Linux)
         if: runner.os == 'Linux'
         env:
-          HOME: ${{ runner.temp }}/viva-home
+          HOME: /tmp/vz
           VIVA_SOFTWARE_RENDERING: '1'
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run: |
@@ -123,7 +123,7 @@ jobs:
       - name: Verify headless test & release CLI (Linux)
         if: runner.os == 'Linux'
         env:
-          HOME: ${{ runner.temp }}/viva-headless-home
+          HOME: /tmp/vz
           VIVA_HEADLESS: '1'
           VIVA_SOFTWARE_RENDERING: '1'
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
