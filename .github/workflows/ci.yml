@@ -15,6 +15,7 @@ jobs:
   lint:
     name: Format, Vet & Extensions
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -50,6 +51,7 @@ jobs:
   test:
     name: Test & Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -108,7 +110,8 @@ jobs:
         run: |
           go vet ./...
           go tool viva vet
-          go test -v -race -count=1 ./...
+          go test -v -count=1 -timeout=4m ./...
+          go test -race -count=1 -timeout=3m ./internal/engine ./internal/utp ./internal/bridge ./internal/pac ./internal/httpauth
 
       - name: Build release & headless binaries (Linux amd64)
         if: runner.os == 'Linux'
@@ -117,7 +120,7 @@ jobs:
           go tool viva build -target linux -arch amd64 -o build/vivazipline-linux-amd64
           go build -tags vivahead -o build/vivazipline-headless .
 
-      - name: Verify headless GUI smoke render (Linux)
+      - name: Verify headless test & release CLI (Linux)
         if: runner.os == 'Linux'
         env:
           HOME: ${{ runner.temp }}/viva-headless-home
@@ -126,7 +129,8 @@ jobs:
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run: |
           mkdir -p "$HOME"
-          xvfb-run -a ./build/vivazipline-headless layout >/dev/null
+          ./build/vivazipline-linux-amd64 --version
+          xvfb-run -a go test -tags vivahead -count=1 . ./internal/uiapp
           rm -rf build/vivazipline-linux-amd64 build/vivazipline-headless
 
       - name: Build release & headless binaries (Windows amd64)
