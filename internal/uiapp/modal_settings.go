@@ -30,6 +30,7 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.KeepAwake = st.KeepAwake
 	s.ClipMonitor = st.ClipboardMonitor
 	s.Tray = st.Tray
+	s.AutoUpdate = st.Updates.Check != "off"
 	s.SpeedOn = st.SpeedLimitOn
 
 	switch st.Proxy.Mode {
@@ -146,6 +147,10 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							ui.Text(c, t.SettingsClipMon).FontSize(12).Grow(1)
 							ui.Switch(c, &m.Settings.ClipMonitor, "").Label(t.SettingsClipMon).Small()
 						})
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.UpdateAutoCheck).FontSize(12).Grow(1)
+							ui.Switch(c, &m.Settings.AutoUpdate, "").Label(t.UpdateAutoCheck).Small()
+						})
 
 					case 1:
 						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
@@ -222,6 +227,11 @@ func (m *Model) saveSettings() {
 	st.KeepAwake = m.Settings.KeepAwake
 	st.ClipboardMonitor = m.Settings.ClipMonitor
 	st.Tray = m.Settings.Tray
+	if m.Settings.AutoUpdate {
+		st.Updates.Check = "on"
+	} else {
+		st.Updates.Check = "off"
+	}
 	st.SpeedLimitOn = m.Settings.SpeedOn
 	if kb, err := strconv.Atoi(strings.TrimSpace(m.Settings.SpeedKB)); err == nil && kb > 0 {
 		st.SpeedLimitKB = kb

@@ -157,6 +157,18 @@ func (m *Model) paintSidebar(c ui.C) {
 				})
 			}
 
+			if m.Snap.Update != nil && m.Snap.Update.Version != "" {
+				updBtn := ui.Button(c, fmt.Sprintf(t.UpdateBadgeFmt, m.Snap.Update.Version)).
+					Icon(iconDownload).
+					ButtonRecipe(softPrimaryButtonRecipe).
+					FillWidth().
+					Small().
+					Transition()
+				if hoverScaleIcon(c, updBtn, 0.14).Clicked() {
+					m.AboutOpen = true
+				}
+			}
+
 			ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
 				settingsBtn := ui.Button(c, t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(shortcutLabel(","))
 				if hoverRotateIcon(c, settingsBtn, 45).Clicked() {

@@ -17,6 +17,7 @@ type UIHooks struct {
 	SetTrayEnabled func(on bool)
 	OnChange       func()
 	OnCommand      func(cmd string)
+	Quit           func()
 }
 
 var (
@@ -77,6 +78,14 @@ func notifyUIChange() {
 	if h := currentHooks(); h.OnChange != nil {
 		h.OnChange()
 	}
+}
+
+func requestUIQuit() bool {
+	if h := currentHooks(); h.Quit != nil {
+		h.Quit()
+		return true
+	}
+	return false
 }
 
 func cachedExpiry(u string) time.Time {

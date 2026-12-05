@@ -5,6 +5,7 @@ var langPacks = map[string]*Strings{}
 func init() {
 	registerPacks1()
 	registerPacks2()
+	registerUpdatePacks()
 }
 
 func registerPacks1() {

@@ -128,6 +128,7 @@ func defaultSettings() Settings {
 		AutoRefresh: true,
 		Torrent:     defaultTorrentSettings(),
 		KeepAwake:   true,
+		Updates:     UpdateSettings{Check: "on"},
 		Browser:     defaultBrowser(),
 	}
 }
@@ -355,7 +356,7 @@ func (l *dlList) UnmarshalJSON(b []byte) error {
 
 func (m *Manager) normalizeSettings() {
 	if c := m.settings.Updates.Check; c != "on" && c != "off" {
-		m.settings.Updates.Check = "" // (asked in the window)
+		m.settings.Updates.Check = "on"
 	}
 	s := &m.settings
 	if p := s.Phone.Port; p != 0 && (p < 1024 || p > 65535 || p == 17890) {

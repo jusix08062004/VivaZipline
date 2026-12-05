@@ -849,7 +849,7 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 	if saveBounds.Width == 0 {
 		t.Fatal("Save button hit not found in Settings modal")
 	}
-	for _, swLbl := range []string{m.T().SettingsKeepAwake, m.T().SettingsTray, m.T().SettingsClipMon} {
+	for _, swLbl := range []string{m.T().SettingsKeepAwake, m.T().SettingsTray, m.T().SettingsClipMon, m.T().UpdateAutoCheck} {
 		var swBounds gfx.Rect
 		for _, h := range snapDlg.Hits {
 			if !h.IsLabel && h.Label == swLbl {
@@ -871,4 +871,70 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 		t.Fatal(err)
 	}
 	assertLayoutClean(t, driver, "settings-general-compact")
+}
+
+func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
+	m := NewModel(nil, nil)
+	m.SetLanguage("ru")
+
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// 1. When update 0.5.0 is available, sidebar shows update badge button.
+	m.Snap.Update = &engine.UpdateView{
+		Current: AppVersion,
+		Version: "0.5.0",
+		Notes:   []string{"Автообновление через GitHub Releases", "Улучшена стабильность"},
+		Asset:   "vivazipline-0.5.0-windows-amd64-setup.exe",
+		URL:     "https://github.com/jusix08062004/VivaZipline/releases/download/v0.5.0/vivazipline-0.5.0-windows-amd64-setup.exe",
+		Page:    "https://github.com/jusix08062004/VivaZipline/releases/tag/v0.5.0",
+		Kind:    "nsis",
+		Install: true,
+		Checked: 1700000000000,
+	}
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, "Обновить v0.5.0") {
+		t.Fatal("expected sidebar update badge button 'Обновить v0.5.0'")
+	}
+
+	// 2. Opening About modal displays release notes and 'Обновить и перезапустить' cleanly.
+	m.AboutOpen = true
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, "Доступна версия 0.5.0") || !hasLabel(driver, "Обновить и перезапустить") {
+		t.Fatal("expected update status and install button in About modal")
+	}
+	assertLayoutClean(t, driver, "about-update-available")
+
+	// Also verify compact 820x500 layout inside About modal with update notes.
+	if err := driver.Resize(820, 500); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "about-update-compact")
+
+	// 3. Downloading progress state renders smoothly.
+	m.Snap.Update.State = "downloading"
+	m.Snap.Update.Pct = 62
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, "Загрузка обновления (62%)") {
+		t.Fatal("expected downloading progress label in About modal")
+	}
+	assertLayoutClean(t, driver, "about-update-downloading")
+
+	// 4. Up-to-date state renders check status cleanly.
+	m.Snap.Update = &engine.UpdateView{
+		Current: AppVersion,
+		Checked: 1700000000000,
+	}
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, m.T().UpToDate) {
+		t.Fatalf("expected up-to-date label %q in About modal", m.T().UpToDate)
+	}
 }

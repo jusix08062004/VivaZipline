@@ -112,6 +112,8 @@ jobs:
           cache: true
 
       - name: Build macOS arm64, amd64 & universal bundles
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || '-' }}
         run: |
           mkdir -p dist/arm64 dist/amd64 dist/universal
           VERSION=$(grep -E '^version\s*=' viva.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
@@ -129,7 +131,9 @@ jobs:
             dist/arm64/VivaZipline.app/Contents/MacOS/vivazipline \
             dist/amd64/VivaZipline.app/Contents/MacOS/vivazipline \
             -output dist/universal/VivaZipline.app/Contents/MacOS/vivazipline
-          if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+          if [ "${APPLE_SIGNING_IDENTITY:-}" = "-" ]; then
+            codesign --force --deep --sign - dist/universal/VivaZipline.app
+          elif [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
             codesign --force --deep --options runtime --sign "$APPLE_SIGNING_IDENTITY" dist/universal/VivaZipline.app
           fi
           ditto -c -k --sequesterRsrc --keepParent \

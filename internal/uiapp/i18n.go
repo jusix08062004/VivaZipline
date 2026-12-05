@@ -156,10 +156,21 @@ type Strings struct {
 	DropSubtitle    string
 	NotifyDoneTitle string
 
-	// About dialog
-	AboutTitle string
-	AboutDesc  string
-	Close      string
+	// About dialog & Updates
+	AboutTitle         string
+	AboutDesc          string
+	Close              string
+	CheckUpdates       string
+	CheckingUpdates    string
+	UpdateAvailableFmt string
+	UpToDate           string
+	UpdateNow          string
+	UpdateDownloadPkg  string
+	UpdateOpenRelease  string
+	UpdateDownloading  string
+	UpdateInstalling   string
+	UpdateAutoCheck    string
+	UpdateBadgeFmt     string
 
 	// Localized units & browser bridge status
 	UnitMBps              string

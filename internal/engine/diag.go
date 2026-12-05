@@ -30,7 +30,7 @@ const (
 )
 
 func versionText() string {
-	return fmt.Sprintf("Zipline %s (%s/%s, %s)", appVersion, runtime.GOOS, runtime.GOARCH, runtime.Version())
+	return fmt.Sprintf("VivaZipline %s (%s/%s, %s)", appVersion, runtime.GOOS, runtime.GOARCH, runtime.Version())
 }
 
 // ---------------------------------------------------------------- log

@@ -349,6 +349,15 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 					}
 				})
 			},
+			Quit: func() {
+				model.Post(func() {
+					model.releaseSleepGuard()
+					if mgr != nil {
+						mgr.Shutdown()
+					}
+					a.Quit()
+				})
+			},
 		})
 
 		return nil

@@ -242,9 +242,10 @@ func (m *Manager) DataDir() string {
 	return m.dataDir
 }
 
-// StartBackgroundLoops starts the power-guard loop for keeping the system awake during downloads.
+// StartBackgroundLoops starts background maintenance loops (keep-awake guard and daily update checks).
 func (m *Manager) StartBackgroundLoops() {
 	go m.keepAwakeLoop()
+	go m.updateLoop()
 }
 
 // Shutdown pauses active downloads, saves state, and cleanly closes the manager.

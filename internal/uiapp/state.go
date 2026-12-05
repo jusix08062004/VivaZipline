@@ -89,6 +89,7 @@ type SettingsDialogState struct {
 	SpeedOn     bool
 	ProxyMode   int // 0=system, 1=direct, 2=manual
 	ExtTakeover bool
+	AutoUpdate  bool
 	LangIdx     int
 }
 
@@ -148,9 +149,10 @@ type Model struct {
 	sleepMu      sync.Mutex
 	sleepRelease func()
 
-	// Modals
-	Add      AddDialogState
-	Settings SettingsDialogState
+	// Modals & update banner state
+	Add             AddDialogState
+	Settings        SettingsDialogState
+	announcedUpdVer string
 
 	// Thread-safe wakeup & Post queue
 	postMu     sync.Mutex
@@ -162,6 +164,7 @@ type Model struct {
 
 // NewModel initializes the UI model bound to an engine Manager and optional bridge Server.
 func NewModel(m *engine.Manager, br *bridge.Server) *Model {
+	engine.SetAppVersion(AppVersion)
 	lang := DetectDefaultLang(app.PreferredLanguages())
 	langIdx := LangIndex(lang)
 	// Querying Cocoa dark appearance invokes dispatch_sync on the macOS main queue,
@@ -535,6 +538,11 @@ func (m *Model) RefreshFromSnapshot(snap engine.Snapshot) {
 	m.syncSleepGuard(m.Counts[CatActive])
 	m.syncTrayState(false)
 
+	if snap.Update != nil && snap.Update.Version != "" && m.announcedUpdVer != snap.Update.Version {
+		m.announcedUpdVer = snap.Update.Version
+		m.ShowToast(fmt.Sprintf(t.UpdateAvailableFmt, snap.Update.Version))
+	}
+
 	// Refresh chart data for selected download (or global speed if none).
 	samples := engine.SpeedHistory(m.SelectedID)
 	m.ChartSamples = make([]float32, max(len(samples), 2))
@@ -825,4 +833,48 @@ func (m *Model) ShowErrorToast(msg string) {
 		return
 	}
 	m.Toaster.Show(msg, "", ui.ToastError)
+}
+
+// TriggerUpdateCheck starts a background check for newer VivaZipline releases.
+func (m *Model) TriggerUpdateCheck() {
+	if m.Manager == nil {
+		return
+	}
+	m.Manager.CheckUpdateAsync()
+	m.RefreshFromSnapshot(m.Manager.Snapshot(nil))
+}
+
+// TriggerUpdateInstall downloads, verifies SHA-256, installs, and restarts VivaZipline.
+func (m *Model) TriggerUpdateInstall() {
+	if m.Manager == nil {
+		return
+	}
+	if err := m.Manager.InstallUpdate(); err != nil {
+		m.ShowErrorToast(err.Error())
+		return
+	}
+	m.RefreshFromSnapshot(m.Manager.Snapshot(nil))
+}
+
+// TriggerUpdateDownload adds the release package URL to the download manager list.
+func (m *Model) TriggerUpdateDownload() {
+	if m.Manager == nil {
+		return
+	}
+	if err := m.Manager.DownloadUpdateAsset(); err != nil {
+		m.ShowErrorToast(err.Error())
+		return
+	}
+	m.ShowSuccessToast(m.T().DownloadNow)
+	m.AboutOpen = false
+}
+
+// OpenUpdateReleasePage opens the GitHub release page in the default browser.
+func (m *Model) OpenUpdateReleasePage() {
+	if m.Snap.Update == nil || m.Snap.Update.Page == "" {
+		return
+	}
+	if err := app.OpenURL(m.Snap.Update.Page); err != nil {
+		m.ShowErrorToast(err.Error())
+	}
 }

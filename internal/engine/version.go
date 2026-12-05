@@ -1,6 +1,16 @@
 package engine
 
-// appVersion is Zipline's version. The source holds the major and minor parts: raise it (1.1, 2.0) to
-// start a new series. A release build gets the full version (1.0.3) from packaging/package.sh, through
-// -ldflags "-X main.appVersion=…", and the release workflow picks the patch number.
-var appVersion = "1.1"
+import "strings"
+
+// appVersion is VivaZipline's running version (Zero-based SemVer 0.Y.Z).
+// A release build can also override it via -ldflags "-X vivazipline/internal/engine.appVersion=...".
+var appVersion = "0.4.0"
+
+// SetAppVersion updates both internal version fields when non-empty.
+func SetAppVersion(v string) {
+	v = strings.TrimSpace(strings.TrimPrefix(v, "v"))
+	if v != "" {
+		appVersion = v
+		AppVersion = v
+	}
+}
