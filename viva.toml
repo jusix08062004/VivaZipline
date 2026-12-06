@@ -1,10 +1,13 @@
 [app]
 name = "VivaZipline"
 id = "dev.vivazipline.app"
-version = "0.4.14"
+version = "0.4.15"
 executable = "VivaZipline"
 package = "."
 icon = "assets/app_icon_light.png"
+
+[web]
+package = "./cmd/website"
 
 [windows]
 publisher = "VivaZipline"

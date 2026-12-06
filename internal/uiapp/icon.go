@@ -18,6 +18,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 
 	"vivazipline/assets"
+	"vivazipline/internal/branding"
 )
 
 // SupportedAppIcons lists all selectable application icon presets in Settings order.
@@ -51,9 +52,6 @@ var (
 
 	darkIconOnce sync.Once
 	darkWinIcon  app.WindowIcon
-
-	uiLogoOnce   sync.Once
-	uiLogoBitmap gfx.Bitmap
 
 	appIconLightBmpOnce sync.Once
 	appIconLightBitmap  gfx.Bitmap
@@ -615,39 +613,11 @@ func AppIconBitmapForTheme(dark bool) gfx.Bitmap {
 // UILogoBitmap returns the premultiplied BGRA bitmap decoded from assets/ui_logo.png
 // (generated from assets/ui_logo.svg) for GPU rendering via ui.Image.
 func UILogoBitmap() gfx.Bitmap {
-	uiLogoOnce.Do(func() {
-		img, err := png.Decode(bytes.NewReader(assets.UILogoPNG))
-		if err != nil {
-			return
-		}
-		uiLogoBitmap = imageToPremulBGRA(img, 0x5A49504C0001)
-	})
-	return uiLogoBitmap
+	return branding.UILogoBitmap()
 }
 
 func imageToPremulBGRA(img image.Image, cacheID uint64) gfx.Bitmap {
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	pix := make([]byte, w*h*4)
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			r16, g16, b16, a16 := img.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			// image.Image.RGBA() already returns premultiplied 16-bit components.
-			off := (y*w + x) * 4
-			pix[off+0] = byte(b16 >> 8)
-			pix[off+1] = byte(g16 >> 8)
-			pix[off+2] = byte(r16 >> 8)
-			pix[off+3] = byte(a16 >> 8)
-		}
-	}
-	return gfx.Bitmap{
-		Pix:     pix,
-		Width:   w,
-		Height:  h,
-		Stride:  w * 4,
-		ID:      cacheID,
-		Version: 1,
-	}
+	return branding.ImageToPremulBGRA(img, cacheID)
 }
 
 func findWindowsIconICO(dark bool) string {

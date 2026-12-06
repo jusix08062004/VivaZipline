@@ -1,109 +1,27 @@
 package uiapp
 
-import (
-	"strings"
-	"sync"
-
-	"github.com/vivaui/viva/app"
-
-	"vivazipline/assets"
-)
+import "vivazipline/internal/branding"
 
 // FontOption describes a selectable proportional interface font preset.
-type FontOption struct {
-	ID     string
-	Family string // empty string restores platform default ("System UI")
-	Label  string
-}
+type FontOption = branding.FontOption
 
 // SupportedFonts lists the selectable proportional UI font families.
-// System UI uses the OS default; Inter, Manrope, and IBM Plex Sans
-// are embedded in assets/fonts and registered at runtime with Viva.
-var SupportedFonts = []FontOption{
-	{ID: "system", Family: "", Label: "System UI"},
-	{ID: "inter", Family: "Inter", Label: "Inter"},
-	{ID: "manrope", Family: "Manrope", Label: "Manrope"},
-	{ID: "ibm-plex-sans", Family: "IBM Plex Sans", Label: "IBM Plex Sans"},
-}
+var SupportedFonts = branding.SupportedFonts
 
-var (
-	fontsOnce          sync.Once
-	registeredFamilies = map[string]string{}
-	registeredFontErrs []error
-)
+var registeredFontErrs []error
 
-// RegisterBundledFonts loads the embedded TrueType font files into the running Viva process
-// so every listed UI font works out of the box without system-wide font installation.
+// RegisterBundledFonts loads the embedded TrueType font files into the running Viva process.
 func RegisterBundledFonts() map[string]string {
-	fontsOnce.Do(func() {
-		entries := []struct {
-			id   string
-			data [][]byte
-		}{
-			{id: "inter", data: [][]byte{assets.FontInterTTF}},
-			{id: "manrope", data: [][]byte{assets.FontManropeTTF}},
-			{id: "ibm-plex-sans", data: [][]byte{assets.FontIBMPlexSansTTF}},
-		}
-		for _, entry := range entries {
-			var resolved string
-			for _, raw := range entry.data {
-				if len(raw) == 0 {
-					continue
-				}
-				fam, _, err := app.RegisterFont(raw)
-				if err != nil {
-					registeredFontErrs = append(registeredFontErrs, err)
-					continue
-				}
-				if fam != "" && resolved == "" {
-					resolved = fam
-				}
-			}
-			if resolved != "" {
-				registeredFamilies[entry.id] = resolved
-			}
-		}
-	})
-	return registeredFamilies
+	fams := branding.RegisterBundledFonts()
+	registeredFontErrs = branding.RegisteredFontErrs()
+	return fams
 }
 
 // NormalizeFontID maps persisted or user-supplied font names to a canonical preset ID.
-func NormalizeFontID(id string) string {
-	norm := strings.TrimSpace(strings.ToLower(id))
-	switch norm {
-	case "", "system", "system ui", "system-ui", "default":
-		return "system"
-	case "inter":
-		return "inter"
-	case "manrope":
-		return "manrope"
-	case "ibm-plex-sans", "ibm plex sans", "ibmplexsans":
-		return "ibm-plex-sans"
-	default:
-		return "system"
-	}
-}
+func NormalizeFontID(id string) string { return branding.NormalizeFontID(id) }
 
 // FontIndex returns the index of a font preset inside SupportedFonts.
-func FontIndex(id string) int {
-	norm := NormalizeFontID(id)
-	for i, opt := range SupportedFonts {
-		if opt.ID == norm {
-			return i
-		}
-	}
-	return 0
-}
+func FontIndex(id string) int { return branding.FontIndex(id) }
 
 // FontFamilyForID returns the platform family name passed to app.SetInterfaceFontFamily.
-func FontFamilyForID(id string) string {
-	norm := NormalizeFontID(id)
-	if fam, ok := RegisterBundledFonts()[norm]; ok && fam != "" {
-		return fam
-	}
-	idx := FontIndex(norm)
-	if idx < 0 || idx >= len(SupportedFonts) {
-		return ""
-	}
-	return SupportedFonts[idx].Family
-}
+func FontFamilyForID(id string) string { return branding.FontFamilyForID(id) }
