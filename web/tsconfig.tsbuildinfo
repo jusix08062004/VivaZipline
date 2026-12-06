@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/data.ts","./src/main.tsx","./src/components/livedemo.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/appframes.tsx","./src/components/landingshowcase.tsx","./src/content/sitedata.ts","./src/pages/changelogpage.tsx","./src/pages/comparepage.tsx","./src/pages/docspage.tsx","./src/pages/downloadpage.tsx","./src/pages/landingpage.tsx"],"version":"5.9.3"}
