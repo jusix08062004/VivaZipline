@@ -38,7 +38,7 @@
 
 ## 🎬 Демонстрация
 
-| Главное окно и тёмная тема | Инспектор сегментов и график скорости |
+| Главное окно | Инспектор сегментов и график скорости |
 | :---: | :---: |
 | ![Главное окно VivaZipline](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_main_window.png) | ![Инспектор потоков и скорости](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_speed_chart.gif) |
 
