@@ -10,7 +10,7 @@ export function ComparePage({ lang }: { lang: Lang }) {
         { k: "Многопоточность HTTP/FTP", v: "До 32 динамических сегментов + докачка", e: "Да (16–32 потока)", b: "Обычно 1 поток" },
         { k: "BitTorrent + uTP + magnet:", v: "Встроен на чистом Go (без libtorrent)", e: "Редко или через сторонний движок", b: "Нет" },
         { k: "Видеопотоки HLS / DASH", v: "Анализ качества .m3u8 / .mpd + сборка", e: "Зависит от плагинов", b: "Нет" },
-        { k: "Android-приложение", v: "Jetpack Compose + встроенный браузер + Split APK", e: "Отсутствует", b: "Только мобильный браузер" },
+        { k: "Android-приложение", v: "Jetpack Compose Liquid Glass + внешний браузер + Split APK", e: "Отсутствует", b: "Только мобильный браузер" },
         { k: "Телеметрия / подписка", v: "0 телеметрии, MIT Open Source", e: "Часто проприетарно / реклама", b: "Зависит от браузера" },
       ]
     : [
@@ -19,7 +19,7 @@ export function ComparePage({ lang }: { lang: Lang }) {
         { k: "Segmented HTTP/FTP", v: "Up to 32 concurrent range threads", e: "Yes (16–32 threads)", b: "Typically single stream" },
         { k: "BitTorrent + uTP + magnet:", v: "Built-in pure Go (bencode + internal/utp)", e: "Rare or external C++ deps", b: "No" },
         { k: "HLS / DASH Probing", v: "Master .m3u8 & MPD variant picker", e: "Requires helper tools", b: "No" },
-        { k: "Android App", v: "Compose Liquid Glass + WebView interceptor + Split APKs", e: "Desktop only", b: "Mobile browser only" },
+        { k: "Android App", v: "Compose Liquid Glass + Share intent + Split APKs", e: "Desktop only", b: "Mobile browser only" },
         { k: "Telemetry & License", v: "Zero telemetry · MIT Open Source", e: "Often commercial or ad-supported", b: "Varies by vendor" },
       ];
 

@@ -357,7 +357,7 @@ export function AndroidAndExtensionsFrame({ lang = "en" }: { lang?: "en" | "ru" 
             <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 p-2 text-[9.5px] text-slate-200">
               <Wifi className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
               <span className="truncate">
-                {ru ? "WebView перехват + Split APK (arm64/v7/x64)" : "Built-in WebView + Split APKs"}
+                {ru ? "Share из внешнего браузера + Split APK" : "External Browser Share + Split APKs"}
               </span>
             </div>
           </div>
@@ -368,12 +368,8 @@ export function AndroidAndExtensionsFrame({ lang = "en" }: { lang?: "en" | "ru" 
               {ru ? "Загрузки" : "Downloads"}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Globe className="h-3 w-3" />
-              {ru ? "Браузер" : "Browser"}
-            </span>
-            <span className="inline-flex items-center gap-1">
               <Smartphone className="h-3 w-3" />
-              UI
+              {ru ? "Настройки" : "Settings"}
             </span>
           </div>
         </div>

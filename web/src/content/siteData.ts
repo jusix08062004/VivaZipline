@@ -119,7 +119,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       {
         icon: "smartphone",
         title: "Android Liquid Glass App",
-        body: "Jetpack Compose client with embedded WebView capture, 24 languages (including RTL), and signed arm64-v8a / armeabi-v7a / x86_64 / universal APKs.",
+        body: "Jetpack Compose client with external browser Share/Intent capture, 24 languages (including RTL), and signed arm64-v8a / armeabi-v7a / x86_64 / universal APKs.",
       },
       {
         icon: "shield",
@@ -142,7 +142,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       {
         kind: "extensions",
         title: "Seamless capture across Desktop browsers & Android",
-        body: "Turn on instant download or ask-before-starting inside the Chrome/Edge/Firefox popup, or intercept protected links inside the Android WebView tab.",
+        body: "Turn on instant download or ask-before-starting inside the Chrome/Edge/Firefox popup, or forward links straight from your Android browser via Share or clipboard.",
       },
     ],
     aboutTitle: "What is VivaZipline?",
@@ -195,7 +195,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       },
       {
         title: "Расширения браузеров и Android Liquid Glass",
-        body: "Перехват загрузок с Cookie/Referer из Chrome, Edge и Firefox, а также мобильный клиент с WebView и split-APK.",
+        body: "Перехват загрузок с Cookie/Referer из Chrome, Edge и Firefox, а также мобильный клиент с перехватом из внешнего браузера и split-APK.",
       },
     ],
     featuresTitle: "Всё необходимое для быстрой и надёжной загрузки",
@@ -223,7 +223,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       {
         icon: "smartphone",
         title: "Android-версия Liquid Glass",
-        body: "Клиент Jetpack Compose со встроенным браузером-перехватчиком, 24 языками (RTL) и отдельными подписанными APK под все ABI.",
+        body: "Клиент Jetpack Compose с приёмом ссылок из внешнего браузера («Поделиться»), 24 языками (RTL) и отдельными подписанными APK под все ABI.",
       },
       {
         icon: "shield",
@@ -246,7 +246,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       {
         kind: "extensions",
         title: "Единый перехват ссылок на ПК и Android",
-        body: "Включайте автозапуск загрузки в расширении Chrome/Edge/Firefox или скачивайте защищённые файлы через WebView на Android.",
+        body: "Включайте автозапуск загрузки в расширении Chrome/Edge/Firefox или отправляйте ссылки из внешнего браузера на Android через «Поделиться» и буфер обмена.",
       },
     ],
     aboutTitle: "Что такое VivaZipline?",

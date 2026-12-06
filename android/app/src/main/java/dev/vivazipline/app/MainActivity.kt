@@ -15,6 +15,7 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -63,11 +64,11 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -83,6 +84,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -222,7 +224,6 @@ class MainActivity : ComponentActivity() {
 
 private enum class MainTab {
     DOWNLOADS,
-    BROWSER,
     SETTINGS,
 }
 
@@ -248,7 +249,6 @@ private fun VivaZiplineMobileApp(
     var addInitialUrl by remember { mutableStateOf("") }
     var addInitialName by remember { mutableStateOf("") }
     var addInitialTorrent by remember { mutableStateOf("") }
-    var addInitialHeaders by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     var selectedDetailId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<DownloadItem?>(null) }
@@ -280,7 +280,6 @@ private fun VivaZiplineMobileApp(
             addInitialUrl = incomingUrl
             addInitialTorrent = incomingTorrent
             addInitialName = ""
-            addInitialHeaders = emptyMap()
             addOpen = true
             activeTab = MainTab.DOWNLOADS
             onConsumeIncoming()
@@ -304,6 +303,22 @@ private fun VivaZiplineMobileApp(
     val str = mobileStrings(settings.lang)
     val glassSpec = remember(settings.theme) { resolveGlassTheme(settings.theme) }
     val layoutDirection = if (str.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val activity = context as? ComponentActivity
+
+    LaunchedEffect(glassSpec.dark) {
+        activity?.enableEdgeToEdge(
+            statusBarStyle = if (glassSpec.dark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+            navigationBarStyle = if (glassSpec.dark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            },
+        )
+    }
 
     val counts = remember(snap.downloads) {
         val all = snap.downloads.size
@@ -341,7 +356,10 @@ private fun VivaZiplineMobileApp(
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+    CompositionLocalProvider(
+        LocalLayoutDirection provides layoutDirection,
+        LocalContentColor provides glassSpec.scheme.onBackground,
+    ) {
         MaterialTheme(colorScheme = glassSpec.scheme) {
             LiquidGlassBackdrop(spec = glassSpec, modifier = Modifier.fillMaxSize()) {
                 Box(
@@ -478,7 +496,6 @@ private fun VivaZiplineMobileApp(
                                             addInitialUrl = clipboardCandidate
                                             addInitialTorrent = ""
                                             addInitialName = ""
-                                            addInitialHeaders = emptyMap()
                                             addOpen = true
                                             dismissedClipboardUrl = clipboardCandidate
                                             clipboardCandidate = ""
@@ -521,7 +538,6 @@ private fun VivaZiplineMobileApp(
                                         addInitialUrl = ""
                                         addInitialTorrent = ""
                                         addInitialName = ""
-                                        addInitialHeaders = emptyMap()
                                         addOpen = true
                                     },
                                     onCardClick = { selectedDetailId = it.id },
@@ -537,19 +553,6 @@ private fun VivaZiplineMobileApp(
                                         }
                                     },
                                     onDeleteClick = { deleteCandidate = it },
-                                )
-
-                                MainTab.BROWSER -> BrowserTab(
-                                    spec = glassSpec,
-                                    str = str,
-                                    modifier = Modifier.fillMaxSize(),
-                                    onInterceptDownload = { intercepted ->
-                                        addInitialUrl = intercepted.url
-                                        addInitialName = intercepted.suggestedName
-                                        addInitialTorrent = ""
-                                        addInitialHeaders = intercepted.headers
-                                        addOpen = true
-                                    },
                                 )
 
                                 MainTab.SETTINGS -> SettingsTabContent(
@@ -585,13 +588,6 @@ private fun VivaZiplineMobileApp(
                                     modifier = Modifier.weight(1f),
                                 )
                                 BottomNavPillItem(
-                                    selected = activeTab == MainTab.BROWSER,
-                                    icon = Icons.Rounded.Public,
-                                    label = str.navBrowser,
-                                    onClick = { activeTab = MainTab.BROWSER },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                BottomNavPillItem(
                                     selected = activeTab == MainTab.SETTINGS,
                                     icon = Icons.Rounded.Settings,
                                     label = str.navSettings,
@@ -609,7 +605,6 @@ private fun VivaZiplineMobileApp(
                                 addInitialUrl = ""
                                 addInitialTorrent = ""
                                 addInitialName = ""
-                                addInitialHeaders = emptyMap()
                                 addOpen = true
                             },
                             modifier = Modifier
@@ -632,10 +627,9 @@ private fun VivaZiplineMobileApp(
                     initialUrl = addInitialUrl,
                     initialName = addInitialName,
                     initialTorrent = addInitialTorrent,
-                    initialHeaders = addInitialHeaders,
                     defaultConns = settings.conns.coerceIn(1, 32),
                     onDismiss = { addOpen = false },
-                    onSubmit = { url, torrent, name, conns, variant, startNow, headers ->
+                    onSubmit = { url, torrent, name, conns, variant, startNow ->
                         scope.launch(Dispatchers.IO) {
                             val res = ZiplineEngine.addDownload(
                                 url = url,
@@ -644,7 +638,6 @@ private fun VivaZiplineMobileApp(
                                 conns = conns,
                                 variant = variant,
                                 start = startNow,
-                                headers = headers,
                             )
                             withContext(Dispatchers.Main) {
                                 if (!res.ok && res.error.isNotBlank()) {
@@ -761,6 +754,7 @@ private fun DownloadsTabContent(
     onDeleteClick: (DownloadItem) -> Unit,
 ) {
     val cats = listOf(str.all, str.active, str.completed, str.torrents, str.video)
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -783,6 +777,14 @@ private fun DownloadsTabContent(
                         unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
@@ -813,8 +815,11 @@ private fun DownloadsTabContent(
                     shape = RoundedCornerShape(14.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = spec.glassFillTop.copy(alpha = 0.55f),
+                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                         selectedLabelColor = MaterialTheme.colorScheme.primary,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
@@ -872,13 +877,32 @@ private fun DownloadsTabContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
-                        Button(
-                            onClick = onAddClick,
-                            shape = RoundedCornerShape(14.dp),
+                        Text(
+                            text = str.browserExternalTip,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(str.addLink)
+                            Button(
+                                onClick = onAddClick,
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(str.addLink)
+                            }
+                            OutlinedButton(
+                                onClick = { openExternalUrl(context, "https://") },
+                                shape = RoundedCornerShape(14.dp),
+                            ) {
+                                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(str.browserOpenExternal)
+                            }
                         }
                     }
                 }
@@ -1137,6 +1161,19 @@ private fun SettingsTabContent(
                         FilterChip(
                             selected = selected,
                             onClick = { onSaveSettings(settings.copy(theme = id)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = spec.glassFillTop.copy(alpha = 0.55f),
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
+                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                            ),
                             leadingIcon = {
                                 Box(
                                     modifier = Modifier
@@ -1178,6 +1215,20 @@ private fun SettingsTabContent(
                         FilterChip(
                             selected = selected,
                             onClick = { onSaveSettings(settings.copy(lang = option.code)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = spec.glassFillTop.copy(alpha = 0.55f),
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
+                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                            ),
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp)) }
                             } else {
@@ -1265,6 +1316,38 @@ private fun SettingsTabContent(
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Text(str.save)
+                }
+            }
+        }
+
+        // External Browser Capture Guide Card
+        LiquidGlassSurface(
+            spec = spec,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(str.browserOpenExternal, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    text = str.browserExternalTip,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { openExternalUrl(context, "https://") },
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(str.browserOpenExternal)
                 }
             }
         }
@@ -1390,10 +1473,9 @@ private fun AddDownloadDialog(
     initialUrl: String,
     initialName: String,
     initialTorrent: String,
-    initialHeaders: Map<String, String>,
     defaultConns: Int,
     onDismiss: () -> Unit,
-    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean, headers: Map<String, String>) -> Unit,
+    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1590,7 +1672,7 @@ private fun AddDownloadDialog(
             ) {
                 TextButton(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false, initialHeaders)
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -1599,7 +1681,7 @@ private fun AddDownloadDialog(
                 }
                 Button(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true, initialHeaders)
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),

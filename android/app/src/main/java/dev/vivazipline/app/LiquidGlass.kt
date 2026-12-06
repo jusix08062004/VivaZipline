@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -52,9 +55,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFF38BDF8),
             onPrimary = Color(0xFF082F49),
             secondary = Color(0xFF818CF8),
+            onSecondary = Color(0xFF0F172A),
             background = Color(0xFF090F1D),
+            onBackground = Color(0xFFF1F5F9),
             surface = Color(0xFF131D33),
+            onSurface = Color(0xFFF8FAFC),
             surfaceVariant = Color(0xFF1B2742),
+            onSurfaceVariant = Color(0xFFCBD5E1),
+            outline = Color(0xFF475569),
+            outlineVariant = Color(0xFF334155),
         ),
         bgTop = Color(0xFF090F1D),
         bgBottom = Color(0xFF111C33),
@@ -73,9 +82,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFF007A87),
             onPrimary = Color.White,
             secondary = Color(0xFF0284C7),
+            onSecondary = Color.White,
             background = Color(0xFFEAF4FB),
+            onBackground = Color(0xFF0F172A),
             surface = Color(0xFFF6FBFF),
+            onSurface = Color(0xFF0F172A),
             surfaceVariant = Color(0xFFDCEEFB),
+            onSurfaceVariant = Color(0xFF475569),
+            outline = Color(0xFF94A3B8),
+            outlineVariant = Color(0xFFCBD5E1),
         ),
         bgTop = Color(0xFFE5F2FC),
         bgBottom = Color(0xFFF2F9FF),
@@ -94,9 +109,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFF10B981),
             onPrimary = Color(0xFF022C22),
             secondary = Color(0xFF2DD4BF),
+            onSecondary = Color(0xFF042F2E),
             background = Color(0xFF061611),
+            onBackground = Color(0xFFECFDF5),
             surface = Color(0xFF0E251D),
+            onSurface = Color(0xFFF0FDF4),
             surfaceVariant = Color(0xFF16352B),
+            onSurfaceVariant = Color(0xFFA7F3D0),
+            outline = Color(0xFF34D399).copy(alpha = 0.42f),
+            outlineVariant = Color(0xFF1E4D3E),
         ),
         bgTop = Color(0xFF061611),
         bgBottom = Color(0xFF0D241C),
@@ -115,9 +136,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFFFB7185),
             onPrimary = Color(0xFF4C0519),
             secondary = Color(0xFFF59E0B),
+            onSecondary = Color(0xFF451A03),
             background = Color(0xFF190C14),
+            onBackground = Color(0xFFFFF1F2),
             surface = Color(0xFF291420),
+            onSurface = Color(0xFFFFF5F6),
             surfaceVariant = Color(0xFF3A1D2E),
+            onSurfaceVariant = Color(0xFFFBCFE8),
+            outline = Color(0xFFFB7185).copy(alpha = 0.42f),
+            outlineVariant = Color(0xFF4A253A),
         ),
         bgTop = Color(0xFF190C14),
         bgBottom = Color(0xFF27131F),
@@ -136,9 +163,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFF88C0D0),
             onPrimary = Color(0xFF1E242E),
             secondary = Color(0xFF81A1C1),
+            onSecondary = Color(0xFF1E242E),
             background = Color(0xFF242933),
+            onBackground = Color(0xFFECEFF4),
             surface = Color(0xFF2E3440),
+            onSurface = Color(0xFFECEFF4),
             surfaceVariant = Color(0xFF3B4252),
+            onSurfaceVariant = Color(0xFFD8DEE9),
+            outline = Color(0xFF4C566A),
+            outlineVariant = Color(0xFF434C5E),
         ),
         bgTop = Color(0xFF242933),
         bgBottom = Color(0xFF2E3440),
@@ -157,9 +190,15 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
             primary = Color(0xFF007A87),
             onPrimary = Color.White,
             secondary = Color(0xFF0EA5E9),
+            onSecondary = Color.White,
             background = Color(0xFFF1F5F9),
+            onBackground = Color(0xFF0F172A),
             surface = Color(0xFFFFFFFF),
+            onSurface = Color(0xFF0F172A),
             surfaceVariant = Color(0xFFE2E8F0),
+            onSurfaceVariant = Color(0xFF475569),
+            outline = Color(0xFF94A3B8),
+            outlineVariant = Color(0xFFCBD5E1),
         ),
         bgTop = Color(0xFFEDF4FA),
         bgBottom = Color(0xFFF8FAFC),
@@ -218,7 +257,9 @@ fun LiquidGlassBackdrop(
                     ),
             )
         }
-        content()
+        CompositionLocalProvider(LocalContentColor provides spec.scheme.onBackground) {
+            content()
+        }
     }
 }
 
@@ -240,6 +281,7 @@ fun LiquidGlassSurface(
             .border(BorderStroke(1.dp, rimBrush), shape),
         shape = shape,
         color = Color.Transparent,
+        contentColor = spec.scheme.onSurface,
         tonalElevation = elevation,
         shadowElevation = elevation,
     ) {
