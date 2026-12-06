@@ -123,7 +123,7 @@ func getSiteStrings(lang string) siteStrings {
 
 			DemoSectionTitle: "Интерактивное превью интерфейса прямо в браузере",
 			DemoSectionSub:   "Этот виджет собран на том же UI-движке Viva и скомпилирован в WebAssembly. Переключайте темы, фильтры категорий, паузу/возобновление и график скорости.",
-			DemoAddBtn:       "+ Демо-ссылка",
+			DemoAddBtn:       "Демо-ссылка",
 			DemoPauseAll:     "Пауза всем",
 			DemoResumeAll:    "Возобновить",
 			DemoSearchHint:   "Фильтр загрузок...",
@@ -183,7 +183,7 @@ func getSiteStrings(lang string) siteStrings {
 
 		DemoSectionTitle: "Interactive Viva workspace preview in WebAssembly",
 		DemoSectionSub:   "Powered directly by Viva UI compiled to wasm32. Switch themes, filter categories, toggle streams/downloads, and inspect live multi-connection segments.",
-		DemoAddBtn:       "+ Add Demo",
+		DemoAddBtn:       "Add Demo",
 		DemoPauseAll:     "Pause All",
 		DemoResumeAll:    "Resume All",
 		DemoSearchHint:   "Filter downloads...",

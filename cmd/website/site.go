@@ -197,6 +197,7 @@ func (m *SiteModel) sectionAnchor(c ui.C, idx int) {
 func (m *SiteModel) paintHeader(c ui.C, wide bool, padX float32) {
 	s := m.S()
 	theme := c.Theme()
+	bounds := c.Bounds()
 	chrome := branding.ChromeSurfaceColor(*theme)
 
 	ui.Row(c).
@@ -207,9 +208,9 @@ func (m *SiteModel) paintHeader(c ui.C, wide bool, padX float32) {
 		PadY(10).
 		Justify(ui.Center).
 		Children(func() {
-			ui.Row(c).FillWidth().MaxWidth(1080).Gap(12).Items(ui.Center).Children(func() {
-				ui.Image(c, branding.UILogoBitmap()).Size(26, 26)
-				ui.Text(c, "VivaZipline").FontSize(16).Bold().Color(theme.Foreground)
+			ui.Row(c).FillWidth().MaxWidth(1080).Gap(10).Items(ui.Center).Children(func() {
+				ui.Image(c, branding.UILogoBitmap()).Size(26, 26).Shrink(0)
+				ui.Text(c, "VivaZipline").FontSize(16).Bold().Color(theme.Foreground).Shrink(0)
 				ui.Text(c, "v"+siteVersion).
 					FontSize(11).
 					Mono().
@@ -218,14 +219,15 @@ func (m *SiteModel) paintHeader(c ui.C, wide bool, padX float32) {
 					Background(theme.Primary.WithAlpha(0.14)).
 					Radius(999).
 					PadX(8).
-					PadY(2)
+					PadY(2).
+					Shrink(0)
 
-				if wide {
-					ui.Row(c).PadLeft(14).Gap(4).Items(ui.Center).Children(func() {
+				if bounds.Width >= 960 {
+					ui.Row(c).PadLeft(8).Gap(2).Items(ui.Center).Shrink(0).Children(func() {
 						navItems := []string{s.NavOverview, s.NavDemo, s.NavFeatures, s.NavInstall, s.NavDocs}
 						for i, label := range navItems {
 							idx := i
-							if ui.Button(c.Key("nav-"+label), label).Ghost().Small().Clicked() {
+							if ui.Button(c.Key("nav-"+label), label).Ghost().XSmall().Clicked() {
 								c.After(func() { m.pendingScroll = idx })
 							}
 						}
@@ -237,7 +239,7 @@ func (m *SiteModel) paintHeader(c ui.C, wide bool, padX float32) {
 				langChoice := m.lang
 				ui.Choice(c, &langChoice, []string{"en", "ru"}, func(code string) string {
 					return strings.ToUpper(code)
-				}).Small()
+				}).Small().Shrink(0)
 				if langChoice != m.lang {
 					next := langChoice
 					c.After(func() { m.lang = next })
@@ -247,16 +249,20 @@ func (m *SiteModel) paintHeader(c ui.C, wide bool, padX float32) {
 				if branding.ThemeIsDark(m.ThemeID) {
 					themeIcon = branding.IconSun
 				}
-				if ui.Button(c, "").Icon(themeIcon).IconOnly().Outline().Small().Tooltip(s.DemoActiveTheme).Clicked() {
+				if ui.Button(c, "").Icon(themeIcon).IconOnly().Outline().Small().Shrink(0).Tooltip(s.DemoActiveTheme).Clicked() {
 					c.After(func() { m.toggleLightDark() })
 				}
 
-				if wide {
-					if ui.Button(c, s.GitHubBtn).Icon(branding.IconGitHub).Outline().Small().Clicked() {
+				if bounds.Width >= 1060 {
+					if ui.Button(c, s.GitHubBtn).Icon(branding.IconGitHub).Outline().Small().Shrink(0).Clicked() {
+						c.After(func() { m.openURL(repoURL) })
+					}
+				} else if wide {
+					if ui.Button(c, "").Icon(branding.IconGitHub).IconOnly().Outline().Small().Shrink(0).Tooltip("GitHub").Clicked() {
 						c.After(func() { m.openURL(repoURL) })
 					}
 				}
-				if ui.Button(c, s.ReleasesBtn).Icon(branding.IconDownload).Small().Clicked() {
+				if ui.Button(c, s.ReleasesBtn).Icon(branding.IconDownload).Small().Shrink(0).Clicked() {
 					c.After(func() { m.openURL(latestRelURL) })
 				}
 			})
