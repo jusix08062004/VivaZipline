@@ -2,9 +2,43 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M58,22 L34,58 H52 L48,86 L74,50 H56 Z" />
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:translateX="256"
+        android:translateY="256"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <group
+            android:translateX="-256"
+            android:translateY="-251">
+            <!-- V-shape base from assets/app_icon_light.svg -->
+            <path
+                android:fillColor="#007A87"
+                android:pathData="M 104,164 C 104,148 118,140 134,140 L 184,140 C 204,140 218,152 228,172 L 256,232 L 284,172 C 294,152 308,140 328,140 L 378,140 C 394,140 408,148 408,164 C 408,176 402,188 394,202 L 292,384 C 280,404 268,412 256,412 C 244,412 232,404 220,384 L 118,202 C 110,188 104,176 104,164 Z" />
+            <!-- Protective gap -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M256,90 a94,94 0 1,0 0,188 a94,94 0 1,0 0,-188z" />
+            <!-- Deep slate center orb -->
+            <path
+                android:fillColor="#13313D"
+                android:pathData="M256,110 a74,74 0 1,0 0,148 a74,74 0 1,0 0,-148z" />
+            <!-- Download arrow shaft & head -->
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="16"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M 256,142 L 256,202 M 230,178 L 256,204 L 282,178" />
+            <!-- Download tray underline -->
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="14"
+                android:strokeLineCap="round"
+                android:pathData="M 228,224 L 284,224" />
+        </group>
+    </group>
 </vector>

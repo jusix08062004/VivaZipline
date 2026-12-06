@@ -209,12 +209,54 @@ jobs:
           find android/engine/src/main/jniLibs -name '*.h' -delete
           ls -lh android/engine/src/main/jniLibs/*/*.so
 
+      - name: Generate Android icons from project assets
+        run: go run tools/build_android_icons.go
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
 
-      - name: Build Android AAR and APK
+      - name: Configure Android Release Signing Key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_FILE="$RUNNER_TEMP/vivazipline-release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS_FILE"
+            KS_ALIAS="${KEY_ALIAS:-vivazipline}"
+            KS_STORE_PASS="${KEYSTORE_PASS:?ANDROID_KEYSTORE_PASSWORD is required when ANDROID_KEYSTORE_BASE64 is set}"
+            KS_KEY_PASS="${KEY_PASS:-$KS_STORE_PASS}"
+          else
+            KS_ALIAS="vivazipline"
+            KS_STORE_PASS="vivazipline-release-v1"
+            KS_KEY_PASS="vivazipline-release-v1"
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KS_ALIAS" \
+              -storepass "$KS_STORE_PASS" \
+              -keypass "$KS_KEY_PASS" \
+              -dname "CN=VivaZipline, OU=Mobile, O=VivaZipline, L=Global, C=US"
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KS_FILE"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_STORE_PASS"
+            echo "ANDROID_KEY_ALIAS=$KS_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KS_KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Android AAR and split APKs
         run: |
           gradle -p android --no-daemon :engine:assembleRelease :app:assembleRelease
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            apk="android/app/build/outputs/apk/release/app-${abi}-release.apk"
+            test -f "$apk"
+            "$APKSIGNER" verify --print-certs "$apk"
+          done
           ls -lh android/engine/build/outputs/aar/*.aar android/app/build/outputs/apk/release/*.apk

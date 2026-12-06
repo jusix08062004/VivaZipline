@@ -301,13 +301,14 @@ func ProbeJSON(rawURL string) string {
 }
 
 type AddRequest struct {
-	URL         string `json:"url"`
-	TorrentPath string `json:"torrentPath,omitempty"`
-	Name        string `json:"name,omitempty"`
-	Dir         string `json:"dir,omitempty"`
-	Conns       int    `json:"conns,omitempty"`
-	Variant     int    `json:"variant,omitempty"`
-	Start       bool   `json:"start"`
+	URL         string            `json:"url"`
+	TorrentPath string            `json:"torrentPath,omitempty"`
+	Name        string            `json:"name,omitempty"`
+	Dir         string            `json:"dir,omitempty"`
+	Conns       int               `json:"conns,omitempty"`
+	Variant     int               `json:"variant,omitempty"`
+	Start       bool              `json:"start"`
+	Headers     map[string]string `json:"headers,omitempty"`
 }
 
 type AddResult struct {
@@ -398,6 +399,7 @@ func AddDownloadJSON(reqJSON string) string {
 		Dir:     req.Dir,
 		Start:   req.Start,
 		Variant: req.Variant,
+		Headers: req.Headers,
 	}
 	if addReq.Dir != "" {
 		addReq.Dir = filepath.Clean(addReq.Dir)

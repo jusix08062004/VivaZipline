@@ -372,9 +372,18 @@ var updateAssetsFor = func(ver string) []assetCandidate {
 		}
 
 	case "android":
+		abi := runtime.GOARCH
+		switch abi {
+		case "arm64":
+			abi = "arm64-v8a"
+		case "arm":
+			abi = "armeabi-v7a"
+		case "amd64":
+			abi = "x86_64"
+		}
 		return []assetCandidate{
+			{name: fmt.Sprintf("VivaZipline-%s-android-%s.apk", ver, abi), kind: "apk", install: false},
 			{name: fmt.Sprintf("VivaZipline-%s-android-universal.apk", ver), kind: "apk", install: false},
-			{name: fmt.Sprintf("VivaZipline-%s-android-%s.apk", ver, runtime.GOARCH), kind: "apk", install: false},
 		}
 	}
 	return nil

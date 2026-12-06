@@ -226,7 +226,7 @@ jobs:
           if-no-files-found: error
 
   package-android:
-    name: Package Android (Universal APK & AAR)
+    name: Package Android (Split & Universal APKs + AAR)
     needs: gate
     runs-on: ubuntu-latest
     steps:
@@ -283,17 +283,59 @@ jobs:
 
           find android/engine/src/main/jniLibs -name '*.h' -delete
 
+      - name: Generate Android icons from project assets
+        run: go run tools/build_android_icons.go
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
 
-      - name: Package Android APK and AAR
+      - name: Configure Android Release Signing Key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_FILE="$RUNNER_TEMP/vivazipline-release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS_FILE"
+            KS_ALIAS="${KEY_ALIAS:-vivazipline}"
+            KS_STORE_PASS="${KEYSTORE_PASS:?ANDROID_KEYSTORE_PASSWORD is required when ANDROID_KEYSTORE_BASE64 is set}"
+            KS_KEY_PASS="${KEY_PASS:-$KS_STORE_PASS}"
+          else
+            KS_ALIAS="vivazipline"
+            KS_STORE_PASS="vivazipline-release-v1"
+            KS_KEY_PASS="vivazipline-release-v1"
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KS_ALIAS" \
+              -storepass "$KS_STORE_PASS" \
+              -keypass "$KS_KEY_PASS" \
+              -dname "CN=VivaZipline, OU=Mobile, O=VivaZipline, L=Global, C=US"
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KS_FILE"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_STORE_PASS"
+            echo "ANDROID_KEY_ALIAS=$KS_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KS_KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Package and verify Android APKs and AAR
         run: |
           VERSION=$(grep -E '^version\s*=' viva.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           gradle -p android --no-daemon :engine:assembleRelease :app:assembleRelease
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/VivaZipline-${VERSION}-android-universal.apk"
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            src="android/app/build/outputs/apk/release/app-${abi}-release.apk"
+            dst="dist/VivaZipline-${VERSION}-android-${abi}.apk"
+            cp "$src" "$dst"
+            "$APKSIGNER" verify --print-certs "$dst"
+          done
           cp android/engine/build/outputs/aar/engine-release.aar "dist/vivazipline-engine-${VERSION}.aar"
           ls -lh dist
 

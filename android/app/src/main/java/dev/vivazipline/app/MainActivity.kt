@@ -1,6 +1,7 @@
 package dev.vivazipline.app
 
 import android.Manifest
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -16,25 +17,36 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,24 +54,30 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Brightness7
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,16 +86,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -90,14 +107,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.vivazipline.engine.DownloadDetail
 import dev.vivazipline.engine.DownloadItem
 import dev.vivazipline.engine.EngineSettings
@@ -114,154 +139,18 @@ import java.io.FileOutputStream
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private data class MobileStrings(
-    val all: String,
-    val active: String,
-    val completed: String,
-    val torrents: String,
-    val video: String,
-    val searchHint: String,
-    val emptyTitle: String,
-    val emptySub: String,
-    val addLink: String,
-    val urlHint: String,
-    val pickTorrent: String,
-    val probeBtn: String,
-    val probing: String,
-    val fileNameLabel: String,
-    val threadsFmt: String,
-    val startNow: String,
-    val addPaused: String,
-    val cancel: String,
-    val save: String,
-    val close: String,
-    val settingsTitle: String,
-    val maxActiveLabel: String,
-    val speedLimitOn: String,
-    val speedLimitKB: String,
-    val themeLabel: String,
-    val languageLabel: String,
-    val autoCheck: String,
-    val aboutTitle: String,
-    val checkUpdates: String,
-    val upToDate: String,
-    val updateAvailFmt: String,
-    val segmentsHeader: String,
-    val logsHeader: String,
-    val noLogs: String,
-    val openFile: String,
-    val exportDownloads: String,
-    val exportedToast: String,
-    val deleteTitle: String,
-    val deleteWithFile: String,
-    val deleteBtn: String,
-    val etaDone: String,
-    val pauseAll: String,
-    val resumeAll: String,
-)
-
-private fun mobileStrings(lang: String): MobileStrings = when (lang) {
-    "en" -> MobileStrings(
-        all = "All",
-        active = "Active",
-        completed = "Done",
-        torrents = "Torrents",
-        video = "Video",
-        searchHint = "Search by name or URL...",
-        emptyTitle = "No downloads yet",
-        emptySub = "Tap + to add a link, magnet or .torrent file",
-        addLink = "Add Download",
-        urlHint = "HTTP(S), FTP, Magnet, HLS/DASH link",
-        pickTorrent = "Pick .torrent",
-        probeBtn = "Analyze",
-        probing = "Analyzing...",
-        fileNameLabel = "Filename",
-        threadsFmt = "Connections: %d",
-        startNow = "Download",
-        addPaused = "Add paused",
-        cancel = "Cancel",
-        save = "Save",
-        close = "Close",
-        settingsTitle = "Settings",
-        maxActiveLabel = "Max active downloads",
-        speedLimitOn = "Speed limit",
-        speedLimitKB = "Limit (KB/s)",
-        themeLabel = "Theme",
-        languageLabel = "Language",
-        autoCheck = "Auto-check updates",
-        aboutTitle = "About VivaZipline",
-        checkUpdates = "Check updates",
-        upToDate = "You're up to date",
-        updateAvailFmt = "Version %s available",
-        segmentsHeader = "Segments",
-        logsHeader = "Connection Logs",
-        noLogs = "No connection logs yet",
-        openFile = "Open",
-        exportDownloads = "Save to Downloads",
-        exportedToast = "Saved to Downloads",
-        deleteTitle = "Delete download?",
-        deleteWithFile = "Also delete downloaded file",
-        deleteBtn = "Delete",
-        etaDone = "Done",
-        pauseAll = "Pause all",
-        resumeAll = "Resume all",
-    )
-
-    else -> MobileStrings(
-        all = "Все",
-        active = "Активные",
-        completed = "Готовые",
-        torrents = "Торренты",
-        video = "Видео",
-        searchHint = "Поиск по имени или URL...",
-        emptyTitle = "Список загрузок пуст",
-        emptySub = "Нажмите +, чтобы добавить ссылку, magnet или .torrent",
-        addLink = "Добавить загрузку",
-        urlHint = "Ссылка HTTP(S), FTP, Magnet, HLS/DASH",
-        pickTorrent = "Выбрать .torrent",
-        probeBtn = "Проверить",
-        probing = "Проверка...",
-        fileNameLabel = "Имя файла",
-        threadsFmt = "Потоков: %d",
-        startNow = "Скачать",
-        addPaused = "На паузе",
-        cancel = "Отмена",
-        save = "Сохранить",
-        close = "Закрыть",
-        settingsTitle = "Настройки",
-        maxActiveLabel = "Макс. активных загрузок",
-        speedLimitOn = "Ограничение скорости",
-        speedLimitKB = "Лимит (КБ/с)",
-        themeLabel = "Тема",
-        languageLabel = "Язык",
-        autoCheck = "Автопроверка обновлений",
-        aboutTitle = "О программе VivaZipline",
-        checkUpdates = "Проверить обновления",
-        upToDate = "Установлена актуальная версия",
-        updateAvailFmt = "Доступна версия %s",
-        segmentsHeader = "Сегменты",
-        logsHeader = "Логи подключений",
-        noLogs = "Логов подключений пока нет",
-        openFile = "Открыть",
-        exportDownloads = "В «Загрузки»",
-        exportedToast = "Сохранено в папку «Загрузки»",
-        deleteTitle = "Удалить загрузку?",
-        deleteWithFile = "Удалить также файл с устройства",
-        deleteBtn = "Удалить",
-        etaDone = "Готово",
-        pauseAll = "Пауза всем",
-        resumeAll = "Продолжить",
-    )
-}
+private val themeIds = listOf("light", "dark", "ocean", "emerald", "sunset", "nord")
 
 class MainActivity : ComponentActivity() {
     private val pendingUrl = mutableStateOf("")
+    private val pendingTorrent = mutableStateOf("")
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         val dataDir = File(filesDir, "zipline").absolutePath
@@ -278,7 +167,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             VivaZiplineMobileApp(
                 incomingUrl = pendingUrl.value,
-                onConsumeIncomingUrl = { pendingUrl.value = "" },
+                incomingTorrent = pendingTorrent.value,
+                onConsumeIncoming = {
+                    pendingUrl.value = ""
+                    pendingTorrent.value = ""
+                },
             )
         }
     }
@@ -297,77 +190,70 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
-        val candidate = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.dataString
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
-            else -> null
-        }?.trim()
-        if (!candidate.isNullOrEmpty()) {
-            pendingUrl.value = candidate
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                val data = intent.data ?: return
+                val scheme = data.scheme?.lowercase(Locale.ROOT) ?: ""
+                if (scheme == "content" || scheme == "file") {
+                    val copied = copyUriToCache(this, data)
+                    if (copied != null) {
+                        pendingTorrent.value = copied.absolutePath
+                        pendingUrl.value = ""
+                        return
+                    }
+                }
+                val raw = intent.dataString?.trim().orEmpty()
+                if (raw.isNotEmpty()) {
+                    pendingUrl.value = raw
+                }
+            }
+            Intent.ACTION_SEND -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+                val extracted = extractDownloadUrlFromText(text)
+                if (extracted.isNotEmpty()) {
+                    pendingUrl.value = extracted
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun themeColors(themeId: String) = when (themeId) {
-    "dark" -> darkColorScheme(
-        primary = Color(0xFF38BDF8),
-        secondary = Color(0xFF818CF8),
-        background = Color(0xFF0F172A),
-        surface = Color(0xFF1E293B),
-    )
-    "ocean" -> lightColorScheme(
-        primary = Color(0xFF0284C7),
-        secondary = Color(0xFF0369A1),
-        background = Color(0xFFF0F6FC),
-        surface = Color(0xFFFAFDFF),
-    )
-    "emerald" -> darkColorScheme(
-        primary = Color(0xFF10B981),
-        secondary = Color(0xFF34D399),
-        background = Color(0xFF0B1F17),
-        surface = Color(0xFF122C21),
-    )
-    "sunset" -> darkColorScheme(
-        primary = Color(0xFFFB7185),
-        secondary = Color(0xFFF59E0B),
-        background = Color(0xFF1F1118),
-        surface = Color(0xFF2D1924),
-    )
-    "nord" -> darkColorScheme(
-        primary = Color(0xFF88C0D0),
-        secondary = Color(0xFF81A1C1),
-        background = Color(0xFF2E3440),
-        surface = Color(0xFF3B4252),
-    )
-    else -> lightColorScheme(
-        primary = Color(0xFF0284C7),
-        secondary = Color(0xFF0EA5E9),
-    )
+private enum class MainTab {
+    DOWNLOADS,
+    BROWSER,
+    SETTINGS,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VivaZiplineMobileApp(
     incomingUrl: String,
-    onConsumeIncomingUrl: () -> Unit,
+    incomingTorrent: String,
+    onConsumeIncoming: () -> Unit,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
     var snap by remember { mutableStateOf(SnapshotState()) }
     var settings by remember { mutableStateOf(EngineSettings()) }
+    var activeTab by remember { mutableStateOf(MainTab.DOWNLOADS) }
     var category by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
 
     var addOpen by remember { mutableStateOf(false) }
     var addInitialUrl by remember { mutableStateOf("") }
+    var addInitialName by remember { mutableStateOf("") }
     var addInitialTorrent by remember { mutableStateOf("") }
-    var settingsOpen by remember { mutableStateOf(false) }
-    var aboutOpen by remember { mutableStateOf(false) }
+    var addInitialHeaders by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+
     var selectedDetailId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<DownloadItem?>(null) }
+    var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+
+    var clipboardCandidate by remember { mutableStateOf("") }
+    var dismissedClipboardUrl by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -377,298 +263,712 @@ private fun VivaZiplineMobileApp(
             val next = withContext(Dispatchers.IO) { ZiplineEngine.snapshot() }
             snap = next
             DownloadForegroundService.sync(context, next.activeCount, next.totalSpeed)
-            delay(if (next.activeCount > 0) 350L else 1200L)
+            delay(if (next.activeCount > 0) 350L else 1100L)
         }
     }
 
-    LaunchedEffect(incomingUrl) {
-        if (incomingUrl.isNotBlank()) {
-            addInitialUrl = incomingUrl
-            addInitialTorrent = ""
-            addOpen = true
-            onConsumeIncomingUrl()
+    LaunchedEffect(settings.autoCheck) {
+        if (settings.autoCheck && updateInfo == null) {
+            updateInfo = withContext(Dispatchers.IO) { ZiplineEngine.checkUpdate() }
         }
+    }
+
+    LaunchedEffect(incomingUrl, incomingTorrent) {
+        if (incomingUrl.isNotBlank() || incomingTorrent.isNotBlank()) {
+            addInitialUrl = incomingUrl
+            addInitialTorrent = incomingTorrent
+            addInitialName = ""
+            addInitialHeaders = emptyMap()
+            addOpen = true
+            activeTab = MainTab.DOWNLOADS
+            onConsumeIncoming()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, snap.downloads, dismissedClipboardUrl) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val clip = readClipboardUrl(context)
+                val alreadyExists = snap.downloads.any { it.url == clip }
+                if (clip.isNotBlank() && clip != dismissedClipboardUrl && !alreadyExists) {
+                    clipboardCandidate = clip
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val str = mobileStrings(settings.lang)
-    val isDarkTheme = settings.theme in listOf("dark", "emerald", "sunset", "nord")
+    val glassSpec = remember(settings.theme) { resolveGlassTheme(settings.theme) }
+    val layoutDirection = if (str.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+    val counts = remember(snap.downloads) {
+        val all = snap.downloads.size
+        val act = snap.downloads.count { it.status in listOf("downloading", "connecting", "queued") }
+        val done = snap.downloads.count { it.status == "completed" }
+        val tor = snap.downloads.count { it.isTorrent }
+        val vid = snap.downloads.count {
+            it.isStream || it.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in listOf("mp4", "mkv", "webm", "mov", "avi", "m3u8")
+        }
+        listOf(all, act, done, tor, vid)
+    }
 
     val filtered = remember(snap.downloads, category, query) {
         snap.downloads.filter { item ->
             val catMatch = when (category) {
                 1 -> item.status in listOf("downloading", "connecting", "queued")
                 2 -> item.status == "completed"
-                3 -> item.kind == "torrent"
-                4 -> item.category.equals("Video", ignoreCase = true) || item.kind == "hls"
+                3 -> item.isTorrent
+                4 -> item.isStream || item.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in listOf("mp4", "mkv", "webm", "mov", "avi", "m3u8")
                 else -> true
             }
             val q = query.trim().lowercase(Locale.ROOT)
-            val queryMatch = q.isEmpty() || item.name.lowercase(Locale.ROOT).contains(q) || item.url.lowercase(Locale.ROOT).contains(q)
-            catMatch && queryMatch
+            val qMatch = q.isEmpty() || item.name.lowercase(Locale.ROOT).contains(q) || item.url.lowercase(Locale.ROOT).contains(q)
+            catMatch && qMatch
         }
     }
 
-    MaterialTheme(colorScheme = themeColors(settings.theme)) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("VivaZipline", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            if (snap.activeCount > 0) {
-                                Text(
-                                    text = "${snap.activeCount} • ${formatSpeed(snap.totalSpeed)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        if (snap.downloads.isNotEmpty()) {
-                            IconButton(onClick = {
-                                scope.launch(Dispatchers.IO) {
-                                    if (snap.activeCount > 0) ZiplineEngine.pauseAll() else ZiplineEngine.resumeAll()
-                                }
-                            }) {
-                                Icon(
-                                    imageVector = if (snap.activeCount > 0) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = if (snap.activeCount > 0) str.pauseAll else str.resumeAll,
-                                )
-                            }
-                        }
-                        IconButton(onClick = { showSearch = !showSearch }) {
-                            Icon(Icons.Rounded.Search, contentDescription = str.searchHint)
-                        }
-                        IconButton(onClick = {
-                            val nextTheme = if (isDarkTheme) "light" else "dark"
-                            val updated = settings.copy(theme = nextTheme)
-                            settings = updated
-                            scope.launch(Dispatchers.IO) { ZiplineEngine.updateSettings(updated) }
-                        }) {
-                            Icon(
-                                imageVector = if (isDarkTheme) Icons.Rounded.Brightness7 else Icons.Rounded.Brightness4,
-                                contentDescription = str.themeLabel,
-                            )
-                        }
-                        IconButton(onClick = { settingsOpen = true }) {
-                            Icon(Icons.Rounded.Settings, contentDescription = str.settingsTitle)
-                        }
-                        IconButton(onClick = { aboutOpen = true }) {
-                            Icon(Icons.Rounded.Info, contentDescription = str.aboutTitle)
-                        }
-                    },
-                )
-            },
-            floatingActionButton = {
-                FloatingActionButton(onClick = {
-                    addInitialUrl = ""
-                    addInitialTorrent = ""
-                    addOpen = true
-                }) {
-                    Icon(Icons.Rounded.Add, contentDescription = str.addLink)
+    fun saveSettings(next: EngineSettings, showToast: Boolean = false) {
+        settings = next
+        scope.launch(Dispatchers.IO) {
+            ZiplineEngine.updateSettings(next)
+            if (showToast) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, str.settingsSaved, Toast.LENGTH_SHORT).show()
                 }
-            },
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                if (showSearch) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = { Text(str.searchHint) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
+            }
+        }
+    }
 
-                Row(
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+        MaterialTheme(colorScheme = glassSpec.scheme) {
+            LiquidGlassBackdrop(spec = glassSpec, modifier = Modifier.fillMaxSize()) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .imePadding(),
                 ) {
-                    listOf(str.all, str.active, str.completed, str.torrents, str.video).forEachIndexed { idx, label ->
-                        FilterChip(
-                            selected = category == idx,
-                            onClick = { category = idx },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-
-                if (filtered.isEmpty()) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Rounded.Download,
-                                contentDescription = null,
-                                modifier = Modifier.size(56.dp),
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text(str.emptyTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                str.emptySub,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        items(filtered, key = { it.id }) { item ->
-                            DownloadCard(
-                                item = item,
-                                str = str,
-                                onClick = { selectedDetailId = item.id },
-                                onToggleStartPause = {
-                                    scope.launch(Dispatchers.IO) {
-                                        if (item.status == "downloading" || item.status == "connecting" || item.status == "queued") {
-                                            ZiplineEngine.pause(item.id)
-                                        } else {
-                                            ZiplineEngine.start(item.id)
+                        // Top Liquid Glass Header
+                        LiquidGlassSurface(
+                            spec = glassSpec,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.app_logo),
+                                    contentDescription = "VivaZipline",
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                                Text(
+                                    text = "VivaZipline",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (snap.totalSpeed > 0.0) {
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                    ) {
+                                        Text(
+                                            text = formatSpeed(snap.totalSpeed, str),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+                                if (activeTab == MainTab.DOWNLOADS) {
+                                    IconButton(
+                                        onClick = { showSearch = !showSearch },
+                                        modifier = Modifier.size(36.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Search, contentDescription = str.searchHint, modifier = Modifier.size(20.dp))
+                                    }
+                                    if (snap.activeCount > 0) {
+                                        IconButton(
+                                            onClick = { scope.launch(Dispatchers.IO) { ZiplineEngine.pauseAll() } },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(Icons.Rounded.Pause, contentDescription = str.pauseAll, modifier = Modifier.size(20.dp))
+                                        }
+                                    } else if (snap.downloads.any { it.status == "paused" || it.status == "error" }) {
+                                        IconButton(
+                                            onClick = { scope.launch(Dispatchers.IO) { ZiplineEngine.resumeAll() } },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = str.resumeAll, modifier = Modifier.size(20.dp))
                                         }
                                     }
-                                },
-                                onOpen = { openDownloadedFile(context, item) },
-                                onExport = {
-                                    scope.launch(Dispatchers.IO) {
-                                        val ok = exportToPublicDownloads(context, item)
-                                        withContext(Dispatchers.Main) {
-                                            if (ok) {
-                                                Toast.makeText(context, str.exportedToast, Toast.LENGTH_SHORT).show()
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val idx = themeIds.indexOf(settings.theme).let { if (it < 0) 0 else it }
+                                        val nextTheme = themeIds[(idx + 1) % themeIds.size]
+                                        saveSettings(settings.copy(theme = nextTheme))
+                                    },
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Icon(
+                                        if (glassSpec.dark) Icons.Rounded.Brightness7 else Icons.Rounded.Brightness4,
+                                        contentDescription = str.themeLabel,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Clipboard quick-capture glass banner
+                        AnimatedVisibility(visible = clipboardCandidate.isNotBlank() && activeTab != MainTab.SETTINGS) {
+                            LiquidGlassSurface(
+                                spec = glassSpec,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.ContentPaste,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = str.clipboardTitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            text = clipboardCandidate,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            addInitialUrl = clipboardCandidate
+                                            addInitialTorrent = ""
+                                            addInitialName = ""
+                                            addInitialHeaders = emptyMap()
+                                            addOpen = true
+                                            dismissedClipboardUrl = clipboardCandidate
+                                            clipboardCandidate = ""
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(str.clipboardDownload, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            dismissedClipboardUrl = clipboardCandidate
+                                            clipboardCandidate = ""
+                                        },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+                        }
+
+                        // Main Tab Body
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        ) {
+                            when (activeTab) {
+                                MainTab.DOWNLOADS -> DownloadsTabContent(
+                                    spec = glassSpec,
+                                    str = str,
+                                    showSearch = showSearch,
+                                    query = query,
+                                    onQueryChange = { query = it },
+                                    category = category,
+                                    counts = counts,
+                                    onCategoryChange = { category = it },
+                                    downloads = filtered,
+                                    onAddClick = {
+                                        addInitialUrl = ""
+                                        addInitialTorrent = ""
+                                        addInitialName = ""
+                                        addInitialHeaders = emptyMap()
+                                        addOpen = true
+                                    },
+                                    onCardClick = { selectedDetailId = it.id },
+                                    onToggleAction = { item ->
+                                        scope.launch(Dispatchers.IO) {
+                                            if (item.status == "completed") {
+                                                withContext(Dispatchers.Main) { openDownloadedFile(context, item) }
+                                            } else if (item.status in listOf("downloading", "connecting", "queued")) {
+                                                ZiplineEngine.pause(item.id)
+                                            } else {
+                                                ZiplineEngine.start(item.id)
                                             }
                                         }
-                                    }
-                                },
-                                onDelete = { deleteCandidate = item },
-                            )
+                                    },
+                                    onDeleteClick = { deleteCandidate = it },
+                                )
+
+                                MainTab.BROWSER -> BrowserTab(
+                                    spec = glassSpec,
+                                    str = str,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onInterceptDownload = { intercepted ->
+                                        addInitialUrl = intercepted.url
+                                        addInitialName = intercepted.suggestedName
+                                        addInitialTorrent = ""
+                                        addInitialHeaders = intercepted.headers
+                                        addOpen = true
+                                    },
+                                )
+
+                                MainTab.SETTINGS -> SettingsTabContent(
+                                    spec = glassSpec,
+                                    str = str,
+                                    settings = settings,
+                                    version = snap.version,
+                                    initialUpdate = updateInfo,
+                                    onSaveSettings = { next -> saveSettings(next, showToast = true) },
+                                    onUpdateInfo = { updateInfo = it },
+                                )
+                            }
+                        }
+
+                        // Floating Liquid Glass Bottom Navigation Pill
+                        LiquidGlassSurface(
+                            spec = glassSpec,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BottomNavPillItem(
+                                    selected = activeTab == MainTab.DOWNLOADS,
+                                    icon = Icons.Rounded.Download,
+                                    label = str.navDownloads,
+                                    onClick = { activeTab = MainTab.DOWNLOADS },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                BottomNavPillItem(
+                                    selected = activeTab == MainTab.BROWSER,
+                                    icon = Icons.Rounded.Public,
+                                    label = str.navBrowser,
+                                    onClick = { activeTab = MainTab.BROWSER },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                BottomNavPillItem(
+                                    selected = activeTab == MainTab.SETTINGS,
+                                    icon = Icons.Rounded.Settings,
+                                    label = str.navSettings,
+                                    onClick = { activeTab = MainTab.SETTINGS },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+
+                    // Floating Add FAB anchored cleanly above bottom bar on Downloads tab
+                    if (activeTab == MainTab.DOWNLOADS) {
+                        FloatingActionButton(
+                            onClick = {
+                                addInitialUrl = ""
+                                addInitialTorrent = ""
+                                addInitialName = ""
+                                addInitialHeaders = emptyMap()
+                                addOpen = true
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 22.dp, bottom = 78.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = str.addLink)
                         }
                     }
                 }
             }
-        }
 
-        if (addOpen) {
-            AddDownloadDialog(
-                str = str,
-                initialUrl = addInitialUrl,
-                initialTorrentPath = addInitialTorrent,
-                defaultConns = settings.conns,
-                onDismiss = { addOpen = false },
-                onAdded = {
-                    addOpen = false
-                    scope.launch(Dispatchers.IO) { snap = ZiplineEngine.snapshot() }
-                },
-            )
-        }
-
-        selectedDetailId?.let { id ->
-            DetailBottomSheet(
-                downloadId = id,
-                str = str,
-                onDismiss = { selectedDetailId = null },
-            )
-        }
-
-        if (settingsOpen) {
-            SettingsDialog(
-                str = str,
-                initial = settings,
-                onDismiss = { settingsOpen = false },
-                onSave = { updated ->
-                    settings = updated
-                    settingsOpen = false
-                    scope.launch(Dispatchers.IO) { ZiplineEngine.updateSettings(updated) }
-                },
-            )
-        }
-
-        if (aboutOpen) {
-            AboutDialog(
-                str = str,
-                version = snap.version.ifBlank { "0.4.10" },
-                initialUpdate = snap.update,
-                onDismiss = { aboutOpen = false },
-            )
-        }
-
-        deleteCandidate?.let { victim ->
-            var withFile by remember { mutableStateOf(false) }
-            AlertDialog(
-                onDismissRequest = { deleteCandidate = null },
-                title = { Text(str.deleteTitle) },
-                text = {
-                    Column {
-                        Text(victim.name, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { withFile = !withFile }) {
-                            Checkbox(checked = withFile, onCheckedChange = { withFile = it })
-                            Text(str.deleteWithFile)
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        deleteCandidate = null
+            if (addOpen) {
+                AddDownloadDialog(
+                    str = str,
+                    initialUrl = addInitialUrl,
+                    initialName = addInitialName,
+                    initialTorrent = addInitialTorrent,
+                    initialHeaders = addInitialHeaders,
+                    defaultConns = settings.conns.coerceIn(1, 32),
+                    onDismiss = { addOpen = false },
+                    onSubmit = { url, torrent, name, conns, variant, startNow, headers ->
                         scope.launch(Dispatchers.IO) {
-                            ZiplineEngine.delete(victim.id, withFile)
-                            snap = ZiplineEngine.snapshot()
+                            val res = ZiplineEngine.addDownload(
+                                url = url,
+                                torrentPath = torrent,
+                                name = name,
+                                conns = conns,
+                                variant = variant,
+                                start = startNow,
+                                headers = headers,
+                            )
+                            withContext(Dispatchers.Main) {
+                                if (!res.ok && res.error.isNotBlank()) {
+                                    Toast.makeText(context, res.error, Toast.LENGTH_LONG).show()
+                                } else {
+                                    addOpen = false
+                                    activeTab = MainTab.DOWNLOADS
+                                }
+                            }
                         }
-                    }) {
-                        Text(str.deleteBtn)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { deleteCandidate = null }) {
-                        Text(str.cancel)
-                    }
-                },
+                    },
+                )
+            }
+
+            selectedDetailId?.let { id ->
+                DetailBottomSheet(
+                    str = str,
+                    downloadId = id,
+                    onDismiss = { selectedDetailId = null },
+                )
+            }
+
+            deleteCandidate?.let { candidate ->
+                var withFile by remember { mutableStateOf(false) }
+                AlertDialog(
+                    onDismissRequest = { deleteCandidate = null },
+                    title = { Text(str.deleteTitle) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(candidate.name, fontWeight = FontWeight.Medium)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { withFile = !withFile },
+                            ) {
+                                Checkbox(checked = withFile, onCheckedChange = { withFile = it })
+                                Text(str.deleteWithFile, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val delId = candidate.id
+                                deleteCandidate = null
+                                scope.launch(Dispatchers.IO) { ZiplineEngine.delete(delId, withFile) }
+                            },
+                        ) {
+                            Text(str.deleteBtn)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { deleteCandidate = null }) { Text(str.cancel) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNavPillItem(
+    selected: Boolean,
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent
+    val fg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(44.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = bg,
+        border = if (selected) BorderStroke(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun DownloadCard(
-    item: DownloadItem,
+private fun DownloadsTabContent(
+    spec: GlassThemeSpec,
     str: MobileStrings,
+    showSearch: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    category: Int,
+    counts: List<Int>,
+    onCategoryChange: (Int) -> Unit,
+    downloads: List<DownloadItem>,
+    onAddClick: () -> Unit,
+    onCardClick: (DownloadItem) -> Unit,
+    onToggleAction: (DownloadItem) -> Unit,
+    onDeleteClick: (DownloadItem) -> Unit,
+) {
+    val cats = listOf(str.all, str.active, str.completed, str.torrents, str.video)
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        AnimatedVisibility(visible = showSearch) {
+            LiquidGlassSurface(
+                spec = spec,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = { Text(str.searchHint) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                    ),
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Rounded.Close, contentDescription = null)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            cats.forEachIndexed { idx, label ->
+                val count = counts.getOrElse(idx) { 0 }
+                val selected = category == idx
+                FilterChip(
+                    selected = selected,
+                    onClick = { onCategoryChange(idx) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = spec.glassFillTop.copy(alpha = 0.55f),
+                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                        selectedLabelColor = MaterialTheme.colorScheme.primary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
+                        selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    ),
+                    label = {
+                        Text(
+                            text = if (count > 0) "$label ($count)" else label,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        )
+                    },
+                )
+            }
+        }
+
+        if (downloads.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                LiquidGlassSurface(
+                    spec = spec,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    shape = RoundedCornerShape(26.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.app_logo),
+                            contentDescription = "VivaZipline",
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(16.dp)),
+                        )
+                        Text(
+                            text = str.emptyTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = str.emptySub,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Button(
+                            onClick = onAddClick,
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str.addLink)
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 74.dp),
+            ) {
+                items(downloads, key = { it.id }) { item ->
+                    DownloadCard(
+                        spec = spec,
+                        str = str,
+                        item = item,
+                        onClick = { onCardClick(item) },
+                        onToggleAction = { onToggleAction(item) },
+                        onDelete = { onDeleteClick(item) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadCard(
+    spec: GlassThemeSpec,
+    str: MobileStrings,
+    item: DownloadItem,
     onClick: () -> Unit,
-    onToggleStartPause: () -> Unit,
-    onOpen: () -> Unit,
-    onExport: () -> Unit,
+    onToggleAction: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val isRunning = item.status in listOf("downloading", "connecting", "queued")
-    val isDone = item.status == "completed"
-    val progress = (item.progressPct / 100.0).toFloat().coerceIn(0f, 1f)
+    val active = item.status in listOf("downloading", "connecting", "queued")
+    val done = item.status == "completed"
+    val accentColor = when (item.status) {
+        "completed" -> Color(0xFF10B981)
+        "error" -> MaterialTheme.colorScheme.error
+        "downloading", "connecting" -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val pct = (item.progress / 100.0).toFloat().coerceIn(0f, 1f)
+    val pctLabel = String.format(Locale.US, "%.1f%%", item.progress.coerceIn(0.0, 100.0))
 
-    Card(
+    val extBadge = remember(item.name, item.isTorrent, item.isStream) {
+        when {
+            item.isTorrent -> "TOR"
+            item.isStream -> "HLS"
+            else -> item.name.substringAfterLast('.', "").uppercase(Locale.ROOT)
+                .takeIf { it.isNotBlank() && it.length <= 5 } ?: "FILE"
+        }
+    }
+
+    LiquidGlassSurface(
+        spec = spec,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(20.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = accentColor.copy(alpha = 0.14f),
+                    border = BorderStroke(0.75.dp, accentColor.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(width = 44.dp, height = 40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = extBadge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accentColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.name.ifBlank { item.url },
@@ -677,62 +977,408 @@ private fun DownloadCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(2.dp))
-                    val sizeLine = if (item.size > 0) {
-                        "${formatBytes(item.done)} / ${formatBytes(item.size)}"
-                    } else {
-                        formatBytes(item.done)
-                    }
-                    val etaPart = when {
-                        isDone -> str.etaDone
-                        item.etaSeconds > 0 -> formatDuration(item.etaSeconds)
-                        else -> "—"
-                    }
-                    Text(
-                        text = "$sizeLine • ${String.format(Locale.US, "%.0f%%", item.progressPct)} • ${formatSpeed(item.speed)} • $etaPart",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (!isDone) {
-                    IconButton(onClick = onToggleStartPause) {
-                        Icon(
-                            imageVector = if (isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = null,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = localizedStatus(item.status, str),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = pctLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else {
-                    IconButton(onClick = onOpen) {
-                        Icon(Icons.Rounded.FolderOpen, contentDescription = str.openFile)
-                    }
-                    IconButton(onClick = onExport) {
-                        Icon(Icons.Rounded.Download, contentDescription = str.exportDownloads)
-                    }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.Delete, contentDescription = str.deleteBtn)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onToggleAction, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = when {
+                                done -> Icons.Rounded.FolderOpen
+                                active -> Icons.Rounded.Pause
+                                else -> Icons.Rounded.PlayArrow
+                            },
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Rounded.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { pct },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(RoundedCornerShape(3.dp)),
+                color = accentColor,
+                trackColor = accentColor.copy(alpha = 0.16f),
             )
 
-            if (item.error.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val sizeText = if (item.total > 0) {
+                    "${formatBytes(item.downloaded, str)} / ${formatBytes(item.total, str)}"
+                } else {
+                    formatBytes(item.downloaded, str)
+                }
                 Text(
-                    text = item.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    text = sizeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val rightMeta = when {
+                    done -> str.etaDone
+                    active && item.speed > 0 -> {
+                        val eta = if (item.eta > 0) " • ${formatDuration(item.eta)}" else ""
+                        "${formatSpeed(item.speed, str)}$eta"
+                    }
+                    item.error.isNotBlank() -> item.error
+                    else -> ""
+                }
+                if (rightMeta.isNotEmpty()) {
+                    Text(
+                        text = rightMeta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.status == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsTabContent(
+    spec: GlassThemeSpec,
+    str: MobileStrings,
+    settings: EngineSettings,
+    version: String,
+    initialUpdate: UpdateInfo?,
+    onSaveSettings: (EngineSettings) -> Unit,
+    onUpdateInfo: (UpdateInfo) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var conns by remember(settings.conns) { mutableFloatStateOf(settings.conns.toFloat().coerceIn(1f, 32f)) }
+    var maxActive by remember(settings.maxActive) { mutableStateOf(settings.maxActive.toString()) }
+    var speedLimitOn by remember(settings.speedLimitOn) { mutableStateOf(settings.speedLimitOn) }
+    var speedLimitKB by remember(settings.speedLimitKB) { mutableStateOf(settings.speedLimitKB.toString()) }
+    var autoCheck by remember(settings.autoCheck) { mutableStateOf(settings.autoCheck) }
+
+    var upd by remember(initialUpdate) { mutableStateOf(initialUpdate) }
+    var checking by remember { mutableStateOf(false) }
+
+    val themeSwatches = listOf(
+        Triple("light", str.themeLight, Color(0xFF0284C7)),
+        Triple("dark", str.themeDark, Color(0xFF38BDF8)),
+        Triple("ocean", str.themeOcean, Color(0xFF0369A1)),
+        Triple("emerald", str.themeEmerald, Color(0xFF10B981)),
+        Triple("sunset", str.themeSunset, Color(0xFFFB7185)),
+        Triple("nord", str.themeNord, Color(0xFF88C0D0)),
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Theme Selection Card
+        LiquidGlassSurface(
+            spec = spec,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(str.themeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    themeSwatches.forEach { (id, title, dot) ->
+                        val selected = settings.theme == id
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSaveSettings(settings.copy(theme = id)) },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(dot),
+                                )
+                            },
+                            label = { Text(title) },
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Language Selection Card (All 24 languages)
+        LiquidGlassSurface(
+            spec = spec,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(str.languageLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    supportedLanguages.forEach { option ->
+                        val selected = settings.lang == option.code
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSaveSettings(settings.copy(lang = option.code)) },
+                            leadingIcon = if (selected) {
+                                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp)) }
+                            } else {
+                                null
+                            },
+                            label = { Text(option.nativeName) },
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Engine Parameters Card
+        LiquidGlassSurface(
+            spec = spec,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(str.settingsTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+
+                Column {
+                    Text(
+                        text = String.format(Locale.US, str.threadsFmt, conns.roundToInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Slider(
+                        value = conns,
+                        onValueChange = { conns = it },
+                        valueRange = 1f..32f,
+                        steps = 30,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = maxActive,
+                    onValueChange = { v -> maxActive = v.filter { it.isDigit() } },
+                    label = { Text(str.maxActiveLabel) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str.speedLimitOn, modifier = Modifier.weight(1f))
+                    Switch(checked = speedLimitOn, onCheckedChange = { speedLimitOn = it })
+                }
+
+                AnimatedVisibility(visible = speedLimitOn) {
+                    OutlinedTextField(
+                        value = speedLimitKB,
+                        onValueChange = { v -> speedLimitKB = v.filter { it.isDigit() } },
+                        label = { Text(str.speedLimitKB) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str.autoCheck, modifier = Modifier.weight(1f))
+                    Switch(checked = autoCheck, onCheckedChange = { autoCheck = it })
+                }
+
+                Button(
+                    onClick = {
+                        onSaveSettings(
+                            settings.copy(
+                                conns = conns.roundToInt(),
+                                maxActive = maxActive.toIntOrNull()?.coerceIn(1, 20) ?: settings.maxActive,
+                                speedLimitOn = speedLimitOn,
+                                speedLimitKB = speedLimitKB.toIntOrNull()?.coerceAtLeast(16) ?: settings.speedLimitKB,
+                                autoCheck = autoCheck,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text(str.save)
+                }
+            }
+        }
+
+        // About + Updates Liquid Glass Card (using app_icon_light / app_icon_dark)
+        LiquidGlassSurface(
+            spec = spec,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Image(
+                        painter = painterResource(if (spec.dark) R.drawable.app_icon_dark else R.drawable.app_icon_light),
+                        contentDescription = "VivaZipline",
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "v${version.ifBlank { "0.4.13" }}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = str.aboutSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                upd?.let { u ->
+                    when {
+                        u.error.isNotBlank() -> Text(
+                            u.error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        u.version.isNotBlank() -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, str.updateAvailFmt, u.version),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (u.page.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = { openExternalUrl(context, u.page) },
+                                        shape = RoundedCornerShape(12.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(str.releasePage)
+                                    }
+                                }
+                            }
+                        }
+                        u.checked > 0L -> Text(
+                            text = str.upToDate,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            checking = true
+                            scope.launch(Dispatchers.IO) {
+                                val res = ZiplineEngine.checkUpdate()
+                                withContext(Dispatchers.Main) {
+                                    checking = false
+                                    upd = res
+                                    onUpdateInfo(res)
+                                }
+                            }
+                        },
+                        enabled = !checking,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (checking) str.checkingUpdates else str.checkUpdates)
+                    }
+                    OutlinedButton(
+                        onClick = { openExternalUrl(context, "https://github.com/jusix08062004/VivaZipline") },
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("GitHub")
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -740,38 +1386,34 @@ private fun DownloadCard(
 private fun AddDownloadDialog(
     str: MobileStrings,
     initialUrl: String,
-    initialTorrentPath: String,
+    initialName: String,
+    initialTorrent: String,
+    initialHeaders: Map<String, String>,
     defaultConns: Int,
     onDismiss: () -> Unit,
-    onAdded: () -> Unit,
+    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: String, startNow: Boolean, headers: Map<String, String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var url by remember { mutableStateOf(initialUrl) }
-    var torrentPath by remember { mutableStateOf(initialTorrentPath) }
-    var name by remember { mutableStateOf("") }
-    var conns by remember { mutableFloatStateOf(defaultConns.coerceIn(1, 32).toFloat()) }
+    var torrentPath by remember { mutableStateOf(initialTorrent) }
+    var name by remember { mutableStateOf(initialName) }
+    var conns by remember { mutableFloatStateOf(defaultConns.toFloat().coerceIn(1f, 32f)) }
     var probing by remember { mutableStateOf(false) }
-    var probe by remember { mutableStateOf<ProbeResult?>(null) }
-    var variantIdx by remember { mutableIntStateOf(0) }
-    var errorMsg by remember { mutableStateOf("") }
+    var probeRes by remember { mutableStateOf<ProbeResult?>(null) }
+    var selectedVariant by remember { mutableStateOf("") }
 
     val torrentPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri != null) {
-            val localFile = copyUriToCache(context, uri)
-            if (localFile != null) {
-                torrentPath = localFile.absolutePath
-                url = localFile.name
-                probing = true
-                scope.launch(Dispatchers.IO) {
-                    val res = ZiplineEngine.probe(localFile.absolutePath)
-                    withContext(Dispatchers.Main) {
-                        probing = false
-                        probe = res
-                        if (res.name.isNotBlank()) name = res.name
+            scope.launch(Dispatchers.IO) {
+                val copied = copyUriToCache(context, uri)
+                withContext(Dispatchers.Main) {
+                    if (copied != null) {
+                        torrentPath = copied.absolutePath
+                        if (name.isBlank()) name = copied.nameWithoutExtension
                     }
                 }
             }
@@ -780,124 +1422,119 @@ private fun AddDownloadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(str.addLink) },
+        title = { Text(str.addLink, fontWeight = FontWeight.Bold) },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
                     value = url,
-                    onValueChange = {
-                        url = it
-                        torrentPath = ""
-                    },
+                    onValueChange = { url = it },
                     label = { Text(str.urlHint) },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
-                            if (url.isBlank()) return@OutlinedButton
                             probing = true
-                            errorMsg = ""
+                            val target = url.trim()
                             scope.launch(Dispatchers.IO) {
-                                val res = ZiplineEngine.probe(url)
+                                val res = ZiplineEngine.probe(target)
                                 withContext(Dispatchers.Main) {
                                     probing = false
-                                    probe = res
-                                    if (res.name.isNotBlank() && name.isBlank()) name = res.name
-                                    if (res.error.isNotBlank()) errorMsg = res.error
+                                    probeRes = res
+                                    if (res.name.isNotBlank() && name.isBlank()) {
+                                        name = res.name
+                                    }
+                                    if (res.variants.isNotEmpty() && selectedVariant.isBlank()) {
+                                        selectedVariant = res.variants.first().uri
+                                    }
                                 }
                             }
                         },
                         enabled = !probing && url.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(if (probing) str.probing else str.probeBtn)
                     }
-                    OutlinedButton(onClick = { torrentPicker.launch(arrayOf("*/*")) }) {
+
+                    OutlinedButton(
+                        onClick = { torrentPicker.launch(arrayOf("application/x-bittorrent", "*/*")) },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
                         Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(str.pickTorrent)
                     }
                 }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(str.fileNameLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                probe?.let { pr ->
-                    if (pr.size > 0 || pr.mime.isNotBlank()) {
-                        val sizeText = if (pr.size > 0) formatBytes(pr.size) else ""
-                        Text(
-                            text = listOf(sizeText, pr.mime).filter { it.isNotBlank() }.joinToString(" • "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    if (pr.variants.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            pr.variants.forEachIndexed { idx, v ->
+
+                if (torrentPath.isNotBlank()) {
+                    Text(
+                        text = File(torrentPath).name,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                probeRes?.let { res ->
+                    if (res.error.isNotBlank()) {
+                        Text(res.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    } else if (res.variants.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            res.variants.forEach { v ->
                                 FilterChip(
-                                    selected = variantIdx == idx,
-                                    onClick = { variantIdx = idx },
+                                    selected = selectedVariant == v.uri,
+                                    onClick = { selectedVariant = v.uri },
                                     label = { Text(v.label) },
                                 )
                             }
                         }
                     }
                 }
-                Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = conns,
-                    onValueChange = { conns = it },
-                    valueRange = 1f..32f,
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(str.fileNameLabel) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (errorMsg.isNotBlank()) {
-                    Text(errorMsg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+
+                Column {
+                    Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = conns,
+                        onValueChange = { conns = it },
+                        valueRange = 1f..32f,
+                        steps = 30,
+                    )
                 }
             }
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        val res = ZiplineEngine.addDownload(
-                            url = url,
-                            torrentPath = torrentPath,
-                            name = name,
-                            conns = conns.roundToInt(),
-                            variant = variantIdx,
-                            start = false,
-                        )
-                        withContext(Dispatchers.Main) {
-                            if (res.ok) onAdded() else errorMsg = res.error
-                        }
-                    }
-                }) {
+                TextButton(
+                    onClick = {
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false, initialHeaders)
+                    },
+                    enabled = url.isNotBlank() || torrentPath.isNotBlank(),
+                ) {
                     Text(str.addPaused)
                 }
-                Button(onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        val res = ZiplineEngine.addDownload(
-                            url = url,
-                            torrentPath = torrentPath,
-                            name = name,
-                            conns = conns.roundToInt(),
-                            variant = variantIdx,
-                            start = true,
-                        )
-                        withContext(Dispatchers.Main) {
-                            if (res.ok) onAdded() else errorMsg = res.error
-                        }
-                    }
-                }) {
+                Button(
+                    onClick = {
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true, initialHeaders)
+                    },
+                    enabled = url.isNotBlank() || torrentPath.isNotBlank(),
+                ) {
                     Text(str.startNow)
                 }
             }
@@ -911,69 +1548,107 @@ private fun AddDownloadDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailBottomSheet(
-    downloadId: String,
     str: MobileStrings,
+    downloadId: String,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var detail by remember { mutableStateOf<DownloadDetail?>(null) }
 
     LaunchedEffect(downloadId) {
         while (true) {
-            detail = withContext(Dispatchers.IO) { ZiplineEngine.detail(downloadId) }
-            delay(500L)
+            val d = withContext(Dispatchers.IO) { ZiplineEngine.detail(downloadId) }
+            detail = d
+            val active = d.item?.status in listOf("downloading", "connecting", "queued")
+            delay(if (active) 400L else 1200L)
         }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        val d = detail
+        val item = d?.item
+        if (d == null || item == null) {
+            Box(Modifier.fillMaxWidth().padding(24.dp)) {
+                Text("...")
+            }
+            return@ModalBottomSheet
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(detail?.item?.name ?: "...", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                detail?.item?.url ?: "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text("${str.segmentsHeader} (${detail?.segments?.size ?: 0})", fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
-            detail?.segments?.forEachIndexed { idx, seg ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 3.dp),
-                ) {
-                    Text("#${idx + 1}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.width(34.dp))
-                    LinearProgressIndicator(
-                        progress = { seg.fraction },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("${(seg.fraction * 100).roundToInt()}%", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            Text(item.name.ifBlank { item.url }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(item.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            if (item.status == "completed") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { openDownloadedFile(context, item) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str.openFile)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                val ok = exportToPublicDownloads(context, item)
+                                withContext(Dispatchers.Main) {
+                                    if (ok) Toast.makeText(context, str.exportedToast, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str.exportDownloads)
+                    }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text(str.logsHeader, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
-            val logs = detail?.logs.orEmpty()
-            if (logs.isEmpty()) {
+
+            if (d.segments.isNotEmpty()) {
+                HorizontalDivider()
+                Text("${str.segmentsHeader} (${d.segments.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                d.segments.forEach { seg ->
+                    val segTotal = (seg.end - seg.start + 1).coerceAtLeast(1L)
+                    val segFrac = (seg.done.toDouble() / segTotal.toDouble()).toFloat().coerceIn(0f, 1f)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("#${seg.index + 1}", style = MaterialTheme.typography.labelSmall)
+                            Text("${formatBytes(seg.done, str)} / ${formatBytes(segTotal, str)}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        LinearProgressIndicator(
+                            progress = { if (segTotal <= 1L && item.status == "completed") 1f else segFrac },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+            Text(str.logsHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (d.logs.isEmpty()) {
                 Text(str.noLogs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                logs.takeLast(30).reversed().forEach { log ->
+                d.logs.takeLast(60).forEach { log ->
                     Text(
-                        text = "[${log.level}] ${log.message}",
+                        text = "[${log.time}] ${log.text}",
+                        style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 2.dp),
                     )
                 }
             }
@@ -982,168 +1657,33 @@ private fun DetailBottomSheet(
     }
 }
 
-@Composable
-private fun SettingsDialog(
-    str: MobileStrings,
-    initial: EngineSettings,
-    onDismiss: () -> Unit,
-    onSave: (EngineSettings) -> Unit,
-) {
-    var conns by remember { mutableFloatStateOf(initial.conns.coerceIn(1, 32).toFloat()) }
-    var maxActive by remember { mutableStateOf(initial.maxActive.toString()) }
-    var speedLimitOn by remember { mutableStateOf(initial.speedLimitOn) }
-    var speedLimitKB by remember { mutableStateOf(initial.speedLimitKB.toString()) }
-    var theme by remember { mutableStateOf(initial.theme) }
-    var lang by remember { mutableStateOf(initial.lang) }
-    var autoCheck by remember { mutableStateOf(initial.autoCheck) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str.settingsTitle) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), fontWeight = FontWeight.Medium)
-                Slider(value = conns, onValueChange = { conns = it }, valueRange = 1f..32f)
-
-                OutlinedTextField(
-                    value = maxActive,
-                    onValueChange = { maxActive = it },
-                    label = { Text(str.maxActiveLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(str.speedLimitOn, modifier = Modifier.weight(1f))
-                    Switch(checked = speedLimitOn, onCheckedChange = { speedLimitOn = it })
-                }
-                if (speedLimitOn) {
-                    OutlinedTextField(
-                        value = speedLimitKB,
-                        onValueChange = { speedLimitKB = it },
-                        label = { Text(str.speedLimitKB) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                Text(str.themeLabel, fontWeight = FontWeight.Medium)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf("light", "dark", "ocean", "emerald", "sunset", "nord").forEach { id ->
-                        FilterChip(
-                            selected = theme == id,
-                            onClick = { theme = id },
-                            label = { Text(id.replaceFirstChar { it.uppercase() }) },
-                        )
-                    }
-                }
-
-                Text(str.languageLabel, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = lang == "ru", onClick = { lang = "ru" }, label = { Text("Русский") })
-                    FilterChip(selected = lang == "en", onClick = { lang = "en" }, label = { Text("English") })
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(str.autoCheck, modifier = Modifier.weight(1f))
-                    Switch(checked = autoCheck, onCheckedChange = { autoCheck = it })
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                onSave(
-                    initial.copy(
-                        conns = conns.roundToInt(),
-                        maxActive = maxActive.toIntOrNull()?.coerceIn(1, 20) ?: initial.maxActive,
-                        speedLimitOn = speedLimitOn,
-                        speedLimitKB = speedLimitKB.toIntOrNull()?.coerceAtLeast(16) ?: initial.speedLimitKB,
-                        theme = theme,
-                        lang = lang,
-                        autoCheck = autoCheck,
-                    ),
-                )
-            }) {
-                Text(str.save)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(str.cancel) }
-        },
-    )
+private fun localizedStatus(status: String, str: MobileStrings): String = when (status) {
+    "queued" -> str.statusQueued
+    "connecting" -> str.statusConnecting
+    "downloading" -> str.statusDownloading
+    "paused" -> str.statusPaused
+    "completed" -> str.statusCompleted
+    "error" -> str.statusError
+    else -> status
 }
 
-@Composable
-private fun AboutDialog(
-    str: MobileStrings,
-    version: String,
-    initialUpdate: UpdateInfo?,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var upd by remember { mutableStateOf(initialUpdate) }
-    var checking by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(str.aboutTitle) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VivaZipline Android v$version", fontWeight = FontWeight.Bold)
-                Text("Zipline Multi-Connection Engine + Kotlin Jetpack Compose")
-                HorizontalDivider()
-                upd?.let { u ->
-                    when {
-                        u.error.isNotBlank() -> Text(u.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        u.version.isNotBlank() -> {
-                            Text(String.format(Locale.US, str.updateAvailFmt, u.version), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                            if (u.page.isNotBlank()) {
-                                OutlinedButton(onClick = { openExternalUrl(context, u.page) }) {
-                                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("GitHub Release")
-                                }
-                            }
-                        }
-                        u.checked > 0L -> Text(str.upToDate, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            checking = true
-                            scope.launch(Dispatchers.IO) {
-                                val res = ZiplineEngine.checkUpdate()
-                                withContext(Dispatchers.Main) {
-                                    checking = false
-                                    upd = res
-                                }
-                            }
-                        },
-                        enabled = !checking,
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(str.checkUpdates)
-                    }
-                    OutlinedButton(onClick = { openExternalUrl(context, "https://github.com/jusix08062004/VivaZipline") }) {
-                        Text("GitHub")
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(str.close) }
-        },
-    )
+private fun extractDownloadUrlFromText(text: String): String {
+    if (text.isBlank()) return ""
+    val match = Regex("""(?:https?://|ftp://|magnet:\?)[^\s"'<>]+""", RegexOption.IGNORE_CASE).find(text)
+    return match?.value?.trim()?.trimEnd('.', ',', ';', ')') ?: text.trim()
 }
+
+private fun readClipboardUrl(context: Context): String = runCatching {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return ""
+    val clip = cm.primaryClip ?: return ""
+    if (clip.itemCount <= 0) return ""
+    val txt = clip.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty()
+    if (txt.startsWith("http://", true) || txt.startsWith("https://", true) || txt.startsWith("magnet:", true)) {
+        txt.lineSequence().firstOrNull()?.trim().orEmpty()
+    } else {
+        ""
+    }
+}.getOrDefault("")
 
 private fun openExternalUrl(context: Context, url: String) {
     runCatching {
@@ -1207,17 +1747,17 @@ private fun copyUriToCache(context: Context, uri: Uri): File? = runCatching {
     outFile
 }.getOrNull()
 
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1024L * 1024L * 1024L -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
-    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
-    bytes >= 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-    else -> "$bytes B"
+private fun formatBytes(bytes: Long, str: MobileStrings): String = when {
+    bytes >= 1024L * 1024L * 1024L -> String.format(Locale.US, "%.2f %s", bytes / (1024.0 * 1024.0 * 1024.0), str.unitGB)
+    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.2f %s", bytes / (1024.0 * 1024.0), str.unitMB)
+    bytes >= 1024L -> String.format(Locale.US, "%.1f %s", bytes / 1024.0, str.unitKB)
+    else -> "$bytes ${str.unitB}"
 }
 
-private fun formatSpeed(bps: Double): String = when {
-    bps >= 1024.0 * 1024.0 -> String.format(Locale.US, "%.2f MB/s", bps / (1024.0 * 1024.0))
-    bps >= 1024.0 -> String.format(Locale.US, "%.1f KB/s", bps / 1024.0)
-    else -> String.format(Locale.US, "%.0f B/s", bps)
+private fun formatSpeed(bps: Double, str: MobileStrings): String = when {
+    bps >= 1024.0 * 1024.0 -> String.format(Locale.US, "%.2f %s/s", bps / (1024.0 * 1024.0), str.unitMB)
+    bps >= 1024.0 -> String.format(Locale.US, "%.1f %s/s", bps / 1024.0, str.unitKB)
+    else -> String.format(Locale.US, "%.0f %s/s", bps, str.unitB)
 }
 
 private fun formatDuration(secs: Long): String {

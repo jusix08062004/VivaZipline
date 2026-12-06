@@ -88,32 +88,35 @@ class DownloadForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val lang = runCatching { ZiplineEngine.settings().lang }.getOrDefault("ru")
+        val str = mobileStrings(lang)
+
         val title = if (active > 0) {
-            "VivaZipline ($active)"
+            "${str.notifTitle} ($active)"
         } else {
-            "VivaZipline"
+            str.notifTitle
         }
         val body = if (active > 0) {
-            formatSpeed(speedBps)
+            formatSpeed(speedBps, str)
         } else {
-            "Ready"
+            str.notifReady
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.ic_stat_vivazipline)
             .setContentTitle(title)
             .setContentText(body)
             .setOngoing(active > 0)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_media_pause, "Pause All", pausePending)
+            .addAction(android.R.drawable.ic_media_pause, str.notifPauseAll, pausePending)
             .build()
     }
 
-    private fun formatSpeed(bps: Double): String = when {
-        bps >= 1024.0 * 1024.0 -> String.format(Locale.US, "%.2f MB/s", bps / (1024.0 * 1024.0))
-        bps >= 1024.0 -> String.format(Locale.US, "%.1f KB/s", bps / 1024.0)
-        else -> String.format(Locale.US, "%.0f B/s", bps)
+    private fun formatSpeed(bps: Double, str: MobileStrings): String = when {
+        bps >= 1024.0 * 1024.0 -> String.format(Locale.US, "%.2f %s/s", bps / (1024.0 * 1024.0), str.unitMB)
+        bps >= 1024.0 -> String.format(Locale.US, "%.1f %s/s", bps / 1024.0, str.unitKB)
+        else -> String.format(Locale.US, "%.0f %s/s", bps, str.unitB)
     }
 
     companion object {

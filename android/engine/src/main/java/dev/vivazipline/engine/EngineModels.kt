@@ -210,6 +210,7 @@ object ZiplineEngine {
         conns: Int = 16,
         variant: Int = 0,
         start: Boolean = true,
+        headers: Map<String, String> = emptyMap(),
     ): ActionResult {
         val body = JSONObject().apply {
             put("url", url)
@@ -219,6 +220,11 @@ object ZiplineEngine {
             put("conns", conns)
             put("variant", variant)
             put("start", start)
+            if (headers.isNotEmpty()) {
+                val hdrObj = JSONObject()
+                headers.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) hdrObj.put(k, v) }
+                put("headers", hdrObj)
+            }
         }
         val res = JSONObject(NativeBridge.nativeAddDownloadJson(body.toString()))
         return ActionResult(

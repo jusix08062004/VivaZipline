@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.12-0ea5e9?style=flat-square" alt="Version 0.4.12" />
+    <img src="https://img.shields.io/badge/version-0.4.13-0ea5e9?style=flat-square" alt="Version 0.4.13" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
@@ -103,7 +103,13 @@ go tool viva build
 go run tools/build_extensions.go
 ```
 
-Prebuilt installers and archives for **Windows (`.exe`, `.zip`)**, **Linux (`.deb`, `.rpm`, `.tar.gz`)**, **macOS (`.dmg`, `arm64`/`amd64`/`universal` `.zip`)**, and **Browser Extensions (`.zip`, `.xpi`)** are published automatically on [GitHub Releases](https://github.com/jusix08062004/VivaZipline/releases).
+Prebuilt installers and archives for **Windows (`.exe`, `.zip`)**, **Linux (`.deb`, `.rpm`, `.tar.gz`)**, **macOS (`.dmg`, `arm64`/`amd64`/`universal` `.zip`)**, **Android (`.apk` for `arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal` + `.aar`)**, and **Browser Extensions (`.zip`, `.xpi`)** are published automatically on [GitHub Releases](https://github.com/jusix08062004/VivaZipline/releases).
+
+### Android Edition (Jetpack Compose Liquid Glass)
+
+- Built with Jetpack Compose **Liquid Glass** UI (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`), project adaptive icons, and full **24-language** localization (including RTL for Arabic and Persian).
+- Includes an integrated **WebView Browser** tab that intercepts downloads with `Cookie`, `Referer`, and `User-Agent` headers, plus system browser Share/Intent filters and clipboard quick-capture.
+- Signed with v1+v2+v3 release signing (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEYSTORE_ALIAS`, `ANDROID_KEY_PASSWORD` GitHub Secrets; or an automatic non-debug release certificate when secrets are unset).
 
 ## 🛠️ Usage & Architecture
 

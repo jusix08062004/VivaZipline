@@ -102,4 +102,41 @@ func TestMobileCoreLifecycleAndDownload(t *testing.T) {
 	if len(after.Downloads) != 0 {
 		t.Fatalf("expected 0 downloads after Delete, got %d", len(after.Downloads))
 	}
+
+	// Browser header forwarding (Cookie + User-Agent + Referer)
+	hdrSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "sid=secret123" || r.Header.Get("Referer") != "https://browser.example/" {
+			http.Error(w, "missing browser headers", http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte("browser-cookie-ok"))
+	}))
+	defer hdrSrv.Close()
+
+	hdrReq, _ := json.Marshal(AddRequest{
+		URL:     hdrSrv.URL + "/cookie.bin",
+		Name:    "cookie.bin",
+		Dir:     dlDir,
+		Conns:   1,
+		Start:   true,
+		Headers: map[string]string{"Cookie": "sid=secret123", "Referer": "https://browser.example/", "User-Agent": "VivaBrowser/1.0"},
+	})
+	var hAdd AddResult
+	if err := json.Unmarshal([]byte(AddDownloadJSON(string(hdrReq))), &hAdd); err != nil || !hAdd.OK {
+		t.Fatalf("AddDownloadJSON with browser headers failed: %+v", hAdd)
+	}
+	hDeadline := time.Now().Add(6 * time.Second)
+	hDone := false
+	for time.Now().Before(hDeadline) {
+		var s SnapshotPayload
+		_ = json.Unmarshal([]byte(SnapshotJSON()), &s)
+		if len(s.Downloads) == 1 && s.Downloads[0].Status == "completed" {
+			hDone = true
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if !hDone {
+		t.Fatalf("browser-header download did not complete; snap=%s", SnapshotJSON())
+	}
 }
