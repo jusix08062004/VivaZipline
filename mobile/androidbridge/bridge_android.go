@@ -3,36 +3,7 @@
 package main
 
 /*
-#include <jni.h>
-#include <stdint.h>
-
-static jstring vz_new_jstring_utf16(JNIEnv *env, const jchar *chars, jsize len) {
-	if (chars == NULL || len == 0) {
-		jchar empty = 0;
-		return (*env)->NewString(env, &empty, 0);
-	}
-	return (*env)->NewString(env, chars, len);
-}
-
-static jsize vz_get_jstring_len(JNIEnv *env, jstring s) {
-	if (s == NULL) {
-		return 0;
-	}
-	return (*env)->GetStringLength(env, s);
-}
-
-static const jchar *vz_get_jstring_chars(JNIEnv *env, jstring s) {
-	if (s == NULL) {
-		return NULL;
-	}
-	return (*env)->GetStringChars(env, s, NULL);
-}
-
-static void vz_release_jstring_chars(JNIEnv *env, jstring s, const jchar *chars) {
-	if (s != NULL && chars != NULL) {
-		(*env)->ReleaseStringChars(env, s, chars);
-	}
-}
+#include "jni_helpers.h"
 */
 import "C"
 
@@ -71,7 +42,7 @@ func goToJString(env *C.JNIEnv, s string) C.jstring {
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeInit
-func Java_dev_vivazipline_engine_NativeBridge_nativeInit(env *C.JNIEnv, _ C.jclass, dataDir, downloadDir C.jstring) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeInit(env *C.JNIEnv, cls C.jclass, dataDir, downloadDir C.jstring) C.jstring {
 	if err := core.Init(jstringToGo(env, dataDir), jstringToGo(env, downloadDir)); err != nil {
 		return goToJString(env, err.Error())
 	}
@@ -79,66 +50,66 @@ func Java_dev_vivazipline_engine_NativeBridge_nativeInit(env *C.JNIEnv, _ C.jcla
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeShutdown
-func Java_dev_vivazipline_engine_NativeBridge_nativeShutdown(_ *C.JNIEnv, _ C.jclass) {
+func Java_dev_vivazipline_engine_NativeBridge_nativeShutdown(env *C.JNIEnv, cls C.jclass) {
 	core.Shutdown()
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeSnapshotJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeSnapshotJson(env *C.JNIEnv, _ C.jclass) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeSnapshotJson(env *C.JNIEnv, cls C.jclass) C.jstring {
 	return goToJString(env, core.SnapshotJSON())
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeDetailJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeDetailJson(env *C.JNIEnv, _ C.jclass, id C.jstring) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeDetailJson(env *C.JNIEnv, cls C.jclass, id C.jstring) C.jstring {
 	return goToJString(env, core.DetailJSON(jstringToGo(env, id)))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeProbeJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeProbeJson(env *C.JNIEnv, _ C.jclass, rawURL C.jstring) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeProbeJson(env *C.JNIEnv, cls C.jclass, rawURL C.jstring) C.jstring {
 	return goToJString(env, core.ProbeJSON(jstringToGo(env, rawURL)))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeAddDownloadJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeAddDownloadJson(env *C.JNIEnv, _ C.jclass, reqJSON C.jstring) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeAddDownloadJson(env *C.JNIEnv, cls C.jclass, reqJSON C.jstring) C.jstring {
 	return goToJString(env, core.AddDownloadJSON(jstringToGo(env, reqJSON)))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeStart
-func Java_dev_vivazipline_engine_NativeBridge_nativeStart(env *C.JNIEnv, _ C.jclass, id C.jstring) {
+func Java_dev_vivazipline_engine_NativeBridge_nativeStart(env *C.JNIEnv, cls C.jclass, id C.jstring) {
 	core.Start(jstringToGo(env, id))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativePause
-func Java_dev_vivazipline_engine_NativeBridge_nativePause(env *C.JNIEnv, _ C.jclass, id C.jstring) {
+func Java_dev_vivazipline_engine_NativeBridge_nativePause(env *C.JNIEnv, cls C.jclass, id C.jstring) {
 	core.Pause(jstringToGo(env, id))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeDelete
-func Java_dev_vivazipline_engine_NativeBridge_nativeDelete(env *C.JNIEnv, _ C.jclass, id C.jstring, withFile C.jboolean) {
+func Java_dev_vivazipline_engine_NativeBridge_nativeDelete(env *C.JNIEnv, cls C.jclass, id C.jstring, withFile C.jboolean) {
 	core.Delete(jstringToGo(env, id), withFile != 0)
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativePauseAll
-func Java_dev_vivazipline_engine_NativeBridge_nativePauseAll(_ *C.JNIEnv, _ C.jclass) {
+func Java_dev_vivazipline_engine_NativeBridge_nativePauseAll(env *C.JNIEnv, cls C.jclass) {
 	core.PauseAll()
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeResumeAll
-func Java_dev_vivazipline_engine_NativeBridge_nativeResumeAll(_ *C.JNIEnv, _ C.jclass) {
+func Java_dev_vivazipline_engine_NativeBridge_nativeResumeAll(env *C.JNIEnv, cls C.jclass) {
 	core.ResumeAll()
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeSettingsJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeSettingsJson(env *C.JNIEnv, _ C.jclass) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeSettingsJson(env *C.JNIEnv, cls C.jclass) C.jstring {
 	return goToJString(env, core.SettingsJSON())
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeUpdateSettingsJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeUpdateSettingsJson(env *C.JNIEnv, _ C.jclass, reqJSON C.jstring) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeUpdateSettingsJson(env *C.JNIEnv, cls C.jclass, reqJSON C.jstring) C.jstring {
 	return goToJString(env, core.UpdateSettingsJSON(jstringToGo(env, reqJSON)))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeCheckUpdateJson
-func Java_dev_vivazipline_engine_NativeBridge_nativeCheckUpdateJson(env *C.JNIEnv, _ C.jclass) C.jstring {
+func Java_dev_vivazipline_engine_NativeBridge_nativeCheckUpdateJson(env *C.JNIEnv, cls C.jclass) C.jstring {
 	return goToJString(env, core.CheckUpdateJSON())
 }
