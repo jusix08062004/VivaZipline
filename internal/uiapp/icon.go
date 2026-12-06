@@ -110,12 +110,12 @@ var (
 func makeTrayIcon(dark bool) app.StatusIcon {
 	if dark || runtime.GOOS == "windows" {
 		trayDarkOnce.Do(func() {
-			trayDarkIcon = buildTransparentTrayIconFromPNG(assets.UILogoPNG, 32, true)
+			trayDarkIcon = buildTransparentTrayIconFromPNG(assets.UILogoPNG, 32, true, true)
 		})
 		return trayDarkIcon
 	}
 	trayLightOnce.Do(func() {
-		trayLightIcon = buildTransparentTrayIconFromPNG(assets.UILogoPNG, 32, false)
+		trayLightIcon = buildTransparentTrayIconFromPNG(assets.UILogoPNG, 32, false, true)
 	})
 	return trayLightIcon
 }
@@ -151,14 +151,14 @@ func makeTrayIconForPreset(preset string, darkFallback bool) app.StatusIcon {
 	default:
 		pngBytes = buildVariantIconPNG(id)
 	}
-	st := buildTransparentTrayIconFromPNG(pngBytes, 32, false)
+	st := buildTransparentTrayIconFromPNG(pngBytes, 32, false, false)
 	variantIconMu.Lock()
 	variantTray[trayKey] = st
 	variantIconMu.Unlock()
 	return st
 }
 
-func buildTransparentTrayIconFromPNG(pngBytes []byte, size int, forDarkBar bool) app.StatusIcon {
+func buildTransparentTrayIconFromPNG(pngBytes []byte, size int, forDarkBar, allowTemplate bool) app.StatusIcon {
 	img, err := png.Decode(bytes.NewReader(pngBytes))
 	if err != nil {
 		return MainWindowIconForTheme(forDarkBar).StatusIcon(size)
@@ -213,7 +213,7 @@ func buildTransparentTrayIconFromPNG(pngBytes []byte, size int, forDarkBar bool)
 			g := sumG / sumA
 			b := sumB / sumA
 
-			if runtime.GOOS == "darwin" {
+			if allowTemplate && runtime.GOOS == "darwin" {
 				// Template icons on macOS expect white RGB + pure alpha mask.
 				aByte := clampByte(math.Round(a * 255.0))
 				off := ((y+pad)*size + (x + pad)) * 4
@@ -245,7 +245,7 @@ func buildTransparentTrayIconFromPNG(pngBytes []byte, size int, forDarkBar bool)
 	return app.StatusIcon{
 		Size:     size,
 		RGBA:     pix,
-		Template: runtime.GOOS == "darwin",
+		Template: allowTemplate && runtime.GOOS == "darwin",
 	}
 }
 

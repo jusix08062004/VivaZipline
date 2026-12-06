@@ -1252,16 +1252,16 @@ func TestFontSwitcherAndExtensionGuideUX(t *testing.T) {
 		}
 	}
 
-	// 2. Font presets normalize correctly (including typo alias Antropic Sans), bundle TTFs register cleanly.
-	if got := NormalizeFontID("Antropic Sans"); got != "anthropic-sans" {
-		t.Fatalf("NormalizeFontID(Antropic Sans) = %q, want anthropic-sans", got)
+	// 2. Font presets normalize cleanly and bundle TTFs register cleanly.
+	if got := NormalizeFontID("IBM Plex Sans"); got != "ibm-plex-sans" {
+		t.Fatalf("NormalizeFontID(IBM Plex Sans) = %q, want ibm-plex-sans", got)
 	}
-	if len(SupportedFonts) != 5 {
-		t.Fatalf("len(SupportedFonts) = %d, want 5", len(SupportedFonts))
+	if len(SupportedFonts) != 4 {
+		t.Fatalf("len(SupportedFonts) = %d, want 4", len(SupportedFonts))
 	}
 	fams := RegisterBundledFonts()
 	if _, ok := app.PlatformTextEngine().(gfx.FontRegistrar); ok {
-		for _, id := range []string{"inter", "manrope", "ibm-plex-sans", "anthropic-sans"} {
+		for _, id := range []string{"inter", "manrope", "ibm-plex-sans"} {
 			if fams[id] == "" {
 				t.Fatalf("expected embedded font %q to register with platform engine, errs=%v", id, registeredFontErrs)
 			}

@@ -195,7 +195,7 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 									Background(theme.Muted.WithAlpha(0.45)).
 									PadSides(5, 8, 5, 10).
 									Children(func() {
-										ui.Paragraph(c, code, 3).
+										ui.Paragraph(c, code, 4).
 											FontSize(12).
 											Color(theme.Foreground).
 											Grow(1)

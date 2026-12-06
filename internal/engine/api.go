@@ -431,7 +431,7 @@ func (m *Manager) SetLangPref(lang string) {
 func (m *Manager) SetFontPref(font string) {
 	font = strings.TrimSpace(strings.ToLower(font))
 	switch font {
-	case "", "system", "inter", "manrope", "ibm-plex-sans", "anthropic-sans":
+	case "", "system", "inter", "manrope", "ibm-plex-sans":
 	default:
 		return
 	}

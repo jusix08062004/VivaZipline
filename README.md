@@ -4,168 +4,173 @@
 
 <h1>VivaZipline Download Manager</h1>
 
-<p><strong>Быстрый нативный многопоточный менеджер загрузок на Go с GPU-ускоренным интерфейсом на базе Viva (без WebView и Electron).</strong></p>
+<p><strong>A fast, native, multi-threaded download manager written in Go with a GPU-accelerated UI built on Viva (no WebView or Electron).</strong></p>
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.8-0ea5e9?style=flat-square" alt="Версия 0.4.8" />
+    <img src="https://img.shields.io/badge/version-0.4.9-0ea5e9?style=flat-square" alt="Version 0.4.9" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
   </a>
-  <img src="https://img.shields.io/badge/Go-1.26.0-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26" />
-  <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.6.12-6366f1?style=flat-square" alt="Viva UI" />
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-475569?style=flat-square" alt="Платформы" />
+  <img src="https://img.shields.io/badge/Go-1.26.0-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26.0" />
+  <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.6.12-6366f1?style=flat-square" alt="Viva UI v0.6.12" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-475569?style=flat-square" alt="Platforms: Windows, Linux, macOS" />
   <a href="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml">
     <img src="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
   </a>
 </p>
 
 <p>
-  <a href="#-демонстрация">Демо</a> •
-  <a href="#-ключевые-возможности">Возможности</a> •
-  <a href="#-технологический-стек">Стек</a> •
-  <a href="#-быстрый-старт">Установка</a> •
-  <a href="#-использование-и-архитектура">Использование</a> •
-  <a href="#-дорожная-карта">Дорожная карта</a>
+  <strong>English</strong> • <a href="README-RU.md">Русский</a>
+</p>
+
+<p>
+  <a href="#-demo">Demo</a> •
+  <a href="#-key-features">Features</a> •
+  <a href="#-tech-stack">Tech Stack</a> •
+  <a href="#-quick-start">Installation</a> •
+  <a href="#-usage--architecture">Usage</a> •
+  <a href="#-roadmap">Roadmap</a>
 </p>
 
 </div>
 
 ---
 
-**VivaZipline** решает проблему тяжёлых браузерных загрузчиков и WebView-обёрток: сетевое многопоточное ядро **Zipline** на чистом Go объединено с лёгким нативным интерфейсом **Viva**, который рисуется напрямую на GPU (Direct3D 11, Vulkan, Metal). Приложение занимает менее 20 МБ на диске и поддерживает HTTP/HTTPS, BitTorrent/uTP, видеопотоки HLS/DASH и перехват ссылок из браузеров.
+**VivaZipline** solves the problem of bloated browser downloaders and heavy WebView/Electron wrappers by pairing the pure-Go multi-threaded **VivaZipline** engine (built on the **Zipline** core) with a lightweight native **Viva** interface rendered directly on the GPU (Direct3D 11, Vulkan, Metal). The application stays compact on disk and supports HTTP/HTTPS, FTP/FTPS, BitTorrent/uTP, HLS/DASH streams, and browser link capture.
 
-## 🎬 Демонстрация
+## 🎬 Demo
 
-| Главное окно | График скорости |
+| Main Window | Speed Chart & Inspector |
 | :---: | :---: |
-| ![Главное окно VivaZipline](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_main_window.png) | ![Инспектор потоков и скорости](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_speed_chart.gif) |
+| ![VivaZipline Main Window](./docs/assets/vivazipline_readme_main_window.png) | ![Segment Inspector and Speed Chart](./docs/assets/vivazipline_readme_speed_chart.gif) |
 
-> Поддерживаются перетаскивание `.torrent` и списков URL, плавная смена тем на лету и системный трей с нативными уведомлениями.
+> Supports drag-and-drop for `.torrent` files and URL lists, instant theme/icon/font switching, and a system tray icon with native notifications.
 
-## ✨ Ключевые возможности
+## ✨ Key Features
 
-- 🚀 **Многопоточное сегментированное скачивание (до 32 потоков):** ускорение загрузки за счёт параллельных диапазонов, умного перераспределения сегментов и авто-возобновления при обрывах.
-- 🌐 **Универсальные протоколы и форматы:** HTTP(S), FTP(S), BitTorrent и Magnet-ссылки (uTP, UPnP), потоки HLS/DASH с выбором качества, а также автоматическая распаковка архивов.
-- 🎨 **Нативный GPU-интерфейс без WebView:** плавные анимации на базе Viva v0.6.12 (Direct3D 11 на Windows, Vulkan на Linux, Metal на macOS), отдельный инспектор сегментов и график скорости в реальном времени.
-- 🌍 **24 языка интерфейса:** полная локализация, включая русский, английский, узбекский (`uz`), туркменский (`tk`), татарский (`tt`), казахский, турецкий, арабский (RTL) и другие.
-- 🧩 **Расширения для Chrome, Edge и Firefox:** перехват загрузок по размеру и типам файлов через Native Messaging и защищённый локальный HTTP-мост.
-- 🛡️ **Безопасность и чистота файлов в Windows:** автоматическая очистка альтернативного потока NTFS `:Zone.Identifier` (Mark of the Web) после завершения скачивания и хранение паролей прокси в системном Keychain / Credential Manager.
-- 🔄 **Автообновление с проверкой SHA-256:** фоновая проверка релизов на GitHub, верификация хэша через `SHA256SUMS.txt` и бесшовная замена/перезапуск на Windows, macOS и Linux.
+- 🚀 **Multi-Threaded Segmented Downloads (up to 32 connections):** accelerates transfers using parallel byte ranges, dynamic segment rebalancing, and automatic resume after network drops.
+- 🌐 **Broad Protocol & Format Support:** HTTP(S), FTP(S), BitTorrent and magnet links (uTP, UPnP), HLS/DASH video streams with quality selection, and automatic archive extraction.
+- 🎨 **Native GPU UI without WebView:** smooth animations powered by [Viva v0.6.12](https://github.com/vivaui/viva) (Direct3D 11 on Windows, Vulkan on Linux, Metal on macOS), featuring **6 color themes** (`Light`, `Dark`, `Ocean`, `Emerald`, `Sunset`, `Nord`), **7 app/tray icon presets**, **4 UI fonts** (`System UI`, `Inter`, `Manrope`, `IBM Plex Sans`), a detached segment inspector, and a real-time speed chart.
+- 🌍 **24 UI Languages:** full localization including English, Russian, Uzbek (`uz`), Turkmen (`tk`), Tatar (`tt`), Kazakh, Turkish, Arabic (RTL), and more.
+- 🧩 **Browser Extensions for Chrome, Edge, and Firefox:** intercepts downloads by file size and extension with an auto-start option via Native Messaging and a local authenticated HTTP bridge.
+- 🛡️ **Cross-Platform Security & Clean Files:** stores proxy credentials in the OS Keychain / Credential Manager / Secret Service and automatically clears Windows NTFS `:Zone.Identifier` (Mark of the Web) streams upon completion.
+- 🔄 **Auto-Updater with SHA-256 Verification:** background GitHub Release checks, `SHA256SUMS.txt` digest verification, and seamless self-update on Windows, macOS, and Linux.
 
-## 🧱 Технологический стек
+## 🧱 Tech Stack
 
-| Слой | Технологии и модули |
+| Layer | Technologies & Modules |
 | :--- | :--- |
-| **Язык и рантайм** | Go `1.26.0` (чистая стандартная библиотека для сети, без сторонних bloat-зависимостей) |
-| **Графический интерфейс** | [Viva v0.6.12](https://github.com/vivaui/viva) (Direct3D 11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux) |
-| **Сетевое ядро** | Zipline Engine (`internal/engine`): сегментатор, HTTP Auth (`Digest`/`Basic`), PAC-прокси, uTP (`internal/utp`), BitTorrent (`bencode`) |
-| **Браузерная интеграция** | Manifest V3 для Chrome/Edge, XPI для Firefox, Native Messaging + локальный HTTP-мост (`extension/`, `internal/bridge`) |
-| **Сборка и CI/CD** | `go tool viva`, NSIS (`.exe`), `.deb` / `.rpm` / `.tar.gz`, macOS `.dmg` / Universal `.zip`, GitHub Actions |
+| **Language & Runtime** | Go `1.26.0` (standard-library networking core without heavy runtime bloat) |
+| **Graphical Interface** | [Viva v0.6.12](https://github.com/vivaui/viva) (Direct3D 11 / Vulkan / Metal, `CGO_ENABLED=0` on Windows and Linux) |
+| **Download Engine** | VivaZipline Core ([Zipline](https://github.com/Oshan96/Zipline)-based `internal/engine`): segmenter, HTTP Auth (`Digest`/`Basic`), PAC proxy, uTP (`internal/utp`), BitTorrent (`internal/bencode`) |
+| **Browser Integration** | Manifest V3 for Chrome/Edge, XPI for Firefox, Native Messaging + local HTTP bridge (`extension/`, `internal/bridge`) |
+| **Build & CI/CD** | `go tool viva`, NSIS (`.exe`), `.deb` / `.rpm` / `.tar.gz`, macOS `.dmg` / `.zip` (`arm64`, `amd64`, `universal`), GitHub Actions |
 
-## ⚡ Быстрый старт
+## ⚡ Quick Start
 
-### Требования
-- **Go 1.26+**
-- Для сборки или запуска на Linux: `libxcb1`, `libxcb-cursor0`, `libcairo2`, `libpango-1.0-0`, `libpangocairo-1.0-0`, `libfontconfig1`, `libvulkan1` (или `mesa-vulkan-drivers` для программного рендеринга).
-- Для сборки на macOS: Xcode Command Line Tools (`cgo` + Metal/Cocoa).
+### Prerequisites
+- **Go 1.26.0+**
+- **Linux** (build/run): `libxcb1`, `libxcb-cursor0`, `libcairo2`, `libpango-1.0-0`, `libpangocairo-1.0-0`, `libfontconfig1`, `libvulkan1` (or `mesa-vulkan-drivers` for software rendering).
+- **macOS** (build): Xcode Command Line Tools (`cgo` + Metal/Cocoa).
 
-### Установка и запуск из исходников
+### Run from Source
 
 ```bash
-# 1. Клонируйте репозиторий
+# 1. Clone the repository
 git clone https://github.com/jusix08062004/VivaZipline.git
 cd VivaZipline
 
-# 2. Запустите приложение в режиме разработки с hot-reload
+# 2. Launch the app in dev mode with hot-reload
 go tool viva dev .
 ```
 
-### Сборка релиза и расширений браузера
+### Build Release & Browser Extensions
 
 ```bash
-# Проверка форматирования, линтеров и прогон всех тестов
+# Check formatting, run linters, and execute the test suite
 gofmt -l .
 go vet ./...
 go tool viva vet
 go test -count=1 ./...
 
-# Сборка релизного бинарника текущей платформы в build/
+# Build the release binary for your current platform into build/
 go tool viva build
 
-# Сборка архивов расширений (Chrome, Edge, Firefox) в build/extensions/
+# Package browser extensions (Chrome, Edge, Firefox) into build/extensions/
 go run tools/build_extensions.go
 ```
 
-Готовые установщики и архивы для **Windows (`.exe`, `.zip`)**, **Linux (`.deb`, `.rpm`, `.tar.gz`)** и **macOS (`.dmg`, `universal.zip`)** также собираются автоматически на странице [GitHub Releases](https://github.com/jusix08062004/VivaZipline/releases).
+Prebuilt installers and archives for **Windows (`.exe`, `.zip`)**, **Linux (`.deb`, `.rpm`, `.tar.gz`)**, **macOS (`.dmg`, `arm64`/`amd64`/`universal` `.zip`)**, and **Browser Extensions (`.zip`, `.xpi`)** are published automatically on [GitHub Releases](https://github.com/jusix08062004/VivaZipline/releases).
 
-## 🛠️ Использование и архитектура
+## 🛠️ Usage & Architecture
 
-### Командная строка (CLI)
+### Command-Line Interface (CLI)
 
 ```bash
-# Добавить ссылку через диалог
-vivazipline https://example.com/archive.zip
+# Add a link via the Add Download dialog
+VivaZipline https://example.com/archive.zip
 
-# Мгновенная фоновая загрузка без диалогового окна в указанную папку
-vivazipline --silent --start -o ~/Downloads/ISO https://example.com/image.iso
+# Silent background download without UI prompt into a custom folder
+VivaZipline --silent --start -o ~/Downloads/ISO https://example.com/image.iso
 
-# Поставить загрузку в очередь "Night" или управлять очередями
-vivazipline -q Night --silent https://example.com/pack1.zip
-vivazipline --start-queue Night
+# Queue a download into "Night" or control queues
+VivaZipline -q Night --silent https://example.com/pack1.zip
+VivaZipline --start-queue Night
 
-# Запустить приложение свёрнутым в системный трей и вывести версию
-vivazipline --nowindow
-vivazipline --version
+# Start minimized in the system tray or print version info
+VivaZipline --nowindow
+VivaZipline --version
 ```
 
-### Структура проекта
+### Project Structure
 
 <details>
-<summary>Структура проекта VivaZipline</summary>
+<summary>VivaZipline Project Structure</summary>
 
 ```text
 .
-├── .github/workflows/       # CI (Linux/Windows/macOS матрица) и Release (NSIS/deb/rpm/dmg/extensions)
-├── assets/                  # Логотип ui_logo.svg и иконки приложения (light/dark, ico/icns/png)
-├── extension/               # Расширение браузера (Chrome, Edge MV3, Firefox)
+├── .github/workflows/       # CI (Linux/Windows/macOS matrix) & Release (NSIS/deb/rpm/dmg/extensions)
+├── assets/                  # UI logo, bundled fonts (Inter, Manrope, IBM Plex Sans), and app icons (light/dark, ico/icns/png)
+├── docs/assets/             # README branding SVG, screenshots, and demo GIF
+├── extension/               # Browser extension source (Chrome & Edge MV3, Firefox)
 ├── internal/
-│   ├── bencode/             # Парсер и сериализатор .torrent-метаданных
-│   ├── bridge/              # Native Messaging и локальный HTTP-мост для браузеров
-│   ├── engine/              # Ядро Zipline: многопоточные загрузки, очереди, автообновление, MOTW
-│   ├── filename/            # Разбор Content-Disposition (RFC 6266/TC2231) и санитизация имён
-│   ├── httpauth/            # HTTP Basic/Digest аутентификация (RFC 7616/2617)
-│   ├── mediahead/           # Парсинг заголовков и потоков MP4/WebM/HLS
-│   ├── pac/                 # Выполнение Proxy Auto-Config (PAC) скриптов
-│   ├── psl/                 # Public Suffix List для безопасной обработки cookie
-│   ├── qr/ & quickxor/      # Генерация QR-кодов и хэширование OneDrive QuickXorHash
-│   ├── sitemap/             # Парсинг карт сайтов и пакетных списков ссылок
-│   ├── uiapp/               # Нативный Viva GPU UI, 24 языка, инспектор, настройки, системный трей
-│   ├── unpack/              # Безопасная распаковка архивов (.zip, .tar.gz, .tar.bz2 и др.)
-│   └── utp/                 # Реализация протокола uTP (LEDBAT/UDP) для BitTorrent
-├── tools/                   # Генератор пакетов браузерных расширений (build_extensions.go)
-├── main.go                  # Точка входа (CLI, single-instance lock, запуск моста и GUI)
-├── main_test.go             # Headless-проверка инициализации главного окна
-└── viva.toml                # Манифест приложения для viva build/package
+│   ├── bencode/             # .torrent metadata parser and serializer
+│   ├── bridge/              # Native Messaging and authenticated local HTTP bridge
+│   ├── engine/              # VivaZipline core: segmented downloads, queues, auto-update, MOTW
+│   ├── filename/            # Content-Disposition parsing (RFC 6266 / TC2231) and filename sanitization
+│   ├── httpauth/            # HTTP Basic/Digest authentication (RFC 7616 / 2617)
+│   ├── mediahead/           # MP4/WebM/HLS container header and stream probing
+│   ├── pac/                 # Proxy Auto-Config (PAC) script execution
+│   ├── psl/                 # Public Suffix List for safe cookie scoping
+│   ├── qr/ & quickxor/      # QR code generation and OneDrive QuickXorHash verification
+│   ├── sitemap/             # Sitemap and batch URL list parsing
+│   ├── uiapp/               # Native Viva GPU UI, 24 languages, themes/fonts/icons, inspector, system tray
+│   ├── unpack/              # Safe archive extraction (.zip, .tar.gz, .tar.bz2, etc.)
+│   └── utp/                 # uTP (LEDBAT/UDP) transport protocol for BitTorrent
+├── tools/                   # Browser extension packager (build_extensions.go)
+├── main.go                  # Entry point (CLI flags, single-instance lock, bridge & GUI startup)
+├── main_test.go             # Headless main window initialization test
+└── viva.toml                # Application manifest for viva build/package
 ```
 
 </details>
 
-## 🗺️ Дорожная карта
+## 🗺️ Roadmap
 
-- [x] Многопоточное ядро Zipline с поддержкой HTTP/HTTPS, BitTorrent/uTP и HLS/DASH
-- [x] Нативный GPU-интерфейс на Viva v0.6.12 со светлой/тёмной темой и системным треем
-- [x] Полная локализация на 24 языка
-- [x] Очистка Mark of the Web (`:Zone.Identifier`) для скачанных файлов в Windows
-- [x] Расширения для Chrome, Edge и Firefox через Native Messaging
-- [x] Кроссплатформенный CI/CD в GitHub Actions и автообновление с проверкой SHA-256
+- [x] Multi-threaded VivaZipline download core with HTTP(S), FTP(S), BitTorrent/uTP, and HLS/DASH support
+- [x] Native GPU UI on Viva v0.6.12 with 6 themes, custom app/tray icons, bundled fonts, and system tray
+- [x] Full localization across 24 languages (including RTL support)
+- [x] Mark of the Web (`:Zone.Identifier`) cleanup for downloaded files on Windows
+- [x] Chrome, Edge, and Firefox extensions via Native Messaging with auto-start control
+- [x] Cross-platform GitHub Actions CI/CD and SHA-256 verified auto-updater
 
-## 🤝 Вклад в проект и лицензия
+## 🤝 Contributing & License
 
-Будем рады pull request'ам и issue с описанием идей или найденных ошибок:
-1. Сделайте форк репозитория и создайте ветку (`git checkout -b feat/my-feature`).
-2. Проверьте код перед отправкой: `gofmt -l . && go vet ./... && go test -count=1 ./...`.
-3. Откройте Pull Request с кратким описанием изменений.
+Pull requests and issues with bug reports or feature ideas are always welcome:
+1. Fork the repository and create a branch (`git checkout -b feat/my-feature`).
+2. Verify code formatting, vetting, and tests before submitting: `gofmt -l . && go vet ./... && go test -count=1 ./...`.
+3. Open a Pull Request with a concise description of your changes.
 
-Проект распространяется под лицензией **MIT** — подробности в файле [LICENSE](LICENSE).
+Released under the **MIT License** — see [LICENSE](LICENSE) for details.

@@ -94,7 +94,7 @@ type Settings struct {
 	Browser            BrowserSettings `json:"browser"`          // the browser extension's (Options → Browser), sent with each ping (extension.go)
 	Theme              string          `json:"theme,omitempty"`  // the window's theme ("", "light", "dark", "ocean", "emerald", "sunset", "nord")
 	Icon               string          `json:"icon,omitempty"`   // selected app icon preset ("", "auto", "light", "dark", "ocean", "emerald", "sunset", "classic")
-	Font               string          `json:"font,omitempty"`   // UI interface font preset ("", "system", "inter", "manrope", "ibm-plex-sans", "anthropic-sans")
+	Font               string          `json:"font,omitempty"`   // UI interface font preset ("", "system", "inter", "manrope", "ibm-plex-sans")
 	Lang               string          `json:"lang,omitempty"`   // UI language code (e.g. "ru", "en", "uz", "tk", "tt")
 }
 

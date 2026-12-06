@@ -17,14 +17,13 @@ type FontOption struct {
 }
 
 // SupportedFonts lists the selectable proportional UI font families.
-// System UI uses the OS default; Inter, Manrope, IBM Plex Sans, and Anthropic Sans
+// System UI uses the OS default; Inter, Manrope, and IBM Plex Sans
 // are embedded in assets/fonts and registered at runtime with Viva.
 var SupportedFonts = []FontOption{
 	{ID: "system", Family: "", Label: "System UI"},
 	{ID: "inter", Family: "Inter", Label: "Inter"},
 	{ID: "manrope", Family: "Manrope", Label: "Manrope"},
 	{ID: "ibm-plex-sans", Family: "IBM Plex Sans", Label: "IBM Plex Sans"},
-	{ID: "anthropic-sans", Family: "Anthropic Sans", Label: "Anthropic Sans"},
 }
 
 var (
@@ -44,15 +43,6 @@ func RegisterBundledFonts() map[string]string {
 			{id: "inter", data: [][]byte{assets.FontInterTTF}},
 			{id: "manrope", data: [][]byte{assets.FontManropeTTF}},
 			{id: "ibm-plex-sans", data: [][]byte{assets.FontIBMPlexSansTTF}},
-			{
-				id: "anthropic-sans",
-				data: [][]byte{
-					assets.FontAnthropicSansRegularTTF,
-					assets.FontAnthropicSansMediumTTF,
-					assets.FontAnthropicSansSemiBoldTTF,
-					assets.FontAnthropicSansBoldTTF,
-				},
-			},
 		}
 		for _, entry := range entries {
 			var resolved string
@@ -89,8 +79,6 @@ func NormalizeFontID(id string) string {
 		return "manrope"
 	case "ibm-plex-sans", "ibm plex sans", "ibmplexsans":
 		return "ibm-plex-sans"
-	case "anthropic-sans", "anthropic sans", "antropic sans", "antropic-sans", "anthropicsans":
-		return "anthropic-sans"
 	default:
 		return "system"
 	}
