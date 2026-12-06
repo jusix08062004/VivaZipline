@@ -38,7 +38,7 @@
 
 ## 🎬 Демонстрация
 
-| Главное окно | Инспектор сегментов и график скорости |
+| Главное окно | График скорости |
 | :---: | :---: |
 | ![Главное окно VivaZipline](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_main_window.png) | ![Инспектор потоков и скорости](https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_speed_chart.gif) |
 
@@ -78,13 +78,7 @@
 git clone https://github.com/jusix08062004/VivaZipline.git
 cd VivaZipline
 
-# 2. (Опционально) Настройте переменные окружения при запуске без GPU или для приватного автообновления
-# Для программного рендеринга в VM/CI:
-export VIVA_SOFTWARE_RENDERING=1
-# Для проверки обновлений из приватного GitHub-репозитория:
-# export VIVAZIPLINE_UPDATE_TOKEN="ghp_your_token"
-
-# 3. Запустите приложение в режиме разработки с hot-reload
+# 2. Запустите приложение в режиме разработки с hot-reload
 go tool viva dev .
 ```
 
@@ -162,12 +156,10 @@ vivazipline --version
 
 - [x] Многопоточное ядро Zipline с поддержкой HTTP/HTTPS, BitTorrent/uTP и HLS/DASH
 - [x] Нативный GPU-интерфейс на Viva v0.6.12 со светлой/тёмной темой и системным треем
-- [x] Полная локализация на 24 языка (включая узбекский, туркменский и татарский)
+- [x] Полная локализация на 24 языка
 - [x] Очистка Mark of the Web (`:Zone.Identifier`) для скачанных файлов в Windows
 - [x] Расширения для Chrome, Edge и Firefox через Native Messaging
 - [x] Кроссплатформенный CI/CD в GitHub Actions и автообновление с проверкой SHA-256
-- [ ] Подпись бинарников (Authenticode / Apple Developer ID + нотаризация) в релизах
-- [ ] Публикация расширений в Chrome Web Store, Edge Add-ons и Firefox Add-ons
 
 ## 🤝 Вклад в проект и лицензия
 
