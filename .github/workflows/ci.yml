@@ -117,8 +117,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p build
-          go tool viva build -target linux -arch amd64 -o build/vivazipline-linux-amd64
-          go build -tags vivahead -o build/vivazipline-headless .
+          go tool viva build -target linux -arch amd64 -o build/VivaZipline-linux-amd64
+          go build -tags vivahead -o build/VivaZipline-headless .
 
       - name: Verify headless test & release CLI (Linux)
         if: runner.os == 'Linux'
@@ -129,22 +129,22 @@ jobs:
           VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
         run: |
           mkdir -p "$HOME"
-          ./build/vivazipline-linux-amd64 --version
+          ./build/VivaZipline-linux-amd64 --version
           xvfb-run -a go test -tags vivahead -count=1 . ./internal/uiapp
-          rm -rf build/vivazipline-linux-amd64 build/vivazipline-headless
+          rm -rf build/VivaZipline-linux-amd64 build/VivaZipline-headless
 
       - name: Build release & headless binaries (Windows amd64)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          go tool viva build -target windows -arch amd64 -o build/vivazipline-windows-amd64.exe
-          go build -tags vivahead -o build/vivazipline-headless.exe .
+          go tool viva build -target windows -arch amd64 -o build/VivaZipline-windows-amd64.exe
+          go build -tags vivahead -o build/VivaZipline-headless.exe .
 
       - name: Build release & headless binaries (macOS arm64 & amd64)
         if: runner.os == 'macOS'
         run: |
           mkdir -p build
-          go tool viva build -target darwin -arch arm64 -o build/vivazipline-darwin-arm64
-          go tool viva build -target darwin -arch amd64 -o build/vivazipline-darwin-amd64
-          go build -tags vivahead -o build/vivazipline-headless .
+          go tool viva build -target darwin -arch arm64 -o build/VivaZipline-darwin-arm64
+          go tool viva build -target darwin -arch amd64 -o build/VivaZipline-darwin-amd64
+          go build -tags vivahead -o build/VivaZipline-headless .

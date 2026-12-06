@@ -92,7 +92,9 @@ type Settings struct {
 	Traffic            TrafficSettings `json:"traffic"`          // traffic profiles and their schedule
 	Quota              QuotaSettings   `json:"quota"`            // daily and monthly data quotas
 	Browser            BrowserSettings `json:"browser"`          // the browser extension's (Options → Browser), sent with each ping (extension.go)
-	Theme              string          `json:"theme,omitempty"`  // the window's theme ("", "light", "dark"): the extension's popup follows it
+	Theme              string          `json:"theme,omitempty"`  // the window's theme ("", "light", "dark", "ocean", "emerald", "sunset", "nord")
+	Icon               string          `json:"icon,omitempty"`   // selected app icon preset ("", "auto", "light", "dark", "ocean", "emerald", "sunset", "classic")
+	Font               string          `json:"font,omitempty"`   // UI interface font preset ("", "system", "inter", "manrope", "ibm-plex-sans", "anthropic-sans")
 	Lang               string          `json:"lang,omitempty"`   // UI language code (e.g. "ru", "en", "uz", "tk", "tt")
 }
 
@@ -1253,21 +1255,34 @@ func (m *Manager) loop() {
 			m.planTick(time.Now())
 			m.refreshTick(time.Now())
 		}
+		now := time.Now()
 		m.mu.Lock()
 		for _, d := range m.list {
 			cur := atomic.LoadInt64(&d.done)
 			if d.running {
-				inst := float64(cur-d.lastDone) * 2
+				if d.lastSpeedAt.IsZero() {
+					d.lastSpeedAt = now
+					d.lastDone = cur
+					continue
+				}
+				dt := now.Sub(d.lastSpeedAt).Seconds()
+				if dt <= 0.05 {
+					continue
+				}
+				inst := float64(cur-d.lastDone) / dt
 				if inst < 0 {
 					inst = 0
 				}
 				if d.speed == 0 {
 					d.speed = inst
 				} else {
-					d.speed = d.speed*0.6 + inst*0.4
+					alpha := min(max(dt/1.5, 0.15), 0.6)
+					d.speed = d.speed*(1-alpha) + inst*alpha
 				}
+				d.lastSpeedAt = now
 			} else {
 				d.speed = 0
+				d.lastSpeedAt = time.Time{}
 			}
 			d.lastDone = cur
 		}

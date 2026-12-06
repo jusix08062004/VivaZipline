@@ -19,10 +19,12 @@ function syncPrefs() {
 }
 
 // setPrefs updates local prefs immediately and sends the delta to VivaZipline when connected.
-function setPrefs(change) {
+async function setPrefs(change) {
   return prefsDo(async () => {
     const cur = { ...DEFAULTS, ...((await B.storage.local.get({ prefs: null })).prefs || {}), ...change };
     await B.storage.local.set({ prefs: cur });
+    if (typeof listenTakeover === "function") listenTakeover();
+    if (typeof syncMenus === "function") syncMenus();
     const r = await call("settings", change, 5000);
     const sent = !!(r && r.ok && r.browser);
     await B.storage.local.set(sent ? { prefs: r.browser, prefsDirty: false } : { prefsDirty: true });
@@ -58,6 +60,7 @@ B.commands && B.commands.onCommand.addListener((name, tab) => {
 });
 
 async function hotkeyDownload(tab) {
+  if ((await settings()).enabled === false) return;
   if (!tab) [tab] = await B.tabs.query({ active: true, currentWindow: true });
   if (!tab || !/^https?:/i.test(tab.url || "")) return notifyBadge("off");
   let pageData = null;

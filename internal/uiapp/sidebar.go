@@ -25,159 +25,185 @@ func (m *Model) paintSidebar(c ui.C) {
 		{CatVideo, t.CatVideo, iconFilm},
 	}
 
-	ui.Column(c).
-		Width(m.SidebarSpt.Pos).
-		FillHeight().
-		Background(theme.Card).
-		Pad(12).
-		Gap(10).
-		Children(func() {
-			ui.Text(c, t.Categories).FontSize(11).Bold().Muted().PadX(4)
+	ui.Row(c).Width(m.SidebarSpt.Pos).FillHeight().Children(func() {
+		ui.Column(c).
+			Grow(1).
+			FillHeight().
+			Background(chromeSurfaceColor(*theme)).
+			Pad(12).
+			Gap(10).
+			Children(func() {
+				ui.Text(c, t.Categories).FontSize(11).Bold().Muted().PadX(4)
 
-			ui.Column(c).Gap(3).FillWidth().Children(func() {
-				for _, item := range categories {
-					active := m.Category == item.cat
-					rowID := ui.ID(c)
-					selBlend := float32(0)
-					if active {
-						selBlend = 1
-					}
-					if canvas != nil {
-						selBlend = canvas.Animate(rowID, animSlotSelect, selBlend, motionSnap)
-					}
-
-					bg := ui.Color{}.Mix(theme.Accent, selBlend)
-					fg := theme.Foreground.Mix(theme.AccentForeground, selBlend)
-					iconCol := theme.MutedForeground.Mix(theme.Primary, selBlend)
-					badgeBg := theme.Muted.Mix(theme.Primary, selBlend)
-					badgeFg := theme.MutedForeground.Mix(theme.PrimaryForeground, selBlend)
-
-					row := ui.Row(c).
-						FillWidth().
-						Height(34).
-						Radius(theme.Metrics.RadiusControl).
-						PadX(10).
-						Gap(8).
-						Items(ui.Center).
-						Background(bg).
-						Transition().
-						Hover(ui.Look{}.Background(theme.Hover)).
-						Pressed(ui.Look{}.Background(theme.Muted)).
-						Focus(ui.Look{}.Ring(2, theme.Ring)).
-						HitWith(rowID, item.label, gfx.HitOptions{Selected: active, Cursor: gfx.PointerCursorHand})
-
-					hoverIconScale := float32(1)
-					if canvas != nil {
-						var hv float32
-						if row.State().Hovered {
-							hv = 1
+				ui.Column(c).Gap(3).FillWidth().Children(func() {
+					for _, item := range categories {
+						active := m.Category == item.cat
+						rowID := ui.ID(c)
+						selBlend := float32(0)
+						if active {
+							selBlend = 1
 						}
-						hoverIconScale = 1 + canvas.Animate(rowID, animSlotHover, hv, motionSnap)*0.14
+						if canvas != nil {
+							selBlend = canvas.Animate(rowID, animSlotSelect, selBlend, motionSnap)
+						}
+
+						bg := ui.Color{}.Mix(theme.Accent, selBlend)
+						fg := theme.Foreground.Mix(theme.AccentForeground, selBlend)
+						iconCol := theme.MutedForeground.Mix(theme.Primary, selBlend)
+						badgeBg := theme.Muted.Mix(theme.Primary, selBlend)
+						badgeFg := theme.MutedForeground.Mix(theme.PrimaryForeground, selBlend)
+
+						row := ui.Row(c).
+							FillWidth().
+							Height(34).
+							Radius(theme.Metrics.RadiusControl).
+							PadX(10).
+							Gap(8).
+							Items(ui.Center).
+							Background(bg).
+							Transition().
+							Hover(ui.Look{}.Background(theme.Hover)).
+							Pressed(ui.Look{}.Background(theme.Muted)).
+							Focus(ui.Look{}.Ring(2, theme.Ring)).
+							HitWith(rowID, item.label, gfx.HitOptions{Selected: active, Cursor: gfx.PointerCursorHand})
+
+						hoverIconScale := float32(1)
+						if canvas != nil {
+							var hv float32
+							if row.State().Hovered {
+								hv = 1
+							}
+							hoverIconScale = 1 + canvas.Animate(rowID, animSlotHover, hv, motionSnap)*0.14
+						}
+
+						row.Children(func() {
+							ui.Icon(c, item.icon).Size(15, 15).Color(iconCol).IconTransform(gfx.IconTransform{Scale: hoverIconScale})
+							ui.Text(c, item.label).FontSize(13).Color(fg).Grow(1).Ellipsis()
+							ui.Text(c, fmt.Sprintf("%d", m.Counts[item.cat])).
+								FontSize(11).
+								Mono().
+								MinWidth(24).
+								TextCenter().
+								Color(badgeFg).
+								Background(badgeBg).
+								Radius(9).
+								PadX(6).
+								PadY(1)
+						})
+						if row.Clicked() {
+							m.Category = item.cat
+							m.ApplyFilter()
+						}
 					}
+				})
 
-					row.Children(func() {
-						ui.Icon(c, item.icon).Size(15, 15).Color(iconCol).IconTransform(gfx.IconTransform{Scale: hoverIconScale})
-						ui.Text(c, item.label).FontSize(13).Color(fg).Grow(1).Ellipsis()
-						ui.Text(c, fmt.Sprintf("%d", m.Counts[item.cat])).
-							FontSize(11).
-							Mono().
-							MinWidth(24).
-							TextCenter().
-							Color(badgeFg).
-							Background(badgeBg).
-							Radius(9).
-							PadX(6).
-							PadY(1)
-					})
-					if row.Clicked() {
-						m.Category = item.cat
-						m.ApplyFilter()
+				ui.Divider(c).MarginY(2)
+
+				ui.Text(c, t.QueuesHeader).FontSize(11).Bold().Muted().PadX(4)
+				ui.Scroll(c).Grow(1).FillWidth().Gap(4).Children(func() {
+					if len(m.Snap.Queues) == 0 {
+						ui.Text(c, t.MainQueue).FontSize(12).Muted().PadX(6)
+						return
 					}
-				}
-			})
+					for _, q := range m.Snap.Queues {
+						q := q
+						ui.Row(c.Key(q.ID)).
+							FillWidth().
+							Height(30).
+							PadX(8).
+							Radius(theme.Metrics.RadiusControl).
+							Gap(8).
+							Items(ui.Center).
+							Children(func() {
+								dotCol := theme.MutedForeground
+								if q.Running {
+									dotCol = theme.Success
+								}
+								ui.Row(c).Size(8, 8).Radius(4).Background(dotCol)
+								ui.Text(c, m.localizedQueueName(q.ID, q.Name)).FontSize(12).Grow(1).Ellipsis()
+								btnLbl := t.QueueStart
+								btnIcon := iconPlay
+								if q.Running {
+									btnLbl = t.QueueStop
+									btnIcon = iconPause
+								}
+								qBtn := ui.Button(c, btnLbl).Icon(btnIcon).Ghost().XSmall()
+								if hoverScaleIcon(c, qBtn, 0.14).Clicked() && m.Manager != nil {
+									go func() {
+										if q.Running {
+											m.Manager.StopQueue(q.ID)
+										} else {
+											m.Manager.StartQueue(q.ID, false)
+										}
+									}()
+								}
+							})
+					}
+				})
 
-			ui.Divider(c).MarginY(2)
+				ui.Divider(c).MarginY(2)
 
-			ui.Text(c, t.QueuesHeader).FontSize(11).Bold().Muted().PadX(4)
-			ui.Scroll(c).Grow(1).FillWidth().Gap(4).Children(func() {
-				if len(m.Snap.Queues) == 0 {
-					ui.Text(c, t.MainQueue).FontSize(12).Muted().PadX(6)
-					return
-				}
-				for _, q := range m.Snap.Queues {
-					q := q
-					ui.Row(c.Key(q.ID)).
+				if m.Bridge != nil || m.BridgeStatus != "" {
+					statusTxt, statusKind := m.bridgeIndicatorState()
+					dotCol := theme.MutedForeground // gray when disconnected
+					switch statusKind {
+					case bridgeStateConnected:
+						dotCol = theme.Success
+					case bridgeStateWarning:
+						dotCol = theme.Danger
+					}
+					browserLabel := t.BrowserPrefix + ": " + statusTxt
+					bridgeBtn := ui.Row(c).
 						FillWidth().
 						Height(30).
 						PadX(8).
+						Gap(6).
 						Radius(theme.Metrics.RadiusControl).
-						Gap(8).
+						Background(theme.Background.WithAlpha(0.55)).
+						Border(1, theme.Border.WithAlpha(0.75)).
 						Items(ui.Center).
-						Children(func() {
-							dotCol := theme.MutedForeground
-							if q.Running {
-								dotCol = theme.Success
-							}
-							ui.Row(c).Size(8, 8).Radius(4).Background(dotCol)
-							ui.Text(c, m.localizedQueueName(q.ID, q.Name)).FontSize(12).Grow(1).Ellipsis()
-							btnLbl := t.QueueStart
-							btnIcon := iconPlay
-							if q.Running {
-								btnLbl = t.QueueStop
-								btnIcon = iconPause
-							}
-							qBtn := ui.Button(c, btnLbl).Icon(btnIcon).Ghost().XSmall()
-							if hoverScaleIcon(c, qBtn, 0.14).Clicked() && m.Manager != nil {
-								go func() {
-									if q.Running {
-										m.Manager.StopQueue(q.ID)
-									} else {
-										m.Manager.StartQueue(q.ID, false)
-									}
-								}()
-							}
-						})
+						Transition().
+						Hover(ui.Look{}.Background(theme.Hover).Border(theme.Primary.WithAlpha(0.55))).
+						Pressed(ui.Look{}.Background(theme.Muted)).
+						Focus(ui.Look{}.Ring(2, theme.Ring)).
+						HitWith(ui.ID(c), browserLabel, gfx.HitOptions{
+							Role:   gfx.RoleButton,
+							Cursor: gfx.PointerCursorHand,
+						}).
+						Tooltip(t.ExtGuideTitle)
+					bridgeBtn.Children(func() {
+						ui.Row(c).Size(7, 7).Radius(4).Background(dotCol)
+						ui.Text(c, browserLabel).FontSize(11).Color(theme.Foreground.WithAlpha(0.86)).Grow(1).Ellipsis()
+						ui.Icon(c, iconExternal).Size(12, 12).Color(theme.MutedForeground)
+					})
+					if bridgeBtn.Clicked() {
+						m.ExtGuideOpen = true
+					}
 				}
-			})
 
-			ui.Divider(c).MarginY(2)
-
-			if m.Bridge != nil || m.BridgeStatus != "" {
-				statusTxt, statusKind := m.bridgeIndicatorState()
-				dotCol := theme.MutedForeground // gray when disconnected
-				switch statusKind {
-				case bridgeStateConnected:
-					dotCol = theme.Success
-				case bridgeStateWarning:
-					dotCol = theme.Danger
+				if upd := m.Snap.Update; upd != nil && upd.Version != "" && upd.Pct >= 100 && upd.State != "failed" {
+					updBtn := ui.Button(c, fmt.Sprintf(t.UpdateBadgeFmt, upd.Version)).
+						Icon(iconDownload).
+						ButtonRecipe(softPrimaryButtonRecipe).
+						FillWidth().
+						Small().
+						Transition()
+					if hoverScaleIcon(c, updBtn, 0.14).Clicked() {
+						m.AboutOpen = true
+					}
 				}
-				ui.Row(c).Gap(6).Items(ui.Center).PadX(4).Children(func() {
-					ui.Row(c).Size(7, 7).Radius(4).Background(dotCol)
-					ui.Text(c, t.BrowserPrefix+": "+statusTxt).FontSize(11).Muted().Grow(1).Ellipsis()
+
+				ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
+					settingsBtn := ui.Button(c, t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(t.Settings + shortcutHint(","))
+					if hoverRotateIcon(c, settingsBtn, 45).Clicked() {
+						m.OpenSettingsModal(0)
+					}
+					aboutBtn := ui.Button(c, t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
+					if hoverScaleIcon(c, aboutBtn, 0.14).Clicked() {
+						m.AboutOpen = true
+					}
 				})
-			}
-
-			if m.Snap.Update != nil && m.Snap.Update.Version != "" {
-				updBtn := ui.Button(c, fmt.Sprintf(t.UpdateBadgeFmt, m.Snap.Update.Version)).
-					Icon(iconDownload).
-					ButtonRecipe(softPrimaryButtonRecipe).
-					FillWidth().
-					Small().
-					Transition()
-				if hoverScaleIcon(c, updBtn, 0.14).Clicked() {
-					m.AboutOpen = true
-				}
-			}
-
-			ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
-				settingsBtn := ui.Button(c, t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(shortcutLabel(","))
-				if hoverRotateIcon(c, settingsBtn, 45).Clicked() {
-					m.OpenSettingsModal(0)
-				}
-				aboutBtn := ui.Button(c, t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
-				if hoverScaleIcon(c, aboutBtn, 0.14).Clicked() {
-					m.AboutOpen = true
-				}
 			})
-		})
+		ui.Row(c).Width(1).FillHeight().Background(theme.Border)
+	})
 }

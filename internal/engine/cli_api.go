@@ -51,7 +51,7 @@ func (r *CLIRequest) Empty() bool { return r.empty() }
 // CLIMessage displays or prints a CLI error/info message.
 func CLIMessage(s string, isErr bool) { cliMessage(s, isErr) }
 
-// CLIPrefix prepends "Zipline: " when missing.
+// CLIPrefix prepends "VivaZipline: " when missing.
 func CLIPrefix(msg string) string { return cliPrefix(msg) }
 
 var urlRe = regexp.MustCompile(`^https?://\S+$`)
@@ -125,12 +125,12 @@ func (m *Manager) offerClipboard(t string) bool {
 func SendToRunning(req *CLIRequest) int {
 	a, err := waitApp(appDataDir(), 10*time.Second)
 	if err != nil {
-		cliMessage("Zipline: couldn't reach the running app: "+err.Error(), true)
+		cliMessage("VivaZipline: couldn't reach the running app: "+err.Error(), true)
 		return 1
 	}
 	if req.empty() {
 		if err := a.post("api/ext/show", map[string]any{}, nil); err != nil {
-			cliMessage("Zipline: couldn't reach the running app: "+err.Error(), true)
+			cliMessage("VivaZipline: couldn't reach the running app: "+err.Error(), true)
 			return 1
 		}
 		return 0
@@ -141,7 +141,7 @@ func SendToRunning(req *CLIRequest) int {
 		Note  string `json:"note"`
 	}
 	if err := a.post("api/ext/cli", req, &res); err != nil {
-		cliMessage("Zipline: couldn't reach the running app: "+err.Error(), true)
+		cliMessage("VivaZipline: couldn't reach the running app: "+err.Error(), true)
 		return 1
 	}
 	if !res.OK {
@@ -149,7 +149,7 @@ func SendToRunning(req *CLIRequest) int {
 		return 1
 	}
 	if res.Note != "" {
-		cliPrint("Zipline: " + res.Note)
+		cliPrint("VivaZipline: " + res.Note)
 	}
 	return 0
 }
@@ -158,7 +158,7 @@ func SendToRunning(req *CLIRequest) int {
 func RunWithoutApp(req *CLIRequest) int {
 	onlyQuit := req.Quit && len(req.URLs) == 0 && req.StartQueue == "" && req.StopQueue == "" && req.Import == "" && req.Export == ""
 	if onlyQuit {
-		cliPrint("Zipline isn't running.")
+		cliPrint("VivaZipline isn't running.")
 		return 0
 	}
 	if len(req.URLs) == 0 && req.StartQueue == "" && req.Import == "" {
@@ -179,30 +179,30 @@ func RunWithoutApp(req *CLIRequest) int {
 			}
 			b, _ := m.Export(fmtName, nil, false)
 			if err := os.WriteFile(req.Export, b, 0o644); err != nil {
-				cliMessage("Zipline: "+err.Error(), true)
+				cliMessage("VivaZipline: "+err.Error(), true)
 				return 1
 			}
-			cliPrint(fmt.Sprintf("Zipline: exported %s to %s", plural(len(m.list), "download"), req.Export))
+			cliPrint(fmt.Sprintf("VivaZipline: exported %s to %s", plural(len(m.list), "download"), req.Export))
 		}
 		if req.StopQueue != "" {
-			cliPrint("Zipline isn't running, so no queue is running.")
+			cliPrint("VivaZipline isn't running, so no queue is running.")
 		}
 		return 0
 	}
 	exe, err := os.Executable()
 	if err != nil {
-		cliMessage("Zipline: "+err.Error(), true)
+		cliMessage("VivaZipline: "+err.Error(), true)
 		return 1
 	}
 	cmd := exec.Command(exe, "--nowindow")
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
-		cliMessage("Zipline: couldn't start: "+err.Error(), true)
+		cliMessage("VivaZipline: couldn't start: "+err.Error(), true)
 		return 1
 	}
 	cmd.Process.Release()
 	if _, err := waitApp(appDataDir(), 15*time.Second); err != nil {
-		cliMessage("Zipline: started, but it didn't answer in time", true)
+		cliMessage("VivaZipline: started, but it didn't answer in time", true)
 		return 1
 	}
 	req.Quit = false

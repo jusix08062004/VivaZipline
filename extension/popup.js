@@ -78,12 +78,23 @@ const metaOf = it => [it.live ? "Live" : fmtDur(it.duration), (it.quals || []).l
 
   // Browser settings synced with VivaZipline Settings -> Browser
   const pr = (await send({ type: "prefs" })) || {};
-  let s = pr.prefs || { takeover: false, minKB: 256, videoButton: true, noButton: [] };
+  let s = pr.prefs || { enabled: true, autoStart: true, takeover: false, minKB: 256, videoButton: true, noButton: [] };
   if (pr.theme !== undefined) useTheme(pr.theme);
   const show = () => {
+    const extOn = s.enabled !== false;
+    const autoOn = s.autoStart !== false;
+    $("exton").checked = extOn;
+    $("autostart").checked = autoOn;
     $("takeover").checked = !!s.takeover;
     $("vbtn").checked = s.videoButton !== false;
-    $("siteoff").hidden = !(host && (s.noButton || []).includes(host));
+    $("autostart").disabled = $("takeover").disabled = $("vbtn").disabled = !extOn;
+    $("siteoff").hidden = !extOn || !(host && (s.noButton || []).includes(host));
+    $("exthint").textContent = extOn
+      ? "Extension is active."
+      : "Disabled: browser downloads and opens links directly.";
+    $("ashint").textContent = autoOn
+      ? "“Download with VivaZipline” starts downloading immediately."
+      : "“Download with VivaZipline” opens Add Link to confirm first.";
     $("tkhint").textContent = s.takeover
       ? `${s.minKB > 0 ? `Files ${fmtSize(s.minKB * 1024)}+` : "Downloads"} route to VivaZipline. Cancel Add Link to return to browser.`
       : "Off by default. Filters & minimum file size live in VivaZipline settings.";
@@ -95,6 +106,8 @@ const metaOf = it => [it.live ? "Live" : fmtDur(it.duration), (it.quals || []).l
     show();
     $("setmsg").textContent = r && r.sent ? "" : "Saved locally. Syncs when VivaZipline is running.";
   };
+  $("exton").onchange = () => change({ enabled: $("exton").checked });
+  $("autostart").onchange = () => change({ autoStart: $("autostart").checked });
   $("takeover").onchange = () => change({ takeover: $("takeover").checked });
   $("vbtn").onchange = () => change({ videoButton: $("vbtn").checked });
   $("siteon").onclick = () => change({ noButton: (s.noButton || []).filter(h => h !== host) });

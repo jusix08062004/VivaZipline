@@ -108,7 +108,7 @@ func (m *Model) startProbe(rawURL string) {
 			}
 			m.Add.QualityIdx = 0
 			if res.Size > 0 {
-				m.Add.StatusNote = fmt.Sprintf(pt.AddSizeFmt, formatBytes(res.Size), res.Mime)
+				m.Add.StatusNote = fmt.Sprintf(pt.AddSizeFmt, formatBytes(res.Size, pt), res.Mime)
 			} else if len(res.Variants) > 0 {
 				m.Add.StatusNote = fmt.Sprintf(pt.AddStreamFmt, res.Format, len(res.Variants))
 			} else if res.IsTorrent {

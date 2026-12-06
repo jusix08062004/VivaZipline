@@ -12,6 +12,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/components"
+	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/chart"
 
@@ -72,25 +73,30 @@ type AddDialogState struct {
 
 // SettingsDialogState holds state for the Settings modal.
 type SettingsDialogState struct {
-	Open        bool
-	Tab         int
-	Error       string
-	Dir         string
-	MaxActive   string
-	SpeedKB     string
-	ProxyURL    string
-	ProxyUser   string
-	ProxyPass   string
-	ExtMinKB    string
-	Conns       ui.SliderState
-	KeepAwake   bool
-	ClipMonitor bool
-	Tray        bool
-	SpeedOn     bool
-	ProxyMode   int // 0=system, 1=direct, 2=manual
-	ExtTakeover bool
-	AutoUpdate  bool
-	LangIdx     int
+	Open         bool
+	Tab          int
+	Error        string
+	Dir          string
+	MaxActive    string
+	SpeedKB      string
+	ProxyURL     string
+	ProxyUser    string
+	ProxyPass    string
+	ExtMinKB     string
+	Conns        ui.SliderState
+	KeepAwake    bool
+	ClipMonitor  bool
+	Tray         bool
+	SpeedOn      bool
+	ProxyMode    int // 0=system, 1=direct, 2=manual
+	ExtTakeover  bool
+	ExtEnabled   bool
+	ExtAutoStart bool
+	AutoUpdate   bool
+	LangIdx      int
+	ThemeIdx     int
+	IconIdx      int
+	FontIdx      int
 }
 
 // Model owns all Viva UI state, read strictly on the window thread during page paint.
@@ -115,18 +121,23 @@ type Model struct {
 
 	// Appearance & Language
 	Dark    bool
+	ThemeID string
+	IconID  string
+	FontID  string
 	Lang    string
 	LangIdx int
 
 	// Navigation, Search & Selection
-	Category    NavCategory
-	SearchQuery string
-	FocusSearch bool
-	SelectedID  string
-	DetailOpen  bool
-	AboutOpen   bool
-	DetailTab   int // 0=Segments, 1=Speed Chart, 2=Logs
-	InspTab     int
+	Category     NavCategory
+	SearchQuery  string
+	FocusSearch  bool
+	SelectedID   string
+	DetailOpen   bool
+	AboutOpen    bool
+	ExtGuideOpen bool
+	ExtGuideTab  int
+	DetailTab    int // 0=Segments, 1=Speed Chart, 2=Logs
+	InspTab      int
 
 	// Charts (owned cleanly by Model across paints)
 	ChartView     chart.AreaChartView
@@ -152,6 +163,7 @@ type Model struct {
 	// Modals & update banner state
 	Add             AddDialogState
 	Settings        SettingsDialogState
+	Pair            PairDialogState
 	announcedUpdVer string
 
 	// Thread-safe wakeup & Post queue
@@ -165,6 +177,7 @@ type Model struct {
 // NewModel initializes the UI model bound to an engine Manager and optional bridge Server.
 func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 	engine.SetAppVersion(AppVersion)
+	_ = RegisterBundledFonts()
 	lang := DetectDefaultLang(app.PreferredLanguages())
 	langIdx := LangIndex(lang)
 	// Querying Cocoa dark appearance invokes dispatch_sync on the macOS main queue,
@@ -172,6 +185,11 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 	dark := false
 	if !testing.Testing() && os.Getenv("VIVA_HEADLESS") == "" {
 		dark = app.SystemAppearance() == app.AppearanceDark
+	}
+
+	themeID := "light"
+	if dark {
+		themeID = "dark"
 	}
 
 	mod := &Model{
@@ -182,6 +200,9 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 		SidebarSpt:      ui.SplitterState{Pos: sidebarDefaultW},
 		DetailSpt:       ui.SplitterState{Ratio: 0.52},
 		Dark:            dark,
+		ThemeID:         themeID,
+		IconID:          "auto",
+		FontID:          "system",
 		Lang:            SupportedLanguages[langIdx].Code,
 		LangIdx:         langIdx,
 		ChartLabels:     []string{"speed"},
@@ -194,6 +215,7 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 	mod.syncTheme()
 	mod.List.Label = mod.rowAccessibleLabel
 	mod.List.Name = mod.rowAccessibleName
+	mod.List.Key = mod.rowStableKey
 
 	mod.initChart(&mod.ChartView)
 	mod.initChart(&mod.InspChartView)
@@ -203,10 +225,18 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 
 	if m != nil {
 		st := m.SettingsSnapshot()
-		if st.Theme == "dark" {
-			mod.Dark = true
-		} else if st.Theme == "light" {
-			mod.Dark = false
+		if norm := NormalizeThemeID(st.Theme); norm != "" {
+			mod.ThemeID = norm
+			mod.Dark = ThemeIsDark(norm)
+		}
+		if st.Icon != "" {
+			mod.IconID = NormalizeAppIconID(st.Icon)
+			mod.Settings.IconIdx = AppIconIndex(mod.IconID)
+		}
+		if st.Font != "" {
+			mod.FontID = NormalizeFontID(st.Font)
+			mod.Settings.FontIdx = FontIndex(mod.FontID)
+			app.SetInterfaceFontFamily(FontFamilyForID(mod.FontID))
 		}
 		mod.syncTheme()
 		if st.Lang != "" {
@@ -247,17 +277,60 @@ func (m *Model) initChart(v *chart.AreaChartView) {
 }
 
 func (m *Model) syncTheme() {
-	if m.Dark {
-		m.ThemeVal = ui.DarkTheme()
-	} else {
-		m.ThemeVal = ui.LightTheme()
+	if NormalizeThemeID(m.ThemeID) == "" {
+		if m.Dark {
+			m.ThemeID = "dark"
+		} else {
+			m.ThemeID = "light"
+		}
+	}
+	m.Dark = ThemeIsDark(m.ThemeID)
+	m.ThemeVal = BuildTheme(m.ThemeID)
+	if len(m.ChartView.Chart.Series) > 0 {
+		m.ChartView.Chart.Series[0].Color = m.ThemeVal.Chart[0]
+	}
+	if len(m.InspChartView.Chart.Series) > 0 {
+		m.InspChartView.Chart.Series[0].Color = m.ThemeVal.Chart[0]
+	}
+}
+
+// EffectiveAppIconID resolves "auto" into "light" or "dark" matching the current theme.
+func (m *Model) EffectiveAppIconID() string {
+	id := NormalizeAppIconID(m.IconID)
+	if id == "auto" {
+		if m.Dark {
+			return "dark"
+		}
+		return "light"
+	}
+	return id
+}
+
+// AppIconBitmap returns the active GPU bitmap for the selected app icon preset.
+func (m *Model) AppIconBitmap() gfx.Bitmap {
+	return AppIconBitmapForPreset(m.IconID, m.Dark)
+}
+
+// AppWindowIcon returns the active OS window/taskbar icon for the selected app icon preset.
+func (m *Model) AppWindowIcon() app.WindowIcon {
+	return WindowIconForPreset(m.IconID, m.Dark)
+}
+
+// ApplyAppIcon activates one of SupportedAppIcons, updates window/tray icons, and persists it.
+func (m *Model) ApplyAppIcon(id string) {
+	norm := NormalizeAppIconID(id)
+	m.IconID = norm
+	m.Settings.IconIdx = AppIconIndex(norm)
+	m.syncSystemIcons()
+	if m.Manager != nil {
+		go m.Manager.SetIconPref(norm)
 	}
 }
 
 // syncSystemIcons updates the native window, inspector window, and tray icons
-// to match the active Light/Dark theme.
+// to match the active theme and app icon preset.
 func (m *Model) syncSystemIcons() {
-	winIcon := MainWindowIconForTheme(m.Dark)
+	winIcon := m.AppWindowIcon()
 	if m.MainWindow != nil && !m.MainWindow.Closed() {
 		_ = m.MainWindow.SetIcon(winIcon)
 	}
@@ -265,7 +338,7 @@ func (m *Model) syncSystemIcons() {
 		_ = m.InspectorWindow.SetIcon(winIcon)
 	}
 	if m.TrayItem != nil {
-		_ = m.TrayItem.SetIcon(makeTrayIcon(m.Dark))
+		_ = m.TrayItem.SetIcon(makeTrayIconForPreset(m.IconID, m.Dark))
 	}
 }
 
@@ -322,17 +395,46 @@ func (m *Model) syncTrayState(forceMenu bool) {
 	}
 }
 
-// ToggleTheme switches Light/Dark mode, syncs theme tokens and system/tray icons, and saves preference.
-func (m *Model) ToggleTheme() {
-	m.Dark = !m.Dark
+// ApplyTheme activates one of the named UI themes, updates system/tray icons, and persists it.
+func (m *Model) ApplyTheme(id string) {
+	norm := NormalizeThemeID(id)
+	if norm == "" {
+		return
+	}
+	m.ThemeID = norm
+	m.Dark = ThemeIsDark(norm)
+	m.Settings.ThemeIdx = ThemeIndex(norm)
 	m.syncTheme()
 	m.syncSystemIcons()
 	if m.Manager != nil {
-		pref := "light"
-		if m.Dark {
-			pref = "dark"
-		}
-		go m.Manager.SetThemePref(pref)
+		go m.Manager.SetThemePref(norm)
+	}
+}
+
+// ToggleTheme switches between Light and Dark modes, syncs theme tokens and system/tray icons, and saves preference.
+func (m *Model) ToggleTheme() {
+	if m.Dark {
+		m.ApplyTheme("light")
+	} else {
+		m.ApplyTheme("dark")
+	}
+}
+
+// ApplyFont switches the proportional UI interface font, triggers re-layout, and persists the preference.
+func (m *Model) ApplyFont(id string) {
+	_ = RegisterBundledFonts()
+	norm := NormalizeFontID(id)
+	m.FontID = norm
+	m.Settings.FontIdx = FontIndex(norm)
+	app.SetInterfaceFontFamily(FontFamilyForID(norm))
+	if m.Invalidator != nil {
+		m.Invalidator.Invalidate()
+	}
+	if m.InspInvalidator != nil {
+		m.InspInvalidator.Invalidate()
+	}
+	if m.Manager != nil {
+		go m.Manager.SetFontPref(norm)
 	}
 }
 
@@ -368,6 +470,18 @@ func (m *Model) DeleteSelected() {
 	if m.Manager != nil {
 		go m.Manager.Remove([]string{id}, false)
 	}
+}
+
+func (m *Model) rowStableKey(i int) int {
+	if i < 0 || i >= len(m.FilteredRows) {
+		return 0
+	}
+	var h uint32 = 2166136261
+	for _, b := range []byte(m.FilteredRows[i].View.ID) {
+		h ^= uint32(b)
+		h *= 16777619
+	}
+	return int(h & 0x7fffffff)
 }
 
 func (m *Model) rowAccessibleLabel(i int) string {
@@ -459,9 +573,12 @@ func (m *Model) OnWake() {
 		m.RefreshFromSnapshot(m.Manager.Snapshot(segs))
 		if prompts := m.Manager.TakePrompts(); len(prompts) > 0 {
 			for _, p := range prompts {
-				if p.Kind == "ui:add" || (p.URL != "" && p.Kind == "") {
+				switch {
+				case p.Kind == "pair":
+					m.OpenPairModal(p.JobID, p.Title, p.Name, p.URL)
+				case p.Kind == "ui:add" || (p.URL != "" && p.Kind == ""):
 					m.OpenAddModal(p.URL, p.Name, p.Dir)
-				} else if p.Kind == "ui:browser" {
+				case p.Kind == "ui:browser":
 					m.OpenSettingsModal(2)
 				}
 			}
@@ -614,11 +731,11 @@ func buildRowVM(dl engine.DLView, t *Strings) RowVM {
 		pctText = "..."
 	}
 
-	sizeStr := formatBytes(dl.Done)
+	sizeStr := formatBytes(dl.Done, t)
 	if dl.Size > 0 {
-		sizeStr = formatBytes(dl.Done) + " / " + formatBytes(dl.Size)
+		sizeStr = formatBytes(dl.Done, t) + " / " + formatBytes(dl.Size, t)
 	} else if dl.Est > 0 {
-		sizeStr = formatBytes(dl.Done) + " / ~" + formatBytes(dl.Est)
+		sizeStr = formatBytes(dl.Done, t) + " / ~" + formatBytes(dl.Est, t)
 	}
 
 	spdStr := "—"
@@ -714,21 +831,36 @@ func statusLabel(st string, t *Strings) string {
 	}
 }
 
-func formatBytes(b int64) string {
+func formatBytes(b int64, t *Strings) string {
 	if b < 0 {
 		return "—"
+	}
+	uB, uKB, uMB, uGB := "B", "KB", "MB", "GB"
+	if t != nil {
+		if t.UnitB != "" {
+			uB = t.UnitB
+		}
+		if t.UnitKB != "" {
+			uKB = t.UnitKB
+		}
+		if t.UnitMB != "" {
+			uMB = t.UnitMB
+		}
+		if t.UnitGB != "" {
+			uGB = t.UnitGB
+		}
 	}
 	const unit = 1024.0
 	f := float64(b)
 	switch {
 	case f < unit:
-		return fmt.Sprintf("%d B", b)
+		return fmt.Sprintf("%d %s", b, uB)
 	case f < unit*unit:
-		return fmt.Sprintf("%.1f KB", f/unit)
+		return fmt.Sprintf("%.1f %s", f/unit, uKB)
 	case f < unit*unit*unit:
-		return fmt.Sprintf("%.1f MB", f/(unit*unit))
+		return fmt.Sprintf("%.1f %s", f/(unit*unit), uMB)
 	default:
-		return fmt.Sprintf("%.2f GB", f/(unit*unit*unit))
+		return fmt.Sprintf("%.2f %s", f/(unit*unit*unit), uGB)
 	}
 }
 
@@ -869,12 +1001,37 @@ func (m *Model) TriggerUpdateDownload() {
 	m.AboutOpen = false
 }
 
+// openExternalURL opens a verified http/https URL safely off the paint frame.
+func (m *Model) openExternalURL(rawURL string) {
+	if rawURL == "" {
+		return
+	}
+	if testing.Testing() {
+		if err := openURLSafe(rawURL); err != nil {
+			m.ShowErrorToast(err.Error())
+		}
+		return
+	}
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				m.Post(func() {
+					m.ShowErrorToast(fmt.Sprintf("%v", r))
+				})
+			}
+		}()
+		if err := openURLSafe(rawURL); err != nil {
+			m.Post(func() {
+				m.ShowErrorToast(err.Error())
+			})
+		}
+	}()
+}
+
 // OpenUpdateReleasePage opens the GitHub release page in the default browser.
 func (m *Model) OpenUpdateReleasePage() {
 	if m.Snap.Update == nil || m.Snap.Update.Page == "" {
 		return
 	}
-	if err := app.OpenURL(m.Snap.Update.Page); err != nil {
-		m.ShowErrorToast(err.Error())
-	}
+	m.openExternalURL(m.Snap.Update.Page)
 }

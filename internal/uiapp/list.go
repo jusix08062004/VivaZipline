@@ -30,7 +30,7 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 			}
 			ui.Spacer(c)
 			if m.SelectedID != "" && !m.DetailOpen {
-				detBtn := ui.Button(c, t.Details).Icon(iconExternal).Outline().XSmall().Tooltip(shortcutLabel("I"))
+				detBtn := ui.Button(c, t.Details).Icon(iconExternal).Outline().XSmall().Tooltip(t.Details + shortcutHint("I"))
 				if hoverScaleIcon(c, detBtn, 0.14).Clicked() {
 					m.DetailOpen = true
 				}
@@ -39,15 +39,13 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 
 		if len(m.FilteredRows) == 0 {
 			ui.Column(c).Grow(1).FillWidth().Center().Gap(12).Children(func() {
-				logoTileBg := theme.Muted
-				if m.Dark {
-					logoTileBg = gfx.RGBA(255, 255, 255, 0.94)
-				}
-				ui.Row(c).Size(68, 68).Radius(16).Background(logoTileBg).Center().Children(func() {
-					ui.Image(c, UILogoBitmap()).Size(52, 52)
-				})
-				ui.Text(c, t.EmptyTitle).FontSize(16).Bold()
-				ui.Paragraph(c, t.EmptySubtitle, 2).FontSize(12).Muted().TextCenter().MaxWidth(420)
+				ui.Image(c, m.AppIconBitmap()).Size(64, 64).Radius(14)
+				ui.Text(c, t.EmptyTitle).FontSize(17).Bold().Color(theme.Foreground)
+				ui.Paragraph(c, t.EmptySubtitle, 2).
+					FontSize(13).
+					Color(theme.Foreground.WithAlpha(0.78)).
+					TextCenter().
+					MaxWidth(560)
 				emptyAddBtn := ui.Button(c, t.AddLink).
 					Icon(iconPlus).
 					ButtonRecipe(softPrimaryButtonRecipe).
@@ -57,7 +55,7 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 					Gap(8).
 					Radius(8).
 					Tooltip(shortcutLabel("N"))
-				if hoverRotateIcon(c, emptyAddBtn, 90).Clicked() {
+				if hoverScaleIcon(c, emptyAddBtn, 0.12).Clicked() {
 					m.OpenAddModal("", "", "")
 				}
 			})
@@ -102,17 +100,14 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 	r := m.FilteredRows[row.Index]
 	selected := m.SelectedID == r.View.ID || row.Current()
 
-	// Smoothly animate selection background/border and download progress fraction
+	// Smoothly animate selection background/border; keep progress fraction strictly 1:1 with real progress
 	selT := float32(0)
 	if selected {
 		selT = 1
 	}
-	progT := r.Progress
+	progT := min(max(r.Progress, 0), 1)
 	if canvas != nil {
 		selT = canvas.Animate(row.ID, animSlotSelect, selT, motionSnap)
-		if !r.Indet {
-			progT = canvas.Animate(row.ID, animSlotProg, r.Progress, motionSmooth)
-		}
 	}
 
 	bg := theme.Card.Mix(theme.Accent, selT*0.35)
@@ -186,20 +181,28 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 					case r.View.Status == engine.StError:
 						prog.Status(ui.StatusDanger)
 					}
-					ui.Text(c, r.PctText).FontSize(10).Mono().Muted().Width(34).TextEnd()
+					ui.Text(c, r.PctText).
+						FontSize(12).
+						Mono().
+						Bold().
+						Color(theme.Foreground.WithAlpha(0.88)).
+						Width(40).
+						TextEnd()
 				})
 
+				metaCol := theme.Foreground.WithAlpha(0.80)
+				dotCol := theme.Foreground.WithAlpha(0.55)
 				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Text(c, r.SizeText).FontSize(11).Muted().Mono()
-					ui.Text(c, "•").FontSize(11).Muted()
-					ui.Text(c, r.SpeedText).FontSize(11).Mono().Color(theme.Foreground)
-					ui.Text(c, "•").FontSize(11).Muted()
-					ui.Text(c, "ETA "+r.ETAText).FontSize(11).Muted().Mono()
-					ui.Text(c, "•").FontSize(11).Muted()
-					ui.Text(c, r.ThreadText).FontSize(11).Muted().Ellipsis()
+					ui.Text(c, r.SizeText).FontSize(12).Color(metaCol).Mono()
+					ui.Text(c, "•").FontSize(12).Color(dotCol)
+					ui.Text(c, r.SpeedText).FontSize(12).Mono().Color(theme.Foreground)
+					ui.Text(c, "•").FontSize(12).Color(dotCol)
+					ui.Text(c, t.ETALabel+" "+r.ETAText).FontSize(12).Color(metaCol).Mono()
+					ui.Text(c, "•").FontSize(12).Color(dotCol)
+					ui.Text(c, r.ThreadText).FontSize(12).Color(metaCol).Ellipsis()
 					ui.Spacer(c)
 					if r.View.Error != "" {
-						ui.Text(c, r.View.Error).FontSize(11).Color(theme.Danger).MaxWidth(220).Ellipsis()
+						ui.Text(c, r.View.Error).FontSize(12).Color(theme.Danger).MaxWidth(240).Ellipsis()
 					}
 				})
 			})

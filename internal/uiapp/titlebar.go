@@ -14,159 +14,163 @@ func (m *Model) paintTitlebar(c ui.C) {
 	canStart := hasActiveSel && sel.View.Status != "completed" && sel.View.Status != "downloading" && sel.View.Status != "connecting"
 	canPause := hasActiveSel && (sel.View.Status == "downloading" || sel.View.Status == "connecting" || sel.View.Status == "queued")
 	canDelete := hasActiveSel
+	hasDownloads := len(m.FilteredRows) > 0
 	// Keep full button labels only when the inner titlebar has generous width
 	// so controls never crowd or collide with the right-hand window buttons.
-	wideToolbar := c.AtLeast(ui.Width(1160))
+	wideToolbar := c.AtLeast(ui.Width(1280))
 
 	ui.Row(c).
 		Height(titlebarHeight).
 		FillWidth().
 		MovesWindow().
-		Background(theme.Card).
+		Background(chromeSurfaceColor(*theme)).
 		Items(ui.Center).
 		Children(func() {
-			// 1. Left/main application toolbar area (clipped with guaranteed clearance before window controls)
+			// 1. Left/main application toolbar area: Left actions | Centered Search | Right GitHub & Theme
 			ui.Row(c).
 				Grow(1).
 				FillHeight().
 				Clip().
 				PadSides(0, 4, 0, leading+10).
-				Gap(6).
+				Gap(8).
 				Items(ui.Center).
 				Children(func() {
-					// Brand logo badge + title (opens About modal on click; never shrinks)
-					logoBg := gfx.Color{}
-					if m.Dark {
-						logoBg = gfx.RGBA(255, 255, 255, 0.94)
-					}
-					brand := ui.Row(c).
-						Gap(7).
-						PadX(5).
-						PadY(3).
-						Radius(theme.Metrics.RadiusControl).
-						Items(ui.Center).
-						Shrink(0).
-						Transition().
-						Hover(ui.Look{}.Background(theme.Hover)).
-						Pressed(ui.Look{}.Background(theme.Muted)).
-						Focus(ui.Look{}.Ring(2, theme.Ring)).
-						HitWith(ui.ID(c), "VivaZipline", gfx.HitOptions{Cursor: gfx.PointerCursorHand}).
-						Tooltip(t.AboutTitle)
-					brand.Children(func() {
-						ui.Row(c).Size(24, 24).Radius(6).Background(logoBg).Center().Children(func() {
-							ui.Image(c, UILogoBitmap()).Size(20, 20)
-						})
-						ui.Text(c, "VivaZipline").FontSize(13).Bold().Color(theme.Foreground).Shrink(0)
-					})
-					if brand.Clicked() {
-						m.AboutOpen = true
-					}
-
-					ui.Divider(c).MarginX(2)
-
-					// Action toolbar (focus-grouped for crisp keyboard arrow traversal, never shrinks)
-					ui.Row(c).FocusGroup(ui.FocusHorizontal).Gap(4).Items(ui.Center).Shrink(0).Children(func() {
-						addBtn := ui.Button(c, t.AddLink).
-							Icon(iconPlus).
-							ButtonRecipe(softPrimaryButtonRecipe).
+					// Left group: Brand + Add + selection actions
+					ui.Row(c).Gap(8).Items(ui.Center).Shrink(0).Children(func() {
+						brand := ui.Row(c).
+							Gap(8).
+							PadX(6).
+							PadY(4).
+							Radius(theme.Metrics.RadiusControl).
+							Items(ui.Center).
+							Shrink(0).
 							Transition().
-							PadX(12).
-							PadY(5).
-							Gap(6).
-							Radius(7).
-							Tooltip(shortcutLabel("N"))
-						if hoverRotateIcon(c, addBtn, 90).Clicked() {
-							m.OpenAddModal("", "", "")
+							Hover(ui.Look{}.Background(theme.Hover)).
+							Pressed(ui.Look{}.Background(theme.Muted)).
+							Focus(ui.Look{}.Ring(2, theme.Ring)).
+							HitWith(ui.ID(c), "VivaZipline", gfx.HitOptions{Cursor: gfx.PointerCursorHand}).
+							Tooltip(t.AboutTitle)
+						brand.Children(func() {
+							ui.Image(c, m.AppIconBitmap()).Size(24, 24).Radius(6)
+							ui.Text(c, "VivaZipline").FontSize(13).Bold().Color(theme.Foreground).Shrink(0)
+						})
+						if brand.Clicked() {
+							m.AboutOpen = true
 						}
 
-						startBtn := applyActionButtonState(ui.Button(c, t.Start).Icon(iconPlay).Outline().Small(), t.Start, !canStart)
-						if !wideToolbar {
-							startBtn.IconOnly().Tooltip(t.Start + shortcutHint("P"))
-						} else if canStart {
-							startBtn.Tooltip(shortcutLabel("P"))
-						}
-						if hoverScaleIcon(c, startBtn, 0.14).Clicked() && canStart && m.Manager != nil {
-							id := m.SelectedID
-							go m.Manager.Start([]string{id})
-						}
+						ui.Divider(c).Height(20).MarginX(2)
 
-						pauseBtn := applyActionButtonState(ui.Button(c, t.Pause).Icon(iconPause).Outline().Small(), t.Pause, !canPause)
-						if !wideToolbar {
-							pauseBtn.IconOnly().Tooltip(t.Pause + shortcutHint("P"))
-						} else if canPause {
-							pauseBtn.Tooltip(shortcutLabel("P"))
-						}
-						if hoverScaleIcon(c, pauseBtn, 0.14).Clicked() && canPause && m.Manager != nil {
-							id := m.SelectedID
-							go m.Manager.Pause([]string{id})
-						}
+						// Action toolbar (focus-grouped for crisp keyboard arrow traversal, never shrinks)
+						ui.Row(c).FocusGroup(ui.FocusHorizontal).Gap(5).Items(ui.Center).Shrink(0).Children(func() {
+							addBtn := ui.Button(c, t.AddLink).
+								Icon(iconPlus).
+								ButtonRecipe(softPrimaryButtonRecipe).
+								Transition().
+								PadX(12).
+								PadY(5).
+								Gap(6).
+								Radius(7).
+								Tooltip(t.AddLink + shortcutHint("N"))
+							if hoverScaleIcon(c, addBtn, 0.12).Clicked() {
+								m.OpenAddModal("", "", "")
+							}
 
-						delBtn := applyActionButtonState(ui.Button(c, t.Delete).Icon(iconTrash).DestructiveOutline().Small(), t.Delete, !canDelete)
-						if !wideToolbar {
-							delBtn.IconOnly().Tooltip(t.Delete + " (Del)")
-						} else if canDelete {
-							delBtn.Tooltip("Del")
-						}
-						if hoverScaleIcon(c, delBtn, 0.14).Clicked() && canDelete {
-							m.DeleteSelected()
-						}
+							if hasDownloads {
+								ui.Divider(c).Height(20).MarginX(4)
+
+								startBtn := applyActionButtonState(ui.Button(c, t.Start).Icon(iconPlay).Outline().Small(), t.Start, !canStart)
+								if !wideToolbar {
+									startBtn.IconOnly().Tooltip(t.Start + shortcutHint("P"))
+								} else if canStart {
+									startBtn.Tooltip(t.Start + shortcutHint("P"))
+								}
+								if hoverScaleIcon(c, startBtn, 0.14).Clicked() && canStart && m.Manager != nil {
+									id := m.SelectedID
+									go m.Manager.Start([]string{id})
+								}
+
+								pauseBtn := applyActionButtonState(ui.Button(c, t.Pause).Icon(iconPause).Outline().Small(), t.Pause, !canPause)
+								if !wideToolbar {
+									pauseBtn.IconOnly().Tooltip(t.Pause + shortcutHint("P"))
+								} else if canPause {
+									pauseBtn.Tooltip(t.Pause + shortcutHint("P"))
+								}
+								if hoverScaleIcon(c, pauseBtn, 0.14).Clicked() && canPause && m.Manager != nil {
+									id := m.SelectedID
+									go m.Manager.Pause([]string{id})
+								}
+
+								delBtn := applyActionButtonState(ui.Button(c, t.Delete).Icon(iconTrash).DestructiveOutline().Small(), t.Delete, !canDelete)
+								if !wideToolbar {
+									delBtn.IconOnly().Tooltip(t.Delete + " (Del)")
+								} else if canDelete {
+									delBtn.Tooltip(t.Delete + " (Del)")
+								}
+								if hoverScaleIcon(c, delBtn, 0.14).Clicked() && canDelete {
+									m.DeleteSelected()
+								}
+							}
+						})
 					})
 
-					ui.Spacer(c)
-
-					// Search field with clear action & Cmd/Ctrl+F focus
-					searchField := ui.TextField(c, &m.SearchQuery, t.SearchLabel, t.SearchPlaceholder).
-						Icon(iconSearch).
-						Tooltip(t.SearchLabel + shortcutHint("F")).
-						MinWidth(84).
-						MaxWidth(210).
-						Grow(1)
-					if m.FocusSearch {
-						searchField.RequestFocus()
-						m.FocusSearch = false
-					}
-					if m.SearchQuery != "" {
-						searchField.Action(iconCross, t.CtxCloseMenu)
-						if searchField.ActionClicked() {
-							m.SearchQuery = ""
+					// Center group: Search field centered cleanly between Left and Right action groups
+					ui.Row(c).Grow(1).FillHeight().Center().PadX(8).Clip().Children(func() {
+						searchField := ui.TextField(c, &m.SearchQuery, t.SearchLabel, t.SearchPlaceholder).
+							Icon(iconSearch).
+							Tooltip(t.SearchLabel + shortcutHint("F")).
+							MinWidth(120).
+							MaxWidth(420).
+							FillWidth()
+						if m.FocusSearch {
+							searchField.RequestFocus()
+							m.FocusSearch = false
+						}
+						if m.SearchQuery != "" {
+							searchField.Action(iconCross, t.CtxCloseMenu)
+							if searchField.ActionClicked() {
+								m.SearchQuery = ""
+								m.ApplyFilter()
+							}
+						}
+						if m.SearchQuery != m.lastQuery {
 							m.ApplyFilter()
 						}
-					}
-					if m.SearchQuery != m.lastQuery {
-						m.ApplyFilter()
-					}
+					})
 
-					// Language selector (all 24 languages)
-					if ui.Select(c, &m.LangIdx, langIndices, langDisplayLabel).
-						Small().
-						Width(104).
-						ListMaxHeight(340).
-						Shrink(0).
-						Label(t.SettingsLanguage).
-						Changed() {
-						m.SetLanguage(SupportedLanguages[m.LangIdx].Code)
-					}
+					// Right group: GitHub repository link + Light/Dark theme toggle
+					ui.Row(c).Gap(8).Items(ui.Center).Shrink(0).Children(func() {
+						ghBtn := ui.Button(c, "GitHub").
+							Icon(iconGitHub).
+							Outline().
+							Small().
+							IconOnly().
+							Width(32).
+							Height(30).
+							Shrink(0).
+							Tooltip("GitHub — VivaZipline")
+						if hoverScaleIcon(c, ghBtn, 0.12).Clicked() {
+							c.After(func() { m.openExternalURL(repoURL) })
+						}
 
-					// Light/Dark theme switch button (strictly separated from window buttons)
-					themeIcon := iconMoon
-					themeLabel := t.ThemeDark
-					if m.Dark {
-						themeIcon = iconSun
-						themeLabel = t.ThemeLight
-					}
-					themeBtn := ui.Button(c, themeLabel).
-						Icon(themeIcon).
-						Ghost().
-						Small().
-						Shrink(0)
-					if !wideToolbar {
-						themeBtn.IconOnly().Tooltip(themeLabel + shortcutHint("T"))
-					} else {
-						themeBtn.Tooltip(shortcutLabel("T"))
-					}
-					if hoverRotateIcon(c, themeBtn, 25).Clicked() {
-						m.ToggleTheme()
-					}
+						themeIcon := iconMoon
+						themeLabel := t.ThemeDark
+						if m.Dark {
+							themeIcon = iconSun
+							themeLabel = t.ThemeLight
+						}
+						themeBtn := ui.Button(c, themeLabel).
+							Icon(themeIcon).
+							Outline().
+							Small().
+							IconOnly().
+							Width(32).
+							Height(30).
+							Shrink(0).
+							Tooltip(themeLabel + " (Alt+T)")
+						if hoverScaleIcon(c, themeBtn, 0.12).Clicked() {
+							m.ToggleTheme()
+						}
+					})
 				})
 
 			// 2. Clear margin + vertical separator + 3. Dedicated fixed-width right container (3 × 46px = 138px on Windows)

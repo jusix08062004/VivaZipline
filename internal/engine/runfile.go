@@ -31,10 +31,10 @@ var appPort = func() int {
 func DefaultPort() int { return appPort }
 
 func cliPrefix(msg string) string {
-	if strings.HasPrefix(msg, "Zipline") {
+	if strings.HasPrefix(msg, "VivaZipline") || strings.HasPrefix(msg, "Zipline") {
 		return msg
 	}
-	return "Zipline: " + msg
+	return "VivaZipline: " + msg
 }
 
 // The runtime file: how programs on this computer find the running Zipline and know it's really
@@ -52,8 +52,8 @@ type runInfo struct {
 }
 
 var (
-	errNotRunning = errors.New("Zipline isn't running")
-	errNotZipline = errors.New("another program is using Zipline's port")
+	errNotRunning = errors.New("VivaZipline isn't running")
+	errNotZipline = errors.New("another program is using VivaZipline's port")
 	// ErrNotZipline reports that another program answered on Zipline's port without a valid proof.
 	ErrNotZipline = errNotZipline
 )

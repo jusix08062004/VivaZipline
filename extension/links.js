@@ -5,13 +5,14 @@
   const B = globalThis.browser ?? globalThis.chrome;
   if (window.__ziplineKeys) return;
   window.__ziplineKeys = true;
-  let keys = { zipline: "alt", browser: "ctrlshift" }, magnets = true;
-  const load = () => B.storage.local.get({ appCfg: null }).then(s => {
+  let keys = { zipline: "alt", browser: "ctrlshift" }, magnets = true, extEnabled = true;
+  const load = () => B.storage.local.get({ appCfg: null, prefs: null }).then(s => {
     if (s.appCfg && s.appCfg.keys) keys = s.appCfg.keys;
     if (s.appCfg) magnets = s.appCfg.torrents !== false;
+    extEnabled = !s.prefs || s.prefs.enabled !== false;
   }).catch(() => {});
   load();
-  B.storage.onChanged.addListener(ch => { if (ch.appCfg) load(); });
+  B.storage.onChanged.addListener(ch => { if (ch.appCfg || ch.prefs) load(); });
 
   const combo = e => {
     if (e.metaKey) return "";
@@ -40,7 +41,7 @@
   const alive = () => { try { return !!B.runtime?.id; } catch { return false; } };
   const send = msg => { try { return Promise.resolve(B.runtime.sendMessage(msg)); } catch (e) { return Promise.reject(e); } };
   document.addEventListener("click", e => {
-    if (e.button !== 0 || !alive()) return;
+    if (e.button !== 0 || !alive() || !extEnabled) return;
     const c = combo(e);
     // magnet links open in Zipline (unless the app's Options → Torrents says otherwise, or you hold
     // the keep-in-browser keys); if Zipline isn't running, the link opens as usual

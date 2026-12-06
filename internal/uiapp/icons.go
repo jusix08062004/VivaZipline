@@ -337,4 +337,71 @@ var (
 			gfx.MoveTo(12, 8), gfx.LineTo(12.1, 8),
 		},
 	}
+
+	iconRefresh = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  2,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(21, 12),
+			gfx.QuadTo(21, 4, 12, 4),
+			gfx.QuadTo(6.8, 4, 4.4, 7.6),
+			gfx.MoveTo(3, 4), gfx.LineTo(4.2, 8), gfx.LineTo(8, 6.8),
+			gfx.MoveTo(3, 12),
+			gfx.QuadTo(3, 20, 12, 20),
+			gfx.QuadTo(17.2, 20, 19.6, 16.4),
+			gfx.MoveTo(21, 20), gfx.LineTo(19.8, 16), gfx.LineTo(16, 17.2),
+		},
+	}
+
+	iconGitHub = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  1.9,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(9, 19),
+			gfx.CubicTo(4, 20.5, 4, 16.5, 2, 16),
+			gfx.MoveTo(15, 22),
+			gfx.LineTo(15, 18.13),
+			gfx.CubicTo(15.0375, 17.65, 14.97, 17.17, 14.8, 16.73),
+			gfx.CubicTo(17.94, 16.38, 21.24, 15.19, 21.24, 9.73),
+			gfx.CubicTo(21.24, 8.33, 20.75, 6.98, 19.85, 5.91),
+			gfx.CubicTo(20.26, 4.78, 20.23, 3.53, 19.76, 2.42),
+			gfx.CubicTo(19.76, 2.42, 18.67, 2.07, 16.1, 3.81),
+			gfx.CubicTo(13.99, 3.24, 11.77, 3.24, 9.66, 3.81),
+			gfx.CubicTo(7.09, 2.07, 6, 2.42, 6, 2.42),
+			gfx.CubicTo(5.53, 3.53, 5.5, 4.78, 5.91, 5.91),
+			gfx.CubicTo(5.01, 6.98, 4.52, 8.33, 4.52, 9.73),
+			gfx.CubicTo(4.52, 15.18, 7.82, 16.37, 10.96, 16.73),
+			gfx.CubicTo(10.79, 17.17, 10.72, 17.65, 10.76, 18.13),
+			gfx.LineTo(10.76, 22),
+		},
+	}
+
+	iconCopy = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  2,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(10, 8),
+			gfx.LineTo(19, 8),
+			gfx.QuadTo(21, 8, 21, 10),
+			gfx.LineTo(21, 19),
+			gfx.QuadTo(21, 21, 19, 21),
+			gfx.LineTo(10, 21),
+			gfx.QuadTo(8, 21, 8, 19),
+			gfx.LineTo(8, 10),
+			gfx.QuadTo(8, 8, 10, 8),
+			gfx.ClosePath(),
+			gfx.MoveTo(4, 15),
+			gfx.QuadTo(3, 15, 3, 13),
+			gfx.LineTo(3, 5),
+			gfx.QuadTo(3, 3, 5, 3),
+			gfx.LineTo(13, 3),
+			gfx.QuadTo(15, 3, 15, 4),
+		},
+	}
 )

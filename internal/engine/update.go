@@ -224,7 +224,7 @@ func fetchUpdate(ctx context.Context) (UpdateView, error) {
 	candidates := updateAssetsFor(v.Version)
 	for _, cand := range candidates {
 		for _, a := range r.Assets {
-			if a.Name == cand.name && a.URL == updateFrom+r.Tag+"/"+cand.name {
+			if strings.EqualFold(a.Name, cand.name) && a.URL == updateFrom+r.Tag+"/"+a.Name {
 				v.Asset = a.Name
 				v.URL = a.URL
 				v.Kind = cand.kind
@@ -264,7 +264,7 @@ func fetchSHA256FromSums(ctx context.Context, sumsURL, targetName string) (strin
 		if len(fields) >= 2 {
 			sum := strings.TrimSpace(fields[0])
 			name := strings.TrimPrefix(strings.TrimSpace(fields[len(fields)-1]), "*")
-			if name == targetName && len(sum) == 64 {
+			if strings.EqualFold(name, targetName) && len(sum) == 64 {
 				return strings.ToLower(sum), nil
 			}
 		}
@@ -323,8 +323,8 @@ var updateAssetsFor = func(ver string) []assetCandidate {
 		arch := runtime.GOARCH
 		exeDir := filepath.Dir(exe)
 		writable := dirWritable(exeDir)
-		setupName := fmt.Sprintf("vivazipline-%s-windows-%s-setup.exe", ver, arch)
-		zipName := fmt.Sprintf("vivazipline-%s-windows-%s.zip", ver, arch)
+		setupName := fmt.Sprintf("VivaZipline-%s-windows-%s-setup.exe", ver, arch)
+		zipName := fmt.Sprintf("VivaZipline-%s-windows-%s.zip", ver, arch)
 		if _, err := os.Stat(filepath.Join(exeDir, "Uninstall.exe")); err == nil {
 			return []assetCandidate{
 				{name: setupName, kind: "nsis", install: writable},
@@ -341,17 +341,18 @@ var updateAssetsFor = func(ver string) []assetCandidate {
 		bundleDir, inBundle := darwinAppBundleDir(exe)
 		canInstall := inBundle && dirWritable(filepath.Dir(bundleDir))
 		return []assetCandidate{
-			{name: fmt.Sprintf("vivazipline-%s-darwin-universal.zip", ver), kind: "macos-zip", install: canInstall},
-			{name: fmt.Sprintf("vivazipline-%s-darwin-%s.zip", ver, arch), kind: "macos-zip", install: canInstall},
-			{name: fmt.Sprintf("vivazipline-%s-darwin-%s.dmg", ver, arch), kind: "dmg", install: false},
+			{name: fmt.Sprintf("VivaZipline-%s-darwin-universal.zip", ver), kind: "macos-zip", install: canInstall},
+			{name: fmt.Sprintf("VivaZipline-%s-darwin-%s.zip", ver, arch), kind: "macos-zip", install: canInstall},
+			{name: fmt.Sprintf("VivaZipline-%s-darwin-%s.dmg", ver, arch), kind: "dmg", install: false},
 		}
 
 	case "linux":
 		if runtime.GOARCH != "amd64" {
 			return nil
 		}
-		tarName := fmt.Sprintf("vivazipline-%s-linux-amd64.tar.gz", ver)
-		if exe == "/usr/bin/vivazipline" || exe == "/usr/local/bin/vivazipline" {
+		tarName := fmt.Sprintf("VivaZipline-%s-linux-amd64.tar.gz", ver)
+		if exe == "/usr/bin/vivazipline" || exe == "/usr/local/bin/vivazipline" ||
+			exe == "/usr/bin/VivaZipline" || exe == "/usr/local/bin/VivaZipline" {
 			rel, _ := os.ReadFile("/etc/os-release")
 			s := strings.ToLower(string(rel))
 			switch {
@@ -578,7 +579,7 @@ var runInstaller = func(v UpdateView, artifactPath string, onStep func(string), 
 	case "tar.gz":
 		opts.Artifact = artifactPath
 		opts.Asset = vivaupdate.Asset{OS: "linux", Arch: runtime.GOARCH, Format: vivaupdate.FormatTarGz}
-		opts.App = "vivazipline"
+		opts.App = "VivaZipline"
 
 	default:
 		return fmt.Errorf("unsupported update package kind %q", v.Kind)

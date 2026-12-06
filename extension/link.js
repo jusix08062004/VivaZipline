@@ -182,8 +182,10 @@
   // (Something else on the port says yes: Zipline then took another port, and the host finds it.)
   async function listening() {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 800);
-    try { await fetch(HTTP + "/", { method: "HEAD", signal: c.signal, credentials: "omit", cache: "no-store" }); return true; }
-    catch { return false; } finally { clearTimeout(t); }
+    try {
+      const r = await fetch(HTTP + "/", { method: "HEAD", signal: c.signal, credentials: "omit", cache: "no-store" });
+      return r.ok || r.status === 204 || !!r.headers.get("X-Zipline-Version");
+    } catch { return false; } finally { clearTimeout(t); }
   }
 
   // call(path, body, timeout): the app's JSON reply, or null (not reachable, refused, timed out). opts.start: the

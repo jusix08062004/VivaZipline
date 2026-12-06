@@ -113,11 +113,11 @@ async function decide(item) {
   const url = item.finalUrl || item.url;
   if (!/^https?:/i.test(url) || bypassed(item.url) || bypassed(url)) return null;
   const s = await settings(), cfg = await config();
+  if (s.enabled === false) return null;
   let path = "";
   try { path = new URL(url).pathname.toLowerCase(); } catch { return null; }
-  // .torrent files go to Zipline even when it doesn't take over other downloads (Options → Torrents in the app)
   const torrent = path.endsWith(".torrent") || /bittorrent/i.test(item.mime || "") || /\.torrent$/i.test(item.filename || "");
-  if (!s.takeover && !(torrent && cfg.torrents !== false)) return null;
+  if (!s.takeover) return null;
   if (!torrent && (skipByType(item, path, s) || (item.totalBytes > 0 && item.totalBytes < s.minKB * 1024))) return null;
   if (siteListed(cfg.skipSites, url) || siteListed(cfg.skipSites, item.url) || siteListed(cfg.skipSites, item.referrer || "")) return null;
   const req = await sentFor(item);
@@ -126,8 +126,10 @@ async function decide(item) {
   return { torrent, req };
 }
 
-// handOver: the download goes to Zipline's Add dialog with the browser's own request
+// handOver: the download goes to Zipline (directly when autoStart is on, or Add dialog otherwise)
 async function handOver(item, { torrent, req }) {
+  const s = await settings();
+  const autoStart = s.autoStart !== false;
   const url = (req && req.url) || item.finalUrl || item.url, ctx = ctxOfItem(item);
   const name = (item.filename || "").split(/[\\/]/).pop();
   const headers = {};
@@ -140,11 +142,11 @@ async function handOver(item, { torrent, req }) {
     url, referer: item.referrer || header(req && req.headers, "referer"), filename: name, title: "",
     cookie: header(req && req.headers, "cookie") || await cookieHeader(url, ctx), // (the request's own, when it was seen)
     userAgent: header(req && req.headers, "user-agent") || navigator.userAgent,
-    headers, method: job.method, body: job.body || undefined, taken: true, private: ctx.private, ctx,
+    headers, method: job.method, body: job.body || undefined, taken: true, autoStart, private: ctx.private, ctx,
     known: r && !torrent ? { name, size, mime: item.mime || r.type.split(";")[0], finalUrl: url, resumable: r.ranges && size > 0, etag: r.etag, lastMod: r.lastMod } : undefined,
   }, 8000);
   if (!res || res.ok === false) return giveBack(job); // Zipline couldn't take it after all: the browser downloads it
-  waitJobs(); // its Add dialog is open: a give-back may come
+  if (!autoStart) waitJobs(); // its Add dialog is open: a give-back may come
 }
 
 // Chrome: before the browser picks a name (and before its Save As dialog)
@@ -160,17 +162,18 @@ function determine(item, suggest) {
   }, answer);
   return true; // (suggest comes later: the decision reads settings)
 }
-// listenTakeover: the listener is there only while the app answers. Right after the worker starts it's
-// there anyway, so the download that woke it is seen; it goes as soon as the stored answer says so.
-function listenTakeover() {
+// listenTakeover: attached only while the app answers AND extension + takeover are enabled.
+async function listenTakeover() {
   const ev = B.downloads.onDeterminingFilename;
   if (!ev) return;
-  const want = appUp !== false;
+  const s = await settings();
+  const want = appUp !== false && s.enabled !== false && !!s.takeover;
   if (want && !ev.hasListener(determine)) ev.addListener(determine);
   if (!want && ev.hasListener(determine)) ev.removeListener(determine);
 }
 listenTakeover();
 ready.then(listenTakeover);
+B.storage.onChanged.addListener(ch => { if (ch.prefs) listenTakeover(); });
 
 B.downloads.onCreated.addListener(async item => {
   await refreshLoaded;

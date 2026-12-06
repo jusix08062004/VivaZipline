@@ -19,6 +19,20 @@ import (
 	"vivazipline/internal/engine"
 )
 
+func TestMain(m *testing.M) {
+	var cacheDir string
+	if d, err := os.MkdirTemp("", "vivazipline-uiapp-cache-"); err == nil {
+		cacheDir = d
+		_ = os.Setenv("LOCALAPPDATA", cacheDir)
+		_ = os.Setenv("XDG_CACHE_HOME", cacheDir)
+	}
+	code := m.Run()
+	if cacheDir != "" {
+		_ = os.RemoveAll(cacheDir)
+	}
+	os.Exit(code)
+}
+
 func clickLabel(t *testing.T, driver *app.Driver, name string) {
 	t.Helper()
 	for _, hit := range driver.Snapshot().Hits {
@@ -312,6 +326,31 @@ func TestHeadlessFileDropAndThreadSafePost(t *testing.T) {
 	if !m.Add.Open || !strings.Contains(m.Add.URL, "dropped.zip") {
 		t.Fatalf("dropped links file did not open Add modal with URL, got open=%v url=%q", m.Add.Open, m.Add.URL)
 	}
+	m.Add.Open = false
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+
+	// Test real Viva driver.Drop with a .torrent file through ui.FileDropState (FileDropOver -> FileDropDrop)
+	torrentFile := filepath.Join(dir, "sample.torrent")
+	torrentData := []byte("d8:announce20:http://127.0.0.1/ann4:infod6:lengthi1024e4:name8:test.iso12:piece lengthi16384e6:pieces20:12345678901234567890ee")
+	if err := os.WriteFile(torrentFile, torrentData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	accepted, err := driver.Drop(gfx.FileDropEvent{Phase: gfx.FileDropOver, X: 300, Y: 300})
+	if err != nil || !accepted {
+		t.Fatalf("FileDropOver on window = (%v, %v), want (true, nil)", accepted, err)
+	}
+	accepted, err = driver.Drop(gfx.FileDropEvent{Phase: gfx.FileDropDrop, X: 300, Y: 300, Paths: []string{torrentFile}})
+	if err != nil || !accepted {
+		t.Fatalf("FileDropDrop on window = (%v, %v), want (true, nil)", accepted, err)
+	}
+	if err := driver.Pump(); err != nil {
+		t.Fatal(err)
+	}
+	if !m.Add.Open || !strings.HasPrefix(m.Add.URL, "torrent:") || m.Add.Name != "test.iso" {
+		t.Fatalf("dropped .torrent did not open Add modal via FileDropState: open=%v url=%q name=%q", m.Add.Open, m.Add.URL, m.Add.Name)
+	}
+	m.Add.Open = false
 }
 
 func TestMultilingual24LanguagesIncludingUzbekTurkmenTatar(t *testing.T) {
@@ -518,12 +557,24 @@ func TestHeadlessKeyboardShortcuts(t *testing.T) {
 	}
 	defer driver.Close()
 
-	// Cmd/Ctrl+T toggles theme
-	if err := driver.Chord(ui.Primary, "t"); err != nil {
+	// Alt+T and Ctrl/Cmd+Shift+T toggle theme (Primary+T no longer conflicts with browser tab shortcut)
+	if err := driver.Chord(ui.Primary, "t"); err != app.ErrNoTerminal {
+		t.Fatalf("expected Primary+T to be unhandled (ErrNoTerminal), got err=%v dark=%v", err, m.Dark)
+	}
+	if m.Dark {
+		t.Fatal("Primary+T must no longer toggle theme")
+	}
+	if err := driver.Chord(ui.Alt, "t"); err != nil {
 		t.Fatal(err)
 	}
 	if !m.Dark {
-		t.Fatal("Primary+T did not toggle theme to dark")
+		t.Fatal("Alt+T did not toggle theme to dark")
+	}
+	if err := driver.Chord(ui.Primary|ui.Shift, "t"); err != nil {
+		t.Fatal(err)
+	}
+	if m.Dark {
+		t.Fatal("Primary+Shift+T did not toggle theme back to light")
 	}
 
 	// Cmd/Ctrl+I toggles detail inspector panel
@@ -774,8 +825,27 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 	}
 	defer driver.Close()
 
-	// 1. Empty list: Start, Pause, Delete MUST be disabled with PointerCursorNotAllowed.
+	// 1. Empty list: Start, Pause, Delete toolbar controls are hidden completely.
 	snap := driver.Snapshot()
+	for _, lbl := range []string{m.T().Start, m.T().Pause, m.T().Delete} {
+		for _, h := range snap.Hits {
+			if !h.IsLabel && h.Label == lbl {
+				t.Fatalf("expected toolbar button %q hidden when download list is empty", lbl)
+			}
+		}
+	}
+
+	// Add an active-list item without selection: Start, Pause, Delete appear and remain disabled until selected.
+	_ = mgr.AddWithConns(engine.AddReq{
+		URL:  "https://example.com/toolbar-check.zip",
+		Name: "toolbar-check.zip",
+		Dir:  dir,
+	}, 4)
+	m.SelectedID = ""
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	snap = driver.Snapshot()
 	for _, lbl := range []string{m.T().Start, m.T().Pause, m.T().Delete} {
 		found := false
 		for _, h := range snap.Hits {
@@ -784,14 +854,14 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 			}
 			found = true
 			if !h.Disabled {
-				t.Fatalf("expected toolbar button %q disabled when list is empty", lbl)
+				t.Fatalf("expected toolbar button %q disabled without selection", lbl)
 			}
 			if h.Cursor != gfx.PointerCursorNotAllowed {
 				t.Fatalf("expected toolbar button %q cursor=PointerCursorNotAllowed, got %v", lbl, h.Cursor)
 			}
 		}
 		if !found {
-			t.Fatalf("toolbar button %q not found in hits", lbl)
+			t.Fatalf("toolbar button %q not found when list has downloads", lbl)
 		}
 	}
 
@@ -884,30 +954,34 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	}
 	defer driver.Close()
 
-	// 1. When update 0.5.0 is available, sidebar shows update badge button.
+	// 1. When update 0.5.0 is available at 0%, bottom-left sidebar badge MUST stay hidden until 100%.
 	m.Snap.Update = &engine.UpdateView{
 		Current: AppVersion,
 		Version: "0.5.0",
 		Notes:   []string{"Автообновление через GitHub Releases", "Улучшена стабильность"},
-		Asset:   "vivazipline-0.5.0-windows-amd64-setup.exe",
-		URL:     "https://github.com/jusix08062004/VivaZipline/releases/download/v0.5.0/vivazipline-0.5.0-windows-amd64-setup.exe",
+		Asset:   "VivaZipline-0.5.0-windows-amd64-setup.exe",
+		URL:     "https://github.com/jusix08062004/VivaZipline/releases/download/v0.5.0/VivaZipline-0.5.0-windows-amd64-setup.exe",
 		Page:    "https://github.com/jusix08062004/VivaZipline/releases/tag/v0.5.0",
 		Kind:    "nsis",
 		Install: true,
 		Checked: 1700000000000,
+		Pct:     0,
 	}
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
-	if !hasLabel(driver, "Обновить v0.5.0") {
-		t.Fatal("expected sidebar update badge button 'Обновить v0.5.0'")
+	if hasLabel(driver, "Обновить v0.5.0") {
+		t.Fatal("sidebar update badge button 'Обновить v0.5.0' must be hidden at 0%")
 	}
 
-	// 2. Opening About modal displays release notes and 'Обновить и перезапустить' cleanly.
+	// 2. Opening About modal displays release notes, links, and 'Обновить и перезапустить' cleanly.
 	m.AboutOpen = true
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
 	if !hasLabel(driver, "Доступна версия 0.5.0") || !hasLabel(driver, "Обновить и перезапустить") {
 		t.Fatal("expected update status and install button in About modal")
+	}
+	if !hasLabel(driver, m.T().AboutLinksHeader) {
+		t.Fatal("expected Links & Libraries header in About modal")
 	}
 	assertLayoutClean(t, driver, "about-update-available")
 
@@ -917,7 +991,7 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	}
 	assertLayoutClean(t, driver, "about-update-compact")
 
-	// 3. Downloading progress state renders smoothly.
+	// 3. Downloading progress state disables 'Проверить обновления' and keeps sidebar badge hidden until 100%.
 	m.Snap.Update.State = "downloading"
 	m.Snap.Update.Pct = 62
 	m.Invalidator.Invalidate()
@@ -925,9 +999,34 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	if !hasLabel(driver, "Загрузка обновления (62%)") {
 		t.Fatal("expected downloading progress label in About modal")
 	}
+	if hasLabel(driver, "Обновить v0.5.0") {
+		t.Fatal("sidebar update badge must stay hidden while downloading at 62%")
+	}
+	snap := driver.Snapshot()
+	chkDisabled := false
+	for _, h := range snap.Hits {
+		if !h.IsLabel && h.Label == m.T().CheckUpdates {
+			chkDisabled = h.Disabled
+			break
+		}
+	}
+	if !chkDisabled {
+		t.Fatal("expected Check Updates button disabled during update download")
+	}
 	assertLayoutClean(t, driver, "about-update-downloading")
 
-	// 4. Up-to-date state renders check status cleanly.
+	// 4. At 100% downloaded, sidebar update badge button appears.
+	m.AboutOpen = false
+	m.Snap.Update.State = "installing"
+	m.Snap.Update.Pct = 100
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, "Обновить v0.5.0") {
+		t.Fatal("expected sidebar update badge button 'Обновить v0.5.0' when Pct == 100")
+	}
+
+	// 5. Up-to-date state renders check status cleanly.
+	m.AboutOpen = true
 	m.Snap.Update = &engine.UpdateView{
 		Current: AppVersion,
 		Checked: 1700000000000,
@@ -937,4 +1036,383 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	if !hasLabel(driver, m.T().UpToDate) {
 		t.Fatalf("expected up-to-date label %q in About modal", m.T().UpToDate)
 	}
+}
+
+func TestETAExactMathSearchWidthThemesIconsAndPairing(t *testing.T) {
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+
+	// 1. ETA calculation: 3.82 GiB remaining at 2.48 MiB/s MUST be ~26:17, never 33:42.
+	remGB := 3.82
+	remBytes := int64(remGB * 1024 * 1024 * 1024)
+	spdBps := 2.48 * 1024 * 1024
+	vm := buildRowVM(engine.DLView{
+		ID:     "eta-test",
+		Name:   "large.iso",
+		Size:   remBytes,
+		Done:   0,
+		Speed:  spdBps,
+		Status: engine.StDownloading,
+		Conns:  16,
+	}, m.T())
+	if vm.ETAText != "26:17" {
+		t.Fatalf("expected ETA 26:17 for 3.82 GiB at 2.48 MiB/s, got %q", vm.ETAText)
+	}
+	if !strings.Contains(vm.SizeText, "ГБ") {
+		t.Fatalf("expected localized Russian size unit ГБ in %q", vm.SizeText)
+	}
+
+	// 2. Turkmen localization uses 'gatnaşyjy' instead of 'pir'
+	if strings.Contains(strings.ToLower(LangPack("tk").PeersFmt), "pir") {
+		t.Fatalf("expected Turkmen PeersFmt without 'pir', got %q", LangPack("tk").PeersFmt)
+	}
+
+	// 3. Themes switch cleanly and toggle light/dark icons.
+	for _, th := range SupportedThemes {
+		m.ApplyTheme(th.ID)
+		if m.Dark != th.Dark {
+			t.Fatalf("theme %s Dark=%v, want %v", th.ID, m.Dark, th.Dark)
+		}
+		ico := MainWindowIconForTheme(m.Dark)
+		if len(ico.RGBA) == 0 {
+			t.Fatalf("theme %s window icon missing", th.ID)
+		}
+		bmp := AppIconBitmapForTheme(m.Dark)
+		if len(bmp.Pix) == 0 {
+			t.Fatalf("theme %s app icon bitmap missing", th.ID)
+		}
+	}
+	m.ApplyTheme("ocean")
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// 4. Search field has >= 170px width at default 1160x740 window so placeholder isn't truncated to "UR..."
+	snap := driver.Snapshot()
+	var searchW float32
+	for _, h := range snap.Hits {
+		if !h.IsLabel && h.Label == m.T().SearchLabel {
+			searchW = h.Bounds.Width
+			break
+		}
+	}
+	if searchW < 170 {
+		t.Fatalf("search field width = %.1fpx at 1160x740, want >= 170px", searchW)
+	}
+
+	// 5. Pairing modal renders cleanly when triggered
+	m.OpenPairModal("pair-1", "Google Chrome", "0.1.3", "chrome-extension://test")
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, m.T().PairAllow) || !hasLabel(driver, m.T().PairDeny) {
+		t.Fatal("expected Allow and Deny buttons in browser pairing modal")
+	}
+	assertLayoutClean(t, driver, "pair-modal")
+}
+
+func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+	m.BridgeStatus = "Not connected"
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// 1. Fixed-size Theme button stays unclipped at narrow 820x500 width.
+	if err := driver.Resize(820, 500); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "header-narrow")
+	themeLbl := m.T().ThemeDark
+	if m.Dark {
+		themeLbl = m.T().ThemeLight
+	}
+	var themeBounds gfx.Rect
+	for _, h := range driver.Snapshot().Hits {
+		if !h.IsLabel && h.Label == themeLbl {
+			themeBounds = h.Bounds
+			break
+		}
+	}
+	if themeBounds.Width < 30 || themeBounds.Height < 28 {
+		t.Fatalf("expected fixed theme button >= 30x28 at 820x500, got %.1fx%.1f", themeBounds.Width, themeBounds.Height)
+	}
+
+	// Restore desktop size & verify header GitHub icon button (no language Select in header)
+	if err := driver.Resize(1160, 740); err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range driver.Snapshot().Hits {
+		if !h.IsLabel && h.Label == m.T().SettingsLanguage {
+			t.Fatal("Language Select must not appear in header titlebar")
+		}
+	}
+	clickLabel(t, driver, "GitHub")
+	if got, ok := driver.LastOpenedURL(); !ok || got != repoURL {
+		t.Fatalf("header GitHub LastOpenedURL = (%q, %v), want (%q, true)", got, ok, repoURL)
+	}
+
+	// 2. Clicking Browser status row opens Extension Install Guide modal.
+	clickLabel(t, driver, m.T().BrowserPrefix+": "+m.T().ExtStatusDisconnected)
+	if !m.ExtGuideOpen {
+		t.Fatal("clicking browser status row did not open Extension Guide modal")
+	}
+	assertLayoutClean(t, driver, "ext-guide-modal")
+	clickLabel(t, driver, m.T().Close)
+
+	// 3. App Icon Picker supports all presets cleanly (window + tray) & persists across restart.
+	for _, preset := range SupportedAppIcons {
+		m.ApplyAppIcon(preset)
+		if wi := m.AppWindowIcon(); len(wi.RGBA) == 0 {
+			t.Fatalf("AppWindowIcon empty for preset %q", preset)
+		}
+		if bmp := m.AppIconBitmap(); len(bmp.Pix) == 0 {
+			t.Fatalf("AppIconBitmap empty for preset %q", preset)
+		}
+		if tr := makeTrayIconForPreset(preset, m.Dark); len(tr.RGBA) != 32*32*4 {
+			t.Fatalf("makeTrayIconForPreset invalid for preset %q", preset)
+		}
+	}
+	if bytes.Equal(makeTrayIconForPreset("ocean", false).RGBA, makeTrayIconForPreset("sunset", false).RGBA) {
+		t.Fatal("expected distinct tray icons for ocean vs sunset presets")
+	}
+	m.OpenSettingsModal(0)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	assertLayoutClean(t, driver, "settings-with-icon-picker")
+	m.Settings.Open = false
+
+	// 4. Clicking Author, Zipline, and Viva links in About works safely without closing the app.
+	m.AboutOpen = true
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	assertLayoutClean(t, driver, "about-links-and-libs")
+	if hasLabel(driver, "purego") {
+		t.Fatal("expected libraries section removed from About modal")
+	}
+	clickLabel(t, driver, m.T().AboutAuthor+": jusix08062004")
+	if got, ok := driver.LastOpenedURL(); !ok || got != authorURL {
+		t.Fatalf("LastOpenedURL = (%q, %v), want (%q, true)", got, ok, authorURL)
+	}
+	clickLabel(t, driver, "Zipline")
+	if got, ok := driver.LastOpenedURL(); !ok || got != ziplineRepoURL {
+		t.Fatalf("Zipline LastOpenedURL = (%q, %v), want (%q, true)", got, ok, ziplineRepoURL)
+	}
+	clickLabel(t, driver, "Viva")
+	if got, ok := driver.LastOpenedURL(); !ok || got != vivaRepoURL {
+		t.Fatalf("Viva LastOpenedURL = (%q, %v), want (%q, true)", got, ok, vivaRepoURL)
+	}
+	if !m.AboutOpen {
+		t.Fatal("expected About modal and application to remain open after clicking links")
+	}
+
+	// 5. Verify saved App Icon preset persists cleanly across Engine/Model restart.
+	mgr.SetIconPref("sunset")
+	mgr.Shutdown()
+	mgr2 := engine.NewManager(dir)
+	defer mgr2.Shutdown()
+	m2 := NewModel(mgr2, nil)
+	if m2.IconID != "sunset" {
+		t.Fatalf("reloaded IconID = %q, want sunset", m2.IconID)
+	}
+}
+
+func TestFontSwitcherAndExtensionGuideUX(t *testing.T) {
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+
+	// 1. All 24 language packs define new Font and ExtGuide copy strings and highlight VivaZipline.
+	for _, info := range SupportedLanguages {
+		p := LangPack(info.Code)
+		if p.FontLabel == "" || p.FontSystem == "" || p.ExtGuideCopy == "" || p.ExtGuideCopied == "" {
+			t.Fatalf("lang %q missing font/copy strings: %+v", info.Code, p)
+		}
+		if !strings.Contains(p.ExtGuideStep3, "VivaZipline") {
+			t.Fatalf("lang %q ExtGuideStep3 does not mention VivaZipline: %q", info.Code, p.ExtGuideStep3)
+		}
+	}
+
+	// 2. Font presets normalize correctly (including typo alias Antropic Sans), bundle TTFs register cleanly.
+	if got := NormalizeFontID("Antropic Sans"); got != "anthropic-sans" {
+		t.Fatalf("NormalizeFontID(Antropic Sans) = %q, want anthropic-sans", got)
+	}
+	if len(SupportedFonts) != 5 {
+		t.Fatalf("len(SupportedFonts) = %d, want 5", len(SupportedFonts))
+	}
+	fams := RegisterBundledFonts()
+	if _, ok := app.PlatformTextEngine().(gfx.FontRegistrar); ok {
+		for _, id := range []string{"inter", "manrope", "ibm-plex-sans", "anthropic-sans"} {
+			if fams[id] == "" {
+				t.Fatalf("expected embedded font %q to register with platform engine, errs=%v", id, registeredFontErrs)
+			}
+		}
+	}
+
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// Verify header groups alignment: Left (Add/Actions) -> Center (Search) -> Right (GitHub + Theme)
+	if err := driver.Resize(1400, 800); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "header-centered-wide")
+	findHit := func(lbl string) gfx.Rect {
+		for _, h := range driver.Snapshot().Hits {
+			if !h.IsLabel && h.Label == lbl {
+				return h.Bounds
+			}
+		}
+		return gfx.Rect{}
+	}
+	addR := findHit(m.T().AddLink)
+	searchR := findHit(m.T().SearchLabel)
+	ghR := findHit("GitHub")
+	themeLbl := m.T().ThemeDark
+	if m.Dark {
+		themeLbl = m.T().ThemeLight
+	}
+	themeR := findHit(themeLbl)
+	if addR.Width == 0 || searchR.Width == 0 || ghR.Width == 0 || themeR.Width == 0 {
+		t.Fatalf("missing header hits: add=%+v search=%+v gh=%+v theme=%+v", addR, searchR, ghR, themeR)
+	}
+	if !(addR.X+addR.Width <= searchR.X && searchR.X+searchR.Width <= ghR.X && ghR.X+ghR.Width <= themeR.X) {
+		t.Fatalf("unexpected header ordering: add=%.1f..%.1f search=%.1f..%.1f gh=%.1f theme=%.1f",
+			addR.X, addR.X+addR.Width, searchR.X, searchR.X+searchR.Width, ghR.X, themeR.X)
+	}
+	leftGap := searchR.X - (addR.X + addR.Width)
+	rightGap := ghR.X - (searchR.X + searchR.Width)
+	if diff := leftGap - rightGap; diff > 24 || diff < -24 {
+		t.Fatalf("expected Search centered between left actions and right buttons: leftGap=%.1f rightGap=%.1f", leftGap, rightGap)
+	}
+	if err := driver.Resize(1160, 740); err != nil {
+		t.Fatal(err)
+	}
+	// Verify compact 820x500 window keeps Left/Search/GitHub/Theme cleanly ordered with zero overlap even when selection buttons show.
+	_ = mgr.AddWithConns(engine.AddReq{
+		URL:  "https://example.com/header-narrow-check.zip",
+		Name: "header-narrow-check.zip",
+		Dir:  dir,
+	}, 4)
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	if err := driver.Resize(820, 500); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "header-centered-narrow-with-items")
+	nAddR := findHit(m.T().AddLink)
+	nSearchR := findHit(m.T().SearchLabel)
+	nGhR := findHit("GitHub")
+	nThemeR := findHit(themeLbl)
+	if nAddR.X+nAddR.Width > nSearchR.X || nSearchR.X+nSearchR.Width > nGhR.X || nGhR.X+nGhR.Width > nThemeR.X {
+		t.Fatalf("compact header overlap: add=%.1f..%.1f search=%.1f..%.1f gh=%.1f theme=%.1f",
+			nAddR.X, nAddR.X+nAddR.Width, nSearchR.X, nSearchR.X+nSearchR.Width, nGhR.X, nThemeR.X)
+	}
+	if err := driver.Resize(1160, 740); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify Font selector inside Settings modal layout across desktop & compact sizes.
+	m.OpenSettingsModal(0)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	assertLayoutClean(t, driver, "settings-font-desktop")
+	if !hasHitLabel(driver, m.T().FontLabel) {
+		t.Fatalf("Font selector %q not found in Settings hits", m.T().FontLabel)
+	}
+	m.ApplyFont("manrope")
+	if m.FontID != "manrope" {
+		t.Fatalf("FontID = %q, want manrope", m.FontID)
+	}
+	m.Settings.Open = false
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+
+	// 3. Extension guide shows absolute full path, copy buttons, & highlights VivaZipline across Edge/Chrome/Firefox.
+	m.ExtGuideOpen = true
+	for tab, sub := range []string{"chrome", "edge", "firefox"} {
+		m.ExtGuideTab = tab
+		m.Invalidator.Invalidate()
+		_ = driver.Pump()
+		assertLayoutClean(t, driver, "ext-guide-"+sub)
+
+		fullPath := m.extensionBrowserPath(sub)
+		if !filepath.IsAbs(fullPath) {
+			t.Fatalf("extensionBrowserPath(%q) = %q, expected absolute path", sub, fullPath)
+		}
+		if !strings.HasSuffix(fullPath, string(filepath.Separator)+sub) {
+			t.Fatalf("extensionBrowserPath(%q) = %q, expected %s suffix", sub, fullPath, sub)
+		}
+		if !hasLabelTextContaining(driver, fullPath) {
+			t.Fatalf("expected full extension folder path %q across dialog labels", fullPath)
+		}
+
+		copyHits := 0
+		for _, h := range driver.Snapshot().Hits {
+			if !h.IsLabel && h.Label == m.T().ExtGuideCopy {
+				copyHits++
+			}
+		}
+		if copyHits != 2 {
+			t.Fatalf("expected 2 Copy icon buttons in ExtGuide tab %s, got %d", sub, copyHits)
+		}
+	}
+
+	// Clicking Copy triggers success toast cleanly without closing modal.
+	clickLabel(t, driver, m.T().ExtGuideCopy)
+	if !m.ExtGuideOpen {
+		t.Fatal("ExtGuide modal closed unexpectedly after Copy")
+	}
+
+	// Verify font preference persists across Manager/Model restart.
+	mgr.SetFontPref("jetbrains") // unknown rejected
+	mgr.SetFontPref("ibm-plex-sans")
+	mgr.Shutdown()
+	mgr2 := engine.NewManager(dir)
+	defer mgr2.Shutdown()
+	m2 := NewModel(mgr2, nil)
+	if m2.FontID != "ibm-plex-sans" {
+		t.Fatalf("reloaded FontID = %q, want ibm-plex-sans", m2.FontID)
+	}
+}
+
+func hasHitLabel(driver *app.Driver, lbl string) bool {
+	for _, h := range driver.Snapshot().Hits {
+		if !h.IsLabel && h.Label == lbl {
+			return true
+		}
+	}
+	return false
+}
+
+func hasLabelTextContaining(driver *app.Driver, needle string) bool {
+	snap := driver.Snapshot()
+	var parts []string
+	for _, l := range snap.Labels {
+		parts = append(parts, l.Value)
+	}
+	return strings.Contains(strings.Join(parts, " "), needle) ||
+		strings.Contains(strings.Join(parts, ""), needle)
 }

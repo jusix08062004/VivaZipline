@@ -3,10 +3,17 @@ package uiapp
 import (
 	"fmt"
 
-	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 
 	"vivazipline/internal/engine"
+)
+
+const (
+	repoURL        = "https://github.com/jusix08062004/VivaZipline"
+	authorURL      = "https://github.com/jusix08062004"
+	licenseURL     = "https://github.com/jusix08062004/VivaZipline/blob/main/LICENSE"
+	ziplineRepoURL = "https://github.com/Oshan96/Zipline"
+	vivaRepoURL    = "https://github.com/vivaui/viva"
 )
 
 func (m *Model) paintAboutModal(c ui.C) {
@@ -16,47 +23,103 @@ func (m *Model) paintAboutModal(c ui.C) {
 	isChecking := upd != nil && upd.Checking
 	isBusy := isChecking || (upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing"))
 
-	modalH := min(float32(510), max(c.Bounds().Height-48, 320))
+	modalH := min(float32(590), max(c.Bounds().Height-48, 320))
 	ui.Modal(c, &m.AboutOpen, t.AboutTitle, ui.ModalSpec{
-		Width:  480,
+		Width:  520,
 		Height: modalH,
 	}, func() {
-		ui.Scroll(c).Scrollbars().Fill().PadSides(2, 10, 8, 2).Children(func() {
+		ui.Scroll(c).Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
 			ui.Column(c).FillWidth().Center().Gap(10).PadY(4).Children(func() {
-				tileBg := theme.Muted
-				if m.Dark {
-					tileBg = gfx.RGBA(255, 255, 255, 0.94)
-				}
-				ui.Row(c).Size(76, 76).Radius(18).Background(tileBg).Center().Children(func() {
-					ui.Image(c, UILogoBitmap()).Size(58, 58)
-				})
-				ui.Text(c, "VivaZipline").FontSize(20).Bold().Color(theme.Foreground)
+				ui.Image(c, m.AppIconBitmap()).Size(72, 72)
+				ui.Text(c, "VivaZipline").FontSize(21).Bold().Color(theme.Foreground)
 				ui.Text(c, AppVersion+" • "+engine.VersionText()).
 					FontSize(12).
 					Mono().
-					Muted().
+					Color(theme.Foreground.WithAlpha(0.88)).
 					Background(theme.Muted).
 					Radius(6).
 					PadX(10).
-					PadY(3)
+					PadY(4)
 				ui.Paragraph(c, t.AboutDesc, 4).
 					FontSize(13).
-					Muted().
+					Color(theme.Foreground.WithAlpha(0.88)).
 					TextCenter().
 					FillWidth()
 
 				m.paintUpdateCard(c, upd)
+
+				ui.Column(c).
+					FillWidth().
+					Pad(14).
+					Gap(8).
+					Radius(10).
+					Background(theme.Muted.WithAlpha(0.45)).
+					Border(1, theme.Border).
+					Children(func() {
+						ui.Text(c, t.AboutLinksHeader).FontSize(12).Bold().Color(theme.Foreground)
+						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							repoBtn := ui.Button(c, t.AboutRepo).
+								Icon(iconGitHub).
+								Outline().
+								Height(32).
+								Grow(1).
+								Tooltip(repoURL)
+							if hoverScaleIcon(c, repoBtn, 0.12).Clicked() {
+								c.After(func() { m.openExternalURL(repoURL) })
+							}
+							authorBtn := ui.Button(c, t.AboutAuthor+": jusix08062004").
+								Icon(iconExternal).
+								Outline().
+								Height(32).
+								Grow(1).
+								Tooltip(authorURL)
+							if hoverScaleIcon(c, authorBtn, 0.12).Clicked() {
+								c.After(func() { m.openExternalURL(authorURL) })
+							}
+						})
+						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							zipBtn := ui.Button(c, "Zipline").
+								Icon(iconExternal).
+								Outline().
+								Height(32).
+								Grow(1).
+								Tooltip(ziplineRepoURL)
+							if hoverScaleIcon(c, zipBtn, 0.12).Clicked() {
+								c.After(func() { m.openExternalURL(ziplineRepoURL) })
+							}
+							vivaBtn := ui.Button(c, "Viva").
+								Icon(iconExternal).
+								Outline().
+								Height(32).
+								Grow(1).
+								Tooltip(vivaRepoURL)
+							if hoverScaleIcon(c, vivaBtn, 0.12).Clicked() {
+								c.After(func() { m.openExternalURL(vivaRepoURL) })
+							}
+							licBtn := ui.Button(c, t.AboutLicense+": MIT").
+								Icon(iconExternal).
+								Outline().
+								Height(32).
+								Grow(1).
+								Tooltip(licenseURL)
+							if hoverScaleIcon(c, licBtn, 0.12).Clicked() {
+								c.After(func() { m.openExternalURL(licenseURL) })
+							}
+						})
+					})
 			})
 		})
 	}, func() {
-		if m.Manager != nil {
-			chkBtn := ui.Button(c, t.CheckUpdates).Outline().Loading(isBusy)
-			if isChecking {
-				chkBtn.Tooltip(t.CheckingUpdates)
-			}
-			if chkBtn.Clicked() && !isBusy {
-				m.TriggerUpdateCheck()
-			}
+		chkBtn := applyActionButtonState(
+			ui.Button(c, t.CheckUpdates).Icon(iconRefresh).Outline(),
+			t.CheckUpdates,
+			isBusy,
+		)
+		if isBusy {
+			chkBtn.Tooltip(t.CheckingUpdates)
+		}
+		if chkBtn.Clicked() && !isBusy && m.Manager != nil {
+			m.TriggerUpdateCheck()
 		}
 		if ui.Button(c, t.Close).Outline().Clicked() {
 			m.AboutOpen = false
@@ -85,10 +148,10 @@ func (m *Model) paintUpdateCard(c ui.C, upd *engine.UpdateView) {
 
 			case upd != nil && (upd.State == "downloading" || upd.State == "verifying"):
 				ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-					ui.Text(c, fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Grow(1)
-					ui.Text(c, fmt.Sprintf("%d%%", upd.Pct)).FontSize(11).Mono().Muted()
+					ui.Text(c, fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+					ui.Text(c, fmt.Sprintf("%d%%", upd.Pct)).FontSize(12).Mono().Color(theme.Foreground.WithAlpha(0.86))
 				})
-				ui.Progress(c, float32(upd.Pct)/100).FillWidth().Height(8)
+				ui.Progress(c, min(max(float32(upd.Pct)/100, 0), 1)).FillWidth().Height(8)
 
 			case upd != nil && upd.State == "installing":
 				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {

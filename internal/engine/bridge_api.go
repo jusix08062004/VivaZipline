@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os/exec"
+	"strings"
 )
 
 // AppVersion exposes the Zipline-compatible backend protocol version.
@@ -165,6 +166,45 @@ func (m *Manager) ExtAddPrompt(p Prompt) string {
 	id := m.AddPrompt(p)
 	notifyUIChange()
 	return id
+}
+
+// ExtStartDownload immediately adds and starts a download sent from the browser extension without opening the Add dialog.
+func (m *Manager) ExtStartDownload(p Prompt) *Download {
+	req := AddReq{
+		URL:     p.URL,
+		Name:    p.Name,
+		Dir:     p.Dir,
+		Start:   true,
+		QueueID: p.QueueID,
+		Headers: p.Headers,
+		Split:   p.Split,
+		Method:  p.Method,
+		Body:    p.Body,
+		Private: p.Private,
+	}
+	if p.Known != nil {
+		if req.Name == "" {
+			req.Name = p.Known.Name
+		}
+		if p.Known.Size > 0 {
+			req.Size = p.Known.Size
+		}
+	}
+	d := m.Add(req)
+	notifyUIChange()
+	return d
+}
+
+// ExtStartTorrent immediately adds and starts a magnet download sent from the browser extension.
+func (m *Manager) ExtStartTorrent(magnet string) (*Download, error) {
+	d, err := m.AddTorrent(TorrentAdd{
+		Magnet: strings.TrimSpace(magnet),
+		Start:  true,
+	})
+	if err == nil {
+		notifyUIChange()
+	}
+	return d, err
 }
 
 // ExtNoteTakenCtx records a browser takeover job with raw context JSON.

@@ -92,7 +92,27 @@ func (l *extLinkState) init() {
 }
 
 func extOrigin(o string) bool {
-	return strings.HasPrefix(o, "chrome-extension://") || strings.HasPrefix(o, "moz-extension://") || strings.HasPrefix(o, "extension://")
+	return strings.HasPrefix(o, "chrome-extension://") ||
+		strings.HasPrefix(o, "moz-extension://") ||
+		strings.HasPrefix(o, "extension://") ||
+		strings.HasPrefix(o, "safari-web-extension://")
+}
+
+func (s *Server) extRoot(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
+	o := r.Header.Get("Origin")
+	if extOrigin(o) {
+		w.Header().Set("Access-Control-Allow-Origin", o)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Zipline-Version, X-Zipline-Min-Ext")
+		w.Header().Set("Vary", "Origin")
+		w.Header().Set("X-Zipline-Version", engine.AppVersion)
+		w.Header().Set("X-Zipline-Min-Ext", minExtVersion)
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func randHex(n int) string {

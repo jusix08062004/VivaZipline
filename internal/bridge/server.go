@@ -44,6 +44,7 @@ func (s *Server) Token() string { return s.token }
 // Handler returns the HTTP handler for the extension & CLI bridge routes.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/", s.extRoot)
 	mux.HandleFunc("/api/ext/ping", s.ext(s.extPing))
 	mux.HandleFunc("/api/ext/add", s.ext(s.extAdd))
 	mux.HandleFunc("/api/ext/check", s.ext(s.extCheck))
@@ -151,6 +152,7 @@ func (s *Server) extAdd(w http.ResponseWriter, r *http.Request) {
 		Known     *engine.KnownFile `json:"known"`
 		Taken     bool              `json:"taken"`
 		Private   bool              `json:"private"`
+		AutoStart *bool             `json:"autoStart,omitempty"`
 		Ctx       json.RawMessage   `json:"ctx"`
 		Split     []string          `json:"split"`
 	}
@@ -158,6 +160,7 @@ func (s *Server) extAdd(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
+	autoStart := req.AutoStart != nil && *req.AutoStart
 	split := engine.CleanSplit(req.Split)
 	if engine.ProtectedLink(req.URL, map[string]string{"Referer": req.Referer}) || len(split) > 0 && engine.ProtectedSplit(split, map[string]string{"Referer": req.Referer}) {
 		writeJSON(w, map[string]any{"ok": false, "error": engine.ProtectedMsg, "protected": true})
@@ -166,6 +169,14 @@ func (s *Server) extAdd(w http.ResponseWriter, r *http.Request) {
 	if engine.IsMagnet(req.URL) {
 		if err := engine.ValidateMagnet(req.URL); err != nil {
 			writeJSON(w, map[string]any{"error": err.Error()})
+			return
+		}
+		if autoStart {
+			if _, err := s.m.ExtStartTorrent(req.URL); err != nil {
+				writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true})
 			return
 		}
 		s.m.ExtAddPrompt(engine.Prompt{URL: strings.TrimSpace(req.URL), Source: "browser", Private: req.Private})
@@ -209,6 +220,10 @@ func (s *Server) extAdd(w http.ResponseWriter, r *http.Request) {
 		p.Method, p.Body = "POST", req.Body
 	}
 	prompt := func() {
+		if autoStart {
+			s.m.ExtStartDownload(p)
+			return
+		}
 		id := s.m.ExtAddPrompt(p)
 		if p.Taken {
 			back := map[string]string{}
@@ -362,7 +377,9 @@ func (s *Server) extCookies(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) extSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		Enabled     *bool    `json:"enabled"`
 		Takeover    *bool    `json:"takeover"`
+		AutoStart   *bool    `json:"autoStart"`
 		MinKB       *int     `json:"minKB"`
 		SkipTypes   *string  `json:"skipTypes"`
 		VideoButton *bool    `json:"videoButton"`
@@ -372,7 +389,7 @@ func (s *Server) extSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	out := s.m.UpdateBrowserSettings(req.Takeover, req.MinKB, req.SkipTypes, req.VideoButton, req.NoButton)
+	out := s.m.UpdateBrowserSettings(req.Enabled, req.Takeover, req.AutoStart, req.MinKB, req.SkipTypes, req.VideoButton, req.NoButton)
 	writeJSON(w, map[string]any{"ok": true, "browser": out})
 }
 

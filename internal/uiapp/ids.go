@@ -1,6 +1,7 @@
 package uiapp
 
 import (
+	"math"
 	"runtime"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 
 const (
 	// AppVersion follows Zero-based SemVer (0.Y.Z) and stays synced with viva.toml.
-	AppVersion = "0.4.2"
+	AppVersion = "0.4.8"
 
 	titlebarHeight   float32 = 44
 	dlRowHeight      float32 = 72
@@ -40,9 +41,23 @@ var (
 		Scale:  0.97,
 	}
 
-	tabIndices3 = []int{0, 1, 2}
+	tabIndices3  = []int{0, 1, 2}
+	themeIndices = func() []int {
+		idx := make([]int, len(SupportedThemes))
+		for i := range idx {
+			idx[i] = i
+		}
+		return idx
+	}()
 	langIndices = func() []int {
 		idx := make([]int, len(SupportedLanguages))
+		for i := range idx {
+			idx[i] = i
+		}
+		return idx
+	}()
+	fontIndices = func() []int {
+		idx := make([]int, len(SupportedFonts))
 		for i := range idx {
 			idx[i] = i
 		}
@@ -67,12 +82,16 @@ const (
 // softPrimaryButtonRecipe renders primary action buttons with a calmer teal-slate tone,
 // subtle elevation shadow, and smooth hover transition.
 var softPrimaryButtonRecipe = func(palette gfx.Theme, variant components.ButtonVariant, state gfx.State) components.ButtonLook {
-	if palette.Background.Red < 0.5 {
-		palette.Primary = gfx.RGB(38, 128, 146)
-		palette.PrimaryForeground = gfx.RGB(244, 250, 252)
-	} else {
-		palette.Primary = gfx.RGB(20, 130, 145)
-		palette.PrimaryForeground = gfx.RGB(255, 255, 255)
+	defLight := ui.LightTheme().Primary
+	defDark := ui.DarkTheme().Primary
+	if palette.Primary == defLight || palette.Primary == defDark {
+		if palette.Background.Red < 0.5 {
+			palette.Primary = gfx.RGB(38, 128, 146)
+			palette.PrimaryForeground = gfx.RGB(244, 250, 252)
+		} else {
+			palette.Primary = gfx.RGB(20, 130, 145)
+			palette.PrimaryForeground = gfx.RGB(255, 255, 255)
+		}
 	}
 	look := components.ButtonRecipe(palette, variant, state)
 	if !state.Disabled {
@@ -103,7 +122,7 @@ func hoverRotateIcon(c ui.C, b ui.Box, deg float32) ui.Box {
 		return b
 	}
 	return b.IconTransform(gfx.IconTransform{
-		Rotate: t * deg,
+		Rotate: t * deg * (math.Pi / 180),
 		Scale:  1 + t*0.08,
 	})
 }

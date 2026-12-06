@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://placehold.co/800x200/0f172a/38bdf8?text=VivaZipline+Download+Manager" alt="VivaZipline Banner" width="800" height="200" />
+<img src="./docs/assets/vivazipline_readme_logo.svg" alt="VivaZipline Download Manager" width="800" />
 
 <h1>VivaZipline Download Manager</h1>
 
@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.2-0ea5e9?style=flat-square" alt="Версия 0.4.2" />
+    <img src="https://img.shields.io/badge/version-0.4.8-0ea5e9?style=flat-square" alt="Версия 0.4.8" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />

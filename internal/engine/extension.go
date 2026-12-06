@@ -32,18 +32,46 @@ import (
 
 // BrowserSettings are the extension's settings, kept in the app (Options → Browser).
 type BrowserSettings struct {
-	Takeover    bool     `json:"takeover"`    // take over downloads the browser starts
-	MinKB       int      `json:"minKB"`       // ...of at least this size
-	SkipTypes   string   `json:"skipTypes"`   // file types left to the browser (extensions, space separated)
-	VideoButton bool     `json:"videoButton"` // the Download button over video players
-	NoButton    []string `json:"noButton"`    // sites where the button is hidden
+	Enabled     *bool    `json:"enabled,omitempty"`   // master enable switch (nil = true)
+	Takeover    bool     `json:"takeover"`            // take over downloads the browser starts
+	AutoStart   *bool    `json:"autoStart,omitempty"` // auto-start downloads from "Download with VivaZipline" without prompting (nil = true)
+	MinKB       int      `json:"minKB"`               // ...of at least this size
+	SkipTypes   string   `json:"skipTypes"`           // file types left to the browser (extensions, space separated)
+	VideoButton bool     `json:"videoButton"`         // the Download button over video players
+	NoButton    []string `json:"noButton"`            // sites where the button is hidden
 }
 
 func defaultBrowser() BrowserSettings {
-	return BrowserSettings{MinKB: 256, SkipTypes: "html htm php asp aspx json xml js css", VideoButton: true}
+	enabled := true
+	autoStart := true
+	return BrowserSettings{
+		Enabled:     &enabled,
+		AutoStart:   &autoStart,
+		MinKB:       256,
+		SkipTypes:   "html htm php asp aspx json xml js css",
+		VideoButton: true,
+	}
+}
+
+// IsEnabled reports whether the browser extension integration is enabled (defaults to true).
+func (b BrowserSettings) IsEnabled() bool {
+	return b.Enabled == nil || *b.Enabled
+}
+
+// IsAutoStart reports whether extension downloads should start immediately without the Add dialog (defaults to true).
+func (b BrowserSettings) IsAutoStart() bool {
+	return b.AutoStart == nil || *b.AutoStart
 }
 
 func (b *BrowserSettings) normalize() {
+	if b.Enabled == nil {
+		v := true
+		b.Enabled = &v
+	}
+	if b.AutoStart == nil {
+		v := true
+		b.AutoStart = &v
+	}
 	b.MinKB = min(max(b.MinKB, 0), 10<<20)
 	b.SkipTypes = strings.Join(strings.Fields(strings.ToLower(strings.ReplaceAll(b.SkipTypes, ".", " "))), " ")
 	hosts := []string{} // (a list, never null, for the extension)
@@ -443,12 +471,20 @@ func (m *Manager) DeliverExtCookies(jobID string, cookies map[string]string) boo
 	return ch != nil
 }
 
-// UpdateBrowserSettings updates BrowserSettings from the extension popup.
-func (m *Manager) UpdateBrowserSettings(takeover *bool, minKB *int, skipTypes *string, videoButton *bool, noButton []string) BrowserSettings {
+// UpdateBrowserSettings updates BrowserSettings from the extension popup and persists immediately.
+func (m *Manager) UpdateBrowserSettings(enabled, takeover, autoStart *bool, minKB *int, skipTypes *string, videoButton *bool, noButton []string) BrowserSettings {
 	m.mu.Lock()
 	b := &m.settings.Browser
+	if enabled != nil {
+		v := *enabled
+		b.Enabled = &v
+	}
 	if takeover != nil {
 		b.Takeover = *takeover
+	}
+	if autoStart != nil {
+		v := *autoStart
+		b.AutoStart = &v
 	}
 	if minKB != nil {
 		b.MinKB = *minKB
@@ -466,6 +502,7 @@ func (m *Manager) UpdateBrowserSettings(takeover *bool, minKB *int, skipTypes *s
 	out := *b
 	m.dirty = true
 	m.mu.Unlock()
+	m.save()
 	notifyUIChange()
 	return out
 }

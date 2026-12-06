@@ -660,9 +660,9 @@ func (m *Manager) importZipline(f exportFile, skipDup bool) (res ImportResult, e
 
 // ================================================================ command line
 
-const cliUsage = `Zipline Download Manager — command line
+const cliUsage = `VivaZipline Download Manager — command line
 
-  Zipline [options] [link ...]
+  VivaZipline [options] [link ...]
 
   A link can be http(s)://, ftp(s)://, a magnet link, or a .torrent file on this computer.
 
@@ -679,14 +679,14 @@ Adding downloads
       --password PASS    Login password (it shows in the process list: --password-stdin is safer)
       --password-stdin   Read the login password from standard input instead
 
-Controlling Zipline
+Controlling VivaZipline
       --start-queue NAME Start a queue
       --stop-queue NAME  Stop a queue
       --import FILE      Import a download list (.json, .txt or .ef2)
       --export FILE      Export the download list (.json, or .txt for links)
       --nowindow         Start in the background, without a window (on Windows, in the tray)
-      --quit             Exit a running Zipline
-      --login-url        Print a one-time address that opens Zipline's window in a browser
+      --quit             Exit a running VivaZipline
+      --login-url        Print a one-time address that opens VivaZipline's window in a browser
   -v, --version          Show the version
   -h, --help             Show this help
 
@@ -694,10 +694,10 @@ Windows-style switches also work:
   /d LINK  /p FOLDER  /f NAME  /n (silent)  /a (add to queue)  /s (start queue)
 
 Examples
-  Zipline https://example.com/file.zip
-  Zipline --silent --start -o "D:\ISO" https://example.com/disc.iso
-  Zipline -q Night --silent https://a.example/1.zip https://a.example/2.zip
-  Zipline "C:\Users\me\Downloads\holiday.torrent"
+  VivaZipline https://example.com/file.zip
+  VivaZipline --silent --start -o "D:\ISO" https://example.com/disc.iso
+  VivaZipline -q Night --silent https://a.example/1.zip https://a.example/2.zip
+  VivaZipline "C:\Users\me\Downloads\holiday.torrent"
 `
 
 type CLIRequest struct {

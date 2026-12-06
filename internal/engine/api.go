@@ -370,31 +370,81 @@ func (m *Manager) ApplySettings(st Settings) error {
 	return nil
 }
 
-// SetThemePref persists the current theme ("light" or "dark") for the browser extension popup.
+// SetThemePref persists the active UI theme in settings.json immediately.
 func (m *Manager) SetThemePref(theme string) {
-	if theme != "" && theme != "light" && theme != "dark" {
+	switch theme {
+	case "", "light", "dark", "ocean", "emerald", "sunset", "nord":
+	default:
 		return
 	}
 	m.mu.Lock()
-	if m.settings.Theme != theme {
+	changed := m.settings.Theme != theme
+	if changed {
 		m.settings.Theme = theme
 		m.dirty = true
 	}
 	m.mu.Unlock()
+	if changed {
+		m.save()
+	}
 }
 
-// SetLangPref persists the active UI language code in settings.json.
+// SetIconPref persists the chosen application icon style in settings.json immediately.
+func (m *Manager) SetIconPref(icon string) {
+	icon = strings.TrimSpace(strings.ToLower(icon))
+	switch icon {
+	case "", "auto", "light", "dark", "ocean", "emerald", "sunset", "classic":
+	default:
+		return
+	}
+	m.mu.Lock()
+	changed := m.settings.Icon != icon
+	if changed {
+		m.settings.Icon = icon
+		m.dirty = true
+	}
+	m.mu.Unlock()
+	if changed {
+		m.save()
+	}
+}
+
+// SetLangPref persists the active UI language code in settings.json immediately.
 func (m *Manager) SetLangPref(lang string) {
 	lang = strings.TrimSpace(strings.ToLower(lang))
 	if lang == "" {
 		return
 	}
 	m.mu.Lock()
-	if m.settings.Lang != lang {
+	changed := m.settings.Lang != lang
+	if changed {
 		m.settings.Lang = lang
 		m.dirty = true
 	}
 	m.mu.Unlock()
+	if changed {
+		m.save()
+	}
+}
+
+// SetFontPref persists the chosen UI interface font preset in settings.json immediately.
+func (m *Manager) SetFontPref(font string) {
+	font = strings.TrimSpace(strings.ToLower(font))
+	switch font {
+	case "", "system", "inter", "manrope", "ibm-plex-sans", "anthropic-sans":
+	default:
+		return
+	}
+	m.mu.Lock()
+	changed := m.settings.Font != font
+	if changed {
+		m.settings.Font = font
+		m.dirty = true
+	}
+	m.mu.Unlock()
+	if changed {
+		m.save()
+	}
 }
 
 // ToggleSpeedLimit enables or disables the global speed limiter.

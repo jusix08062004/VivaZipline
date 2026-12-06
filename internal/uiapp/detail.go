@@ -39,8 +39,8 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
 				ui.Text(c, r.View.Name).FontSize(14).Bold().Ellipsis()
 				ui.Text(c, fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)).
-					FontSize(11).
-					Muted().
+					FontSize(12).
+					Color(theme.Foreground.WithAlpha(0.82)).
 					Ellipsis()
 			})
 			if !detached {
@@ -50,7 +50,7 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 						m.OpenInspectorWindow()
 					})
 				}
-				hideBtn := ui.Button(c, t.DetailHide).Icon(iconCross).Ghost().XSmall().Tooltip(shortcutLabel("I"))
+				hideBtn := ui.Button(c, t.DetailHide).Icon(iconCross).Ghost().XSmall().Tooltip(t.DetailHide + shortcutHint("I"))
 				if hoverRotateIcon(c, hideBtn, 90).Clicked() {
 					m.DetailOpen = false
 				}
@@ -116,7 +116,7 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 							Children(func() {
 								ui.Text(c, fmt.Sprintf("#%02d", i+1)).FontSize(11).Mono().Bold().Width(34)
 								ui.Text(c, sState).FontSize(11).Mono().Width(88).Color(theme.Primary)
-								ui.Text(c, fmt.Sprintf("%s / %s", formatBytes(done), formatBytes(total))).FontSize(11).Mono().Muted().Grow(1)
+								ui.Text(c, fmt.Sprintf("%s / %s", formatBytes(done, t), formatBytes(total, t))).FontSize(11).Mono().Muted().Grow(1)
 								ui.Text(c, fmt.Sprintf("%.1f%%", pct)).FontSize(11).Mono().Width(48).TextEnd()
 							})
 					}
@@ -134,7 +134,7 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 				if len(vals) < 2 {
 					vals = []float32{0, 0}
 				}
-				chartView.Chart.Series[0].Label = t.SpeedLabel + " (MB/s)"
+				chartView.Chart.Series[0].Label = t.SpeedLabel + " (" + t.UnitMBps + ")"
 				chartView.Chart.Series[0].Color = theme.Chart[0]
 				chartView.Chart.Values = [][]float32{vals}
 				chartView.Chart.Label = t.SpeedChartLabel
@@ -274,7 +274,7 @@ func (m *Model) OpenInspectorWindow() {
 	}
 	cfg := app.Config{
 		Title:       m.T().InspectorTitle,
-		Icon:        MainWindowIconForTheme(m.Dark),
+		Icon:        m.AppWindowIcon(),
 		Width:       700,
 		Height:      480,
 		MinWidth:    500,

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/vivaui/viva/app"
+	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 )
 
@@ -16,12 +17,24 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.Tab = tab
 	s.Error = ""
 	s.LangIdx = LangIndex(m.Lang)
+	s.ThemeIdx = ThemeIndex(m.ThemeID)
+	s.IconIdx = AppIconIndex(m.IconID)
+	s.FontIdx = FontIndex(m.FontID)
 	if m.Manager == nil {
 		return
 	}
 	st := m.Manager.SettingsSnapshot()
 	if st.Lang != "" {
 		s.LangIdx = LangIndex(st.Lang)
+	}
+	if norm := NormalizeThemeID(st.Theme); norm != "" {
+		s.ThemeIdx = ThemeIndex(norm)
+	}
+	if st.Icon != "" {
+		s.IconIdx = AppIconIndex(st.Icon)
+	}
+	if st.Font != "" {
+		s.FontIdx = FontIndex(st.Font)
 	}
 	s.Dir = st.DownloadDir
 	s.MaxActive = strconv.Itoa(max(st.MaxActive, 1))
@@ -45,6 +58,8 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.ProxyUser = st.Proxy.User
 	s.ProxyPass = st.Proxy.Pass
 
+	s.ExtEnabled = st.Browser.IsEnabled()
+	s.ExtAutoStart = st.Browser.IsAutoStart()
 	s.ExtTakeover = st.Browser.Takeover
 	s.ExtMinKB = strconv.Itoa(st.Browser.MinKB)
 }
@@ -65,23 +80,61 @@ func (m *Model) paintSettingsModal(c ui.C) {
 			return ""
 		}
 	}
-	proxyLabel := func(i int) string {
-		switch i {
-		case 0:
-			return t.ProxySystem
-		case 1:
-			return t.ProxyDirect
-		case 2:
-			return t.ProxyManual
-		default:
+	themeLabel := func(i int) string {
+		if i < 0 || i >= len(SupportedThemes) {
 			return ""
+		}
+		switch SupportedThemes[i].ID {
+		case "dark":
+			return t.ThemeDark
+		case "ocean":
+			return t.ThemeOcean
+		case "emerald":
+			return t.ThemeEmerald
+		case "sunset":
+			return t.ThemeSunset
+		case "nord":
+			return t.ThemeNord
+		default:
+			return t.ThemeLight
 		}
 	}
 
-	modalH := min(float32(550), max(c.Bounds().Height-48, 340))
+	iconPresetName := func(id string) string {
+		switch id {
+		case "auto":
+			return t.IconAuto
+		case "light":
+			return t.ThemeLight
+		case "dark":
+			return t.ThemeDark
+		case "ocean":
+			return t.ThemeOcean
+		case "emerald":
+			return t.ThemeEmerald
+		case "sunset":
+			return t.ThemeSunset
+		case "classic":
+			return t.IconClassic
+		default:
+			return id
+		}
+	}
+
+	fontLabel := func(i int) string {
+		if i < 0 || i >= len(SupportedFonts) {
+			return ""
+		}
+		if SupportedFonts[i].ID == "system" {
+			return t.FontSystem
+		}
+		return SupportedFonts[i].Label
+	}
+
+	modalH := min(float32(640), max(c.Bounds().Height-48, 340))
 	ui.Modal(c, &m.Settings.Open, t.SettingsTitle, ui.ModalSpec{
 		Description: t.SettingsDesc,
-		Width:       560,
+		Width:       580,
 		Height:      modalH,
 	}, func() {
 		ui.Column(c).Fill().Gap(10).Children(func() {
@@ -95,20 +148,93 @@ func (m *Model) paintSettingsModal(c ui.C) {
 				Scrollbars().
 				Grow(1).
 				FillWidth().
-				PadSides(2, 12, 16, 2).
-				Gap(10).
+				PadSides(2, 12, 12, 2).
+				Gap(8).
 				Children(func() {
 					switch m.Settings.Tab {
 					case 0:
-						ui.Row(c).FillWidth().Gap(12).Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsLanguage).FontSize(12).Bold().Width(175)
-							if ui.Select(c, &m.Settings.LangIdx, langIndices, langDisplayLabel).
-								Label(t.SettingsLanguage).
-								Grow(1).
-								ListMaxHeight(320).
-								Changed() {
-								m.SetLanguage(SupportedLanguages[m.Settings.LangIdx].Code)
-							}
+						ui.Row(c).FillWidth().Gap(10).Items(ui.Center).Children(func() {
+							ui.Column(c).Grow(1).Gap(4).Children(func() {
+								ui.Text(c, t.SettingsLanguage).FontSize(12).Bold()
+								if ui.Select(c, &m.Settings.LangIdx, langIndices, langDisplayLabel).
+									Label(t.SettingsLanguage).
+									FillWidth().
+									ListMaxHeight(320).
+									Changed() {
+									m.SetLanguage(SupportedLanguages[m.Settings.LangIdx].Code)
+								}
+							})
+							ui.Column(c).Grow(1).Gap(4).Children(func() {
+								ui.Text(c, t.ThemeLabel).FontSize(12).Bold()
+								if ui.Select(c, &m.Settings.ThemeIdx, themeIndices, themeLabel).
+									Label(t.ThemeLabel).
+									FillWidth().
+									ListMaxHeight(260).
+									Changed() {
+									m.ApplyTheme(SupportedThemes[m.Settings.ThemeIdx].ID)
+								}
+							})
+							ui.Column(c).Grow(1).Gap(4).Children(func() {
+								ui.Text(c, t.FontLabel).FontSize(12).Bold()
+								if ui.Select(c, &m.Settings.FontIdx, fontIndices, fontLabel).
+									Label(t.FontLabel).
+									FillWidth().
+									ListMaxHeight(240).
+									Changed() {
+									m.ApplyFont(SupportedFonts[m.Settings.FontIdx].ID)
+								}
+							})
+						})
+
+						ui.Column(c).FillWidth().Gap(4).Children(func() {
+							ui.Text(c, t.IconLabel).FontSize(12).Bold()
+							ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
+								activeIcon := NormalizeAppIconID(m.IconID)
+								for idx, preset := range SupportedAppIcons {
+									preset := preset
+									chosen := activeIcon == preset
+									borderCol := theme.Border
+									bgCol := theme.Card
+									if chosen {
+										borderCol = theme.Primary
+										bgCol = theme.Accent.WithAlpha(0.55)
+									}
+									lbl := iconPresetName(preset)
+									chip := ui.Row(c.Key("icon-"+preset)).
+										Size(32, 32).
+										Radius(7).
+										Background(bgCol).
+										Border(1.5, borderCol).
+										Center().
+										Transition().
+										Hover(ui.Look{}.Background(theme.Hover).Border(theme.Primary)).
+										HitWith(ui.ID(c), lbl, gfx.HitOptions{
+											Role:     gfx.RoleButton,
+											Selected: chosen,
+											Cursor:   gfx.PointerCursorHand,
+										}).
+										Tooltip(lbl)
+									chip.Children(func() {
+										previewDark := m.Dark
+										if preset == "light" {
+											previewDark = false
+										} else if preset == "dark" {
+											previewDark = true
+										}
+										ui.Image(c, AppIconBitmapForPreset(preset, previewDark)).Size(22, 22).Radius(4)
+									})
+									if chip.Clicked() {
+										m.Settings.IconIdx = idx
+										m.ApplyAppIcon(preset)
+									}
+								}
+								ui.Text(c, iconPresetName(activeIcon)).
+									FontSize(12).
+									Color(theme.Foreground.WithAlpha(0.82)).
+									PadX(6).
+									Grow(1).
+									Ellipsis()
+							})
 						})
 
 						ui.Text(c, t.SettingsDefaultDir).FontSize(12).Bold()
@@ -153,6 +279,18 @@ func (m *Model) paintSettingsModal(c ui.C) {
 						})
 
 					case 1:
+						proxyLabel := func(i int) string {
+							switch i {
+							case 0:
+								return t.ProxySystem
+							case 1:
+								return t.ProxyDirect
+							case 2:
+								return t.ProxyManual
+							default:
+								return ""
+							}
+						}
 						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
 							ui.Text(c, t.SettingsSpeedLimitOn).FontSize(12).Bold().Grow(1)
 							ui.Switch(c, &m.Settings.SpeedOn, "").Label(t.SettingsSpeedLimitOn).Small()
@@ -188,6 +326,14 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							ui.Text(c, t.BrowserBridgeStatus+": "+statusTxt).FontSize(12).Bold()
 						})
 						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.BrowserExtEnabled).FontSize(12).Grow(1)
+							ui.Switch(c, &m.Settings.ExtEnabled, "").Label(t.BrowserExtEnabled).Small()
+						})
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.BrowserAutoStart).FontSize(12).Grow(1)
+							ui.Switch(c, &m.Settings.ExtAutoStart, "").Label(t.BrowserAutoStart).Small()
+						})
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
 							ui.Text(c, t.BrowserTakeover).FontSize(12).Grow(1)
 							ui.Switch(c, &m.Settings.ExtTakeover, "").Label(t.BrowserTakeover).Small()
 						})
@@ -219,6 +365,15 @@ func (m *Model) saveSettings() {
 	}
 	st := m.Manager.SettingsSnapshot()
 	st.Lang = code
+	if m.Settings.ThemeIdx >= 0 && m.Settings.ThemeIdx < len(SupportedThemes) {
+		st.Theme = SupportedThemes[m.Settings.ThemeIdx].ID
+	}
+	if m.Settings.IconIdx >= 0 && m.Settings.IconIdx < len(SupportedAppIcons) {
+		st.Icon = SupportedAppIcons[m.Settings.IconIdx]
+	}
+	if m.Settings.FontIdx >= 0 && m.Settings.FontIdx < len(SupportedFonts) {
+		st.Font = SupportedFonts[m.Settings.FontIdx].ID
+	}
 	st.DownloadDir = strings.TrimSpace(m.Settings.Dir)
 	st.Conns = min(max(int(m.Settings.Conns.Value), 1), 32)
 	if v, err := strconv.Atoi(strings.TrimSpace(m.Settings.MaxActive)); err == nil && v > 0 {
@@ -247,6 +402,10 @@ func (m *Model) saveSettings() {
 	st.Proxy.URL = strings.TrimSpace(m.Settings.ProxyURL)
 	st.Proxy.User = strings.TrimSpace(m.Settings.ProxyUser)
 	st.Proxy.Pass = m.Settings.ProxyPass
+	extEn := m.Settings.ExtEnabled
+	extAuto := m.Settings.ExtAutoStart
+	st.Browser.Enabled = &extEn
+	st.Browser.AutoStart = &extAuto
 	st.Browser.Takeover = m.Settings.ExtTakeover
 	if kb, err := strconv.Atoi(strings.TrimSpace(m.Settings.ExtMinKB)); err == nil && kb >= 0 {
 		st.Browser.MinKB = kb

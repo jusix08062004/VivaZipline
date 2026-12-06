@@ -172,14 +172,50 @@ type Strings struct {
 	UpdateAutoCheck    string
 	UpdateBadgeFmt     string
 
-	// Localized units & browser bridge status
+	// Localized units, themes, pairing, about links & browser bridge status
+	UnitB                 string
+	UnitKB                string
+	UnitMB                string
+	UnitGB                string
 	UnitMBps              string
 	UnitKBps              string
+	ETALabel              string
+	ThemeLabel            string
+	ThemeOcean            string
+	ThemeEmerald          string
+	ThemeSunset           string
+	ThemeNord             string
+	PairTitle             string
+	PairDescFmt           string
+	PairAllow             string
+	PairDeny              string
+	AboutLinksHeader      string
+	AboutRepo             string
+	AboutAuthor           string
+	AboutLicense          string
+	AboutLibsHeader       string
+	IconLabel             string
+	IconAuto              string
+	IconClassic           string
+	FontLabel             string
+	FontSystem            string
+	ExtGuideTitle         string
+	ExtGuideDesc          string
+	ExtGuideStep1         string
+	ExtGuideChromeStep2   string
+	ExtGuideFirefoxStep2  string
+	ExtGuideStep3         string
+	ExtGuideCopy          string
+	ExtGuideCopied        string
+	ExtGuideOpenFolder    string
+	ExtGuideOpenSettings  string
 	ExtStatusNative       string
 	ExtStatusHTTP         string
 	ExtStatusOutdated     string
 	ExtStatusNotPaired    string
 	ExtStatusDisconnected string
+	BrowserExtEnabled     string
+	BrowserAutoStart      string
 }
 
 // SupportedLanguages lists all 24 built-in UI languages.

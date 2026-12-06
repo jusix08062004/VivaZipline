@@ -5,7 +5,7 @@ const B = globalThis.browser ?? globalThis.chrome;
 try { importScripts("link.js"); } catch {}
 // The extension's settings live in the app (Options → Browser) and come with each ping; prefs.js keeps a
 // copy for when the app isn't running. Taking over browser downloads is OFF unless the user turns it on.
-const DEFAULTS = { takeover: false, minKB: 256, skipTypes: "html htm php asp aspx json xml js css", videoButton: true, noButton: [] };
+const DEFAULTS = { enabled: true, autoStart: true, takeover: false, minKB: 256, skipTypes: "html htm php asp aspx json xml js css", videoButton: true, noButton: [] };
 
 // Sites whose videos are DRM-protected or whose terms don't allow downloading. The app's own list (it sends it
 // with each ping, so there is one list) replaces this copy; this one is for an older or stopped app.
@@ -148,12 +148,15 @@ async function cookieHeader(url, ctx = {}) {
 }
 
 async function request(url, referer = "", filename = "", title = "", ctx = {}) {
-  return { url, referer, filename, title, cookie: await cookieHeader(url, ctx), userAgent: navigator.userAgent, private: !!ctx.private };
+  const s = await settings();
+  return { url, referer, filename, title, cookie: await cookieHeader(url, ctx), userAgent: navigator.userAgent, private: !!ctx.private, autoStart: s.autoStart !== false };
 }
 
 // sendRes: {ok} or {ok: false, error}. The app can turn a link down (a protected site) with a message. The user
 // sent the link (Download with Zipline), so it may start Zipline.
 async function sendRes(url, referer = "", filename = "", title = "", ctx = {}) {
+  const s = await settings();
+  if (s.enabled === false) return { ok: false, error: "Extension is disabled" };
   const r = await call("add", await request(url, referer, filename, title, ctx), 5000, { start: true });
   return r && r.ok !== false ? { ok: true } : { ok: false, error: (r && r.error) || "Couldn't reach VivaZipline" };
 }
@@ -163,14 +166,24 @@ const MENUS = [
   { id: "zl-link", title: "Download with VivaZipline", contexts: ["link"] },
   { id: "zl-media", title: "Download this media with VivaZipline", contexts: ["image", "video", "audio"] },
 ];
+async function syncMenus() {
+  const on = (await settings()).enabled !== false;
+  for (const m of MENUS) {
+    try { B.contextMenus.update(m.id, { visible: on, enabled: on }, () => void B.runtime.lastError); } catch {}
+  }
+}
 async function setupMenus() {
   try { await B.contextMenus.removeAll(); } catch {}
-  for (const m of MENUS) { try { B.contextMenus.create(m, () => void B.runtime.lastError); } catch {} }
+  const on = (await settings()).enabled !== false;
+  for (const m of MENUS) { try { B.contextMenus.create({ ...m, visible: on, enabled: on }, () => void B.runtime.lastError); } catch {} }
 }
 B.runtime.onInstalled.addListener(setupMenus);
 B.runtime.onStartup.addListener(setupMenus);
+syncMenus();
+B.storage.onChanged.addListener(ch => { if (ch.prefs) syncMenus(); });
 
 B.contextMenus.onClicked.addListener(async (info, tab) => {
+  if ((await settings()).enabled === false) return;
   const url = info.linkUrl || info.srcUrl;
   if (!url || !/^(https?|ftps?|magnet):/i.test(url)) return;
   if (!(await pingNow())) { notifyBadge("off"); return; }
@@ -703,6 +716,7 @@ async function sendMedia(tabId, url, frameUrl) {
 // Hotkey + click on a link (links.js): send it to Zipline. If the app isn't running, the
 // browser downloads it instead so the click isn't lost.
 async function keyLink(msg, sender) {
+  if ((await settings()).enabled === false) return { ok: false };
   const referer = msg.referer || sender.tab?.url || "";
   if (await pingNow() && await send(msg.url, referer, "", sender.tab?.title || "", await ctxOfTab(sender.tab))) return { ok: true };
   notifyBadge("off");
@@ -720,8 +734,9 @@ B.runtime.onMessage.addListener((msg, sender, reply) => {
   switch (msg.type) {
     case "ping": pingNow(true).then(ok => reply({ ok })); return true; // (the popup: check again soon)
     case "magnet": (async () => {
-      if (!(await pingNow())) return reply({ ok: false });
-      reply({ ok: !!(await call("add", { url: msg.url, referer: msg.referer || "", title: sender.tab?.title || "", private: !!sender.tab?.incognito }, 5000)) });
+      const s = await settings();
+      if (s.enabled === false || !(await pingNow())) return reply({ ok: false });
+      reply({ ok: !!(await call("add", { url: msg.url, referer: msg.referer || "", title: sender.tab?.title || "", private: !!sender.tab?.incognito, autoStart: s.autoStart !== false }, 5000, { start: true })) });
     })(); return true;
     case "send": (async () => {
       const tab = msg.tabId != null ? await B.tabs.get(msg.tabId).catch(() => null) : null;

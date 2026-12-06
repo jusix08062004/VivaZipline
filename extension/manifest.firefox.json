@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VivaZipline Download Catcher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Send links, videos, and downloads to VivaZipline Download Manager for fast multi-connection downloading.",
   "permissions": [
     "alarms",

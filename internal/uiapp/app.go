@@ -31,7 +31,7 @@ func (m *Model) page(c ui.C) {
 	if ui.Shortcut(c, ui.Primary, "f") {
 		m.FocusSearch = true
 	}
-	if ui.Shortcut(c, ui.Primary, "t") {
+	if ui.Shortcut(c, ui.Alt, "t") || ui.Shortcut(c, ui.Primary|ui.Shift, "t") {
 		m.ToggleTheme()
 	}
 	if ui.Shortcut(c, ui.Primary, "i") && m.SelectedID != "" {
@@ -44,9 +44,10 @@ func (m *Model) page(c ui.C) {
 		m.AboutOpen = true
 	}
 
-	// Drain any dropped files routed through ui.FileDropState
+	// Drain any dropped files routed through ui.FileDropState.
+	// Use m.Post instead of c.After because Drop events run through repaint, not AfterPaint.
 	if _, paths := m.Drop.Dropped(); len(paths) > 0 {
-		c.After(func() {
+		m.Post(func() {
 			m.handleDroppedFiles(paths)
 		})
 	}
@@ -99,7 +100,7 @@ func (m *Model) page(c ui.C) {
 				})
 		}
 
-		if m.Settings.Open || m.Add.Open || m.AboutOpen {
+		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.Pair.Open || m.ExtGuideOpen {
 			scrimCol := gfx.RGBA(15, 23, 42, 0.44)
 			if m.Dark {
 				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
@@ -115,6 +116,8 @@ func (m *Model) page(c ui.C) {
 		m.paintAddModal(c)
 		m.paintSettingsModal(c)
 		m.paintAboutModal(c)
+		m.paintPairModal(c)
+		m.paintExtGuideModal(c)
 
 		ui.Toasts(c, &m.Toaster)
 	})
@@ -125,7 +128,7 @@ func NewMainConfig(m *Model) app.Config {
 	baseCfg := app.Config{
 		Title:          "VivaZipline Download Manager",
 		Class:          "dev.vivazipline.app",
-		Icon:           MainWindowIconForTheme(m.Dark),
+		Icon:           m.AppWindowIcon(),
 		Width:          1160,
 		Height:         740,
 		MinWidth:       820,
@@ -167,6 +170,11 @@ func (m *Model) handleDroppedFiles(paths []string) {
 	if len(paths) == 0 {
 		return
 	}
+	defer func() {
+		if m.Invalidator != nil {
+			m.Invalidator.Invalidate()
+		}
+	}()
 	for _, p := range paths {
 		low := strings.ToLower(p)
 		if strings.HasSuffix(low, ".torrent") && m.Manager != nil {
@@ -256,6 +264,7 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 		}
 		mainWin = win
 		model.MainWindow = win
+		_ = win.SetIcon(model.AppWindowIcon())
 		if startHidden {
 			win.Hide()
 		}
@@ -263,7 +272,7 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 		// Native system tray / menu bar status item
 		if item, err := a.AddStatusItem(app.StatusItemConfig{
 			Tooltip: "VivaZipline Download Manager",
-			Icon:    makeTrayIcon(model.Dark),
+			Icon:    makeTrayIconForPreset(model.IconID, model.Dark),
 			OnClick: func(app.StatusClick) {
 				win.Show()
 			},

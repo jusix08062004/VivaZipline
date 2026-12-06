@@ -226,7 +226,7 @@
     if (current && !menuOpen) hide();
   }
 
-  const prefsOn = p => !!p && p.videoButton !== false && !(p.noButton || []).includes(host);
+  const prefsOn = p => !!p && p.enabled !== false && p.videoButton !== false && !(p.noButton || []).includes(host);
   (async () => {
     const r = await msg({ type: "is-blocked", host });
     if (r && r.blocked) return;

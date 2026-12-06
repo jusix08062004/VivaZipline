@@ -170,18 +170,19 @@ type Download struct {
 	UnpackNote  string `json:"unpackNote,omitempty"`
 	UnpackDir   string `json:"unpackDir,omitempty"`
 
-	mu       sync.Mutex
-	done     int64 // atomic
-	workers  int32 // atomic
-	speed    float64
-	lastDone int64
-	running  bool
-	cancel   context.CancelFunc
-	lastErr  error
-	fatalErr error
-	lim      Limiter
-	stage    string // after downloading: "Converting to MP4" and the like (guarded by Manager.mu)
-	stagePct int
+	mu          sync.Mutex
+	done        int64 // atomic
+	workers     int32 // atomic
+	speed       float64
+	lastDone    int64
+	lastSpeedAt time.Time
+	running     bool
+	cancel      context.CancelFunc
+	lastErr     error
+	fatalErr    error
+	lim         Limiter
+	stage       string // after downloading: "Converting to MP4" and the like (guarded by Manager.mu)
+	stagePct    int
 
 	srcs      *sourceSet           // addresses in use while it runs
 	file      *os.File             // the part file while it downloads (guarded by mu): synced before progress is saved

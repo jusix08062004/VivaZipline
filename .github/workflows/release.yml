@@ -44,8 +44,19 @@ jobs:
       - name: Build Windows portable archive & NSIS installer
         shell: pwsh
         run: |
+          go run tools/build_extensions.go
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          go tool viva package -target windows -arch amd64 -format nsis,zip -o dist
+          $extRoot = (Resolve-Path "build/extensions").Path
+          $pkgArgs = @("-target", "windows", "-arch", "amd64", "-format", "nsis,zip", "-o", "dist")
+          foreach ($browser in @("chrome", "edge", "firefox")) {
+            $bDir = Join-Path $extRoot $browser
+            Get-ChildItem -Path $bDir -Recurse -File | ForEach-Object {
+              $rel = $_.FullName.Substring($bDir.Length + 1).Replace('\', '/')
+              $pkgArgs += "--file"
+              $pkgArgs += "$($_.FullName)=extensions/$browser/$rel"
+            }
+          }
+          go tool viva package @pkgArgs
           Get-ChildItem dist
 
       - name: Upload Windows artifacts
@@ -86,8 +97,18 @@ jobs:
 
       - name: Build Linux tar.gz, deb & rpm packages
         run: |
+          go run tools/build_extensions.go
           mkdir -p dist
           go tool viva package -target linux -arch amd64 -format tar.gz,deb,rpm -o dist
+          for tgz in dist/*.tar.gz; do
+            stage=$(mktemp -d)
+            tar -xzf "$tgz" -C "$stage"
+            top=$(tar -tzf "$tgz" | head -n1 | cut -d/ -f1)
+            mkdir -p "$stage/$top/extensions"
+            cp -R build/extensions/chrome build/extensions/edge build/extensions/firefox "$stage/$top/extensions/"
+            tar -czf "$tgz" -C "$stage" "$top"
+            rm -rf "$stage"
+          done
           ls -lh dist
 
       - name: Upload Linux artifacts
@@ -115,30 +136,55 @@ jobs:
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || '-' }}
         run: |
+          go run tools/build_extensions.go
           mkdir -p dist/arm64 dist/amd64 dist/universal
           VERSION=$(grep -E '^version\s*=' viva.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           echo "Packaging VivaZipline version $VERSION for macOS"
 
-          go tool viva package -target darwin -arch arm64 -format app,zip,dmg -o dist/arm64/VivaZipline.app
-          go tool viva package -target darwin -arch amd64 -format app,zip,dmg -o dist/amd64/VivaZipline.app
+          go tool viva package -target darwin -arch arm64 -format app -o dist/arm64/VivaZipline.app
+          go tool viva package -target darwin -arch amd64 -format app -o dist/amd64/VivaZipline.app
 
-          mv dist/arm64/*.zip dist/arm64/*.dmg dist/
-          mv dist/amd64/*.zip dist/amd64/*.dmg dist/
+          for appDir in dist/arm64/VivaZipline.app dist/amd64/VivaZipline.app; do
+            mkdir -p "$appDir/Contents/Resources/extensions"
+            cp -R build/extensions/chrome build/extensions/edge build/extensions/firefox "$appDir/Contents/Resources/extensions/"
+          done
 
-          # Assemble Universal (arm64 + x86_64) .app bundle and archive
+          # Assemble Universal (arm64 + x86_64) .app bundle
           cp -R dist/arm64/VivaZipline.app dist/universal/VivaZipline.app
           lipo -create \
-            dist/arm64/VivaZipline.app/Contents/MacOS/vivazipline \
-            dist/amd64/VivaZipline.app/Contents/MacOS/vivazipline \
-            -output dist/universal/VivaZipline.app/Contents/MacOS/vivazipline
-          if [ "${APPLE_SIGNING_IDENTITY:-}" = "-" ]; then
-            codesign --force --deep --sign - dist/universal/VivaZipline.app
-          elif [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
-            codesign --force --deep --options runtime --sign "$APPLE_SIGNING_IDENTITY" dist/universal/VivaZipline.app
-          fi
-          ditto -c -k --sequesterRsrc --keepParent \
-            dist/universal/VivaZipline.app \
-            "dist/vivazipline-${VERSION}-darwin-universal.zip"
+            dist/arm64/VivaZipline.app/Contents/MacOS/VivaZipline \
+            dist/amd64/VivaZipline.app/Contents/MacOS/VivaZipline \
+            -output dist/universal/VivaZipline.app/Contents/MacOS/VivaZipline
+
+          sign_app() {
+            local app="$1"
+            if [ "${APPLE_SIGNING_IDENTITY:-}" = "-" ]; then
+              codesign --force --deep --sign - "$app"
+            elif [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+              codesign --force --deep --options runtime --sign "$APPLE_SIGNING_IDENTITY" "$app"
+            fi
+          }
+
+          pack_mac() {
+            local arch="$1"
+            local app="$2"
+            local stem="VivaZipline-${VERSION}-darwin-${arch}"
+            sign_app "$app"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "dist/${stem}.zip"
+            if [ "$arch" != "universal" ]; then
+              local dmgStage="dist/${stem}-dmg"
+              rm -rf "$dmgStage"
+              mkdir -p "$dmgStage"
+              cp -R "$app" "$dmgStage/VivaZipline.app"
+              ln -s /Applications "$dmgStage/Applications"
+              hdiutil create -volname "VivaZipline" -srcfolder "$dmgStage" -ov -format UDZO "dist/${stem}.dmg"
+              rm -rf "$dmgStage"
+            fi
+          }
+
+          pack_mac arm64 dist/arm64/VivaZipline.app
+          pack_mac amd64 dist/amd64/VivaZipline.app
+          pack_mac universal dist/universal/VivaZipline.app
 
           ls -lh dist/*.zip dist/*.dmg
 
