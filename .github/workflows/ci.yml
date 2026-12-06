@@ -44,7 +44,6 @@ jobs:
         run: |
           GOOS=windows GOARCH=amd64 go vet ./...
           GOOS=linux GOARCH=amd64 go vet ./...
-          GOOS=js GOARCH=wasm go vet ./cmd/website
           GOOS=android GOARCH=arm64 go vet ./internal/engine ./internal/bridge ./mobile/core
 
       - name: Verify browser extension bundling

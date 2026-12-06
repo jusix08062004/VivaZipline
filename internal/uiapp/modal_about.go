@@ -25,7 +25,7 @@ func (m *Model) paintAboutModal(c ui.C) {
 
 	modalH := min(float32(590), max(c.Bounds().Height-48, 320))
 	ui.Modal(c, &m.AboutOpen, t.AboutTitle, ui.ModalSpec{
-		Width:  520,
+		Width:  560,
 		Height: modalH,
 	}, func() {
 		ui.Scroll(c).Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
@@ -50,18 +50,20 @@ func (m *Model) paintAboutModal(c ui.C) {
 
 				ui.Column(c).
 					FillWidth().
+					Items(ui.Start).
 					Pad(14).
 					Gap(8).
 					Radius(10).
 					Background(theme.Muted.WithAlpha(0.45)).
 					Border(1, theme.Border).
 					Children(func() {
-						ui.Text(c, t.AboutLinksHeader).FontSize(12).Bold().Color(theme.Foreground)
+						ui.Text(c, t.AboutLinksHeader).FontSize(12).Bold().Color(theme.Foreground).FillWidth()
 						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
 							repoBtn := ui.Button(c, t.AboutRepo).
 								Icon(iconGitHub).
 								Outline().
 								Height(32).
+								Basis(0).
 								Grow(1).
 								Tooltip(repoURL)
 							if hoverScaleIcon(c, repoBtn, 0.12).Clicked() {
@@ -71,6 +73,7 @@ func (m *Model) paintAboutModal(c ui.C) {
 								Icon(iconExternal).
 								Outline().
 								Height(32).
+								Basis(0).
 								Grow(1).
 								Tooltip(authorURL)
 							if hoverScaleIcon(c, authorBtn, 0.12).Clicked() {
@@ -82,6 +85,7 @@ func (m *Model) paintAboutModal(c ui.C) {
 								Icon(iconExternal).
 								Outline().
 								Height(32).
+								Basis(0).
 								Grow(1).
 								Tooltip(ziplineRepoURL)
 							if hoverScaleIcon(c, zipBtn, 0.12).Clicked() {
@@ -91,6 +95,7 @@ func (m *Model) paintAboutModal(c ui.C) {
 								Icon(iconExternal).
 								Outline().
 								Height(32).
+								Basis(0).
 								Grow(1).
 								Tooltip(vivaRepoURL)
 							if hoverScaleIcon(c, vivaBtn, 0.12).Clicked() {
@@ -100,6 +105,7 @@ func (m *Model) paintAboutModal(c ui.C) {
 								Icon(iconExternal).
 								Outline().
 								Height(32).
+								Basis(0).
 								Grow(1).
 								Tooltip(licenseURL)
 							if hoverScaleIcon(c, licBtn, 0.12).Clicked() {

@@ -67,24 +67,44 @@ func (m *Model) extensionBrowserPath(browser string) string {
 
 func (m *Model) openExtensionsDirectory() {
 	candidates := []string{m.extensionsBaseDir()}
+	if exe, err := os.Executable(); err == nil && exe != "" {
+		exeDir := filepath.Dir(exe)
+		candidates = append(candidates,
+			filepath.Join(exeDir, "extensions"),
+			filepath.Join(exeDir, "build", "extensions"),
+			filepath.Join(exeDir, "extension"),
+		)
+	}
 	if wd, err := os.Getwd(); err == nil && wd != "" {
 		candidates = append(candidates,
+			filepath.Join(wd, "build", "extensions"),
+			filepath.Join(wd, "extensions"),
 			filepath.Join(wd, "extension"),
+			filepath.Join(wd, "..", "..", "build", "extensions"),
 			filepath.Join(wd, "..", "..", "extension"),
 		)
 	}
 	target := ""
 	for _, p := range candidates {
 		if st, err := os.Stat(p); err == nil && st.IsDir() {
-			target = p
+			if abs, err := filepath.Abs(p); err == nil {
+				target = filepath.Clean(abs)
+			} else {
+				target = filepath.Clean(p)
+			}
 			break
 		}
 	}
 	if target == "" {
+		m.ShowErrorToast(m.extensionsBaseDir())
 		return
 	}
 	go func() {
-		_ = openFolderSafe(target)
+		if err := openFolderSafe(target); err != nil {
+			m.Post(func() {
+				m.ShowErrorToast(err.Error())
+			})
+		}
 	}()
 }
 
@@ -159,43 +179,48 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 				folderHint = m.extensionBrowserPath("chrome")
 			}
 
-			ui.Scroll(c).Scrollbars().Grow(1).FillWidth().Gap(10).Children(func() {
+			ui.Scroll(c).Scrollbars().Grow(1).FillWidth().PadSides(2, 12, 4, 2).Gap(10).Children(func() {
 				stepCard := func(num, title, code string) {
-					ui.Column(c).
+					ui.Column(c.Key("ext-step-"+num)).
 						FillWidth().
 						Pad(12).
-						Gap(8).
-						Radius(8).
+						Gap(10).
+						Radius(10).
 						Background(theme.Card).
 						Border(1, theme.Border).
 						Children(func() {
-							ui.Row(c).FillWidth().Gap(8).Items(ui.Start).Children(func() {
+							ui.Row(c).FillWidth().Gap(10).Items(ui.Start).Children(func() {
 								ui.Row(c).
-									Size(22, 22).
-									Radius(11).
+									Size(24, 24).
+									MinWidth(24).
+									Shrink(0).
+									Radius(12).
 									Background(theme.Primary).
 									Center().
 									Children(func() {
 										ui.Text(c, num).
-											FontSize(11).
+											FontSize(12).
 											Bold().
 											Color(theme.PrimaryForeground)
 									})
-								ui.Paragraph(c, title, 4).
+								ui.Wrap(c, title).
 									FontSize(12).
+									LineHeight(17).
 									Color(theme.Foreground).
-									Grow(1)
+									Grow(1).
+									PadTop(3)
 							})
 							if code != "" {
 								ui.Row(c.Key("ext-pill-"+num)).
 									FillWidth().
 									Gap(8).
 									Items(ui.Center).
-									Radius(6).
+									Radius(8).
 									Background(theme.Muted.WithAlpha(0.45)).
-									PadSides(5, 8, 5, 10).
+									Border(1, theme.Border.WithAlpha(0.65)).
+									PadSides(6, 8, 6, 10).
 									Children(func() {
-										ui.Paragraph(c, code, 4).
+										ui.Wrap(c, code).
 											FontSize(12).
 											Color(theme.Foreground).
 											Grow(1)
@@ -204,6 +229,7 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 											Ghost().
 											Small().
 											IconOnly().
+											Shrink(0).
 											Tooltip(t.ExtGuideCopy)
 										if hoverScaleIcon(c, copyBtn, 0.12).Clicked() {
 											val := code

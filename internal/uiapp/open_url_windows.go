@@ -3,8 +3,10 @@
 package uiapp
 
 import (
+	"fmt"
 	"net/url"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -30,10 +32,22 @@ func openURLSafe(raw string) error {
 }
 
 func openFolderSafe(dir string) error {
-	if testing.Testing() {
-		return app.OpenPath(dir)
+	clean := filepath.Clean(strings.TrimSpace(dir))
+	if clean == "" || clean == "." {
+		return fmt.Errorf("empty directory path")
 	}
-	cmd := exec.Command("explorer", dir)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	if abs, err := filepath.Abs(clean); err == nil {
+		clean = abs
+	}
+	winPath := filepath.FromSlash(clean)
+	if testing.Testing() {
+		return nil
+	}
+	// Do NOT pass HideWindow: true to explorer.exe, or Windows suppresses the new Explorer window.
+	if err := exec.Command("explorer.exe", winPath).Start(); err == nil {
+		return nil
+	}
+	cmd := exec.Command("cmd.exe", "/c", "start", "", winPath)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	return cmd.Start()
 }

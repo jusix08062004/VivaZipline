@@ -33,7 +33,7 @@ func (m *Model) paintSidebar(c ui.C) {
 			Pad(12).
 			Gap(10).
 			Children(func() {
-				ui.Text(c, t.Categories).FontSize(11).Bold().Muted().PadX(4)
+				ui.Text(c, t.Categories).FontSize(11).Bold().Muted().PadX(10)
 
 				ui.Column(c).Gap(3).FillWidth().Children(func() {
 					for _, item := range categories {
@@ -82,13 +82,14 @@ func (m *Model) paintSidebar(c ui.C) {
 							ui.Text(c, fmt.Sprintf("%d", m.Counts[item.cat])).
 								FontSize(11).
 								Mono().
-								MinWidth(24).
+								MinWidth(26).
+								Shrink(0).
 								TextCenter().
 								Color(badgeFg).
 								Background(badgeBg).
 								Radius(9).
-								PadX(6).
-								PadY(1)
+								PadX(7).
+								PadY(2)
 						})
 						if row.Clicked() {
 							m.Category = item.cat
@@ -99,18 +100,18 @@ func (m *Model) paintSidebar(c ui.C) {
 
 				ui.Divider(c).MarginY(2)
 
-				ui.Text(c, t.QueuesHeader).FontSize(11).Bold().Muted().PadX(4)
+				ui.Text(c, t.QueuesHeader).FontSize(11).Bold().Muted().PadX(10)
 				ui.Scroll(c).Grow(1).FillWidth().Gap(4).Children(func() {
 					if len(m.Snap.Queues) == 0 {
-						ui.Text(c, t.MainQueue).FontSize(12).Muted().PadX(6)
+						ui.Text(c, t.MainQueue).FontSize(12).Muted().PadX(10)
 						return
 					}
 					for _, q := range m.Snap.Queues {
 						q := q
 						ui.Row(c.Key(q.ID)).
 							FillWidth().
-							Height(30).
-							PadX(8).
+							Height(32).
+							PadX(10).
 							Radius(theme.Metrics.RadiusControl).
 							Gap(8).
 							Items(ui.Center).
@@ -119,7 +120,7 @@ func (m *Model) paintSidebar(c ui.C) {
 								if q.Running {
 									dotCol = theme.Success
 								}
-								ui.Row(c).Size(8, 8).Radius(4).Background(dotCol)
+								ui.Row(c).Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
 								ui.Text(c, m.localizedQueueName(q.ID, q.Name)).FontSize(12).Grow(1).Ellipsis()
 								btnLbl := t.QueueStart
 								btnIcon := iconPlay
@@ -155,9 +156,9 @@ func (m *Model) paintSidebar(c ui.C) {
 					browserLabel := t.BrowserPrefix + ": " + statusTxt
 					bridgeBtn := ui.Row(c).
 						FillWidth().
-						Height(30).
-						PadX(8).
-						Gap(6).
+						Height(34).
+						PadX(10).
+						Gap(8).
 						Radius(theme.Metrics.RadiusControl).
 						Background(theme.Background.WithAlpha(0.55)).
 						Border(1, theme.Border.WithAlpha(0.75)).
@@ -172,9 +173,9 @@ func (m *Model) paintSidebar(c ui.C) {
 						}).
 						Tooltip(t.ExtGuideTitle)
 					bridgeBtn.Children(func() {
-						ui.Row(c).Size(7, 7).Radius(4).Background(dotCol)
+						ui.Row(c).Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
 						ui.Text(c, browserLabel).FontSize(11).Color(theme.Foreground.WithAlpha(0.86)).Grow(1).Ellipsis()
-						ui.Icon(c, iconExternal).Size(12, 12).Color(theme.MutedForeground)
+						ui.Icon(c, iconExternal).Size(13, 13).Shrink(0).Color(theme.MutedForeground)
 					})
 					if bridgeBtn.Clicked() {
 						m.ExtGuideOpen = true

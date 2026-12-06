@@ -31,3 +31,7 @@ Thumbs.db
 *.apk
 *.aar
 *.h
+
+# Website Vite build & dependencies
+/web/node_modules/
+/web/dist/

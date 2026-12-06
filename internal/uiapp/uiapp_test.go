@@ -1480,6 +1480,69 @@ func TestAutostartSettingAndTrayToggle(t *testing.T) {
 	}
 }
 
+func TestExtGuideAboutLinksAndSidebarAlignment(t *testing.T) {
+	m := NewModel(nil, nil)
+	m.SetLanguage("ru")
+	m.BridgeStatus = "ok"
+
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	if err := driver.Resize(1240, 780); err != nil {
+		t.Fatal(err)
+	}
+
+	findHit := func(lbl string) gfx.Rect {
+		for _, h := range driver.Snapshot().Hits {
+			if !h.IsLabel && h.Label == lbl {
+				return h.Bounds
+			}
+		}
+		return gfx.Rect{}
+	}
+
+	// 1. Check Sidebar browser bridge indicator alignment & clean layout.
+	assertLayoutClean(t, driver, "sidebar-indicator")
+
+	// 2. Check Extension Guide modal: badges aligned, no overflow, clean layout, open folder clickable.
+	m.ExtGuideOpen = true
+	if err := driver.Paint(); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "ext-guide-modal")
+	openBtnR := findHit(m.T().ExtGuideOpenFolder)
+	if openBtnR.Width == 0 {
+		t.Fatalf("expected ExtGuideOpenFolder button hit")
+	}
+	m.ExtGuideOpen = false
+
+	// 3. Check About modal Links header & button rows left-aligned cleanly.
+	m.AboutOpen = true
+	if err := driver.Paint(); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, driver, "about-links-modal")
+
+	repoR := findHit(m.T().AboutRepo)
+	authorR := findHit(m.T().AboutAuthor + ": jusix08062004")
+	zipR := findHit("Zipline")
+	licR := findHit(m.T().AboutLicense + ": MIT")
+	if repoR.Width == 0 || authorR.Width == 0 || zipR.Width == 0 || licR.Width == 0 {
+		t.Fatalf("missing About links hits: repo=%+v author=%+v zip=%+v lic=%+v", repoR, authorR, zipR, licR)
+	}
+	if repoR.X != zipR.X {
+		t.Fatalf("expected Row1 left edge (X=%.1f) to align cleanly with Row2 left edge (X=%.1f)", repoR.X, zipR.X)
+	}
+	if (authorR.X+authorR.Width)-(licR.X+licR.Width) > 2 || (licR.X+licR.Width)-(authorR.X+authorR.Width) > 2 {
+		t.Fatalf("expected Row1 right edge (%.1f) and Row2 right edge (%.1f) to align cleanly",
+			authorR.X+authorR.Width, licR.X+licR.Width)
+	}
+}
+
 func hasHitLabel(driver *app.Driver, lbl string) bool {
 	for _, h := range driver.Snapshot().Hits {
 		if !h.IsLabel && h.Label == lbl {

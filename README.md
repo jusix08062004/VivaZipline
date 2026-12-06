@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.15-0ea5e9?style=flat-square" alt="Version 0.4.15" />
+    <img src="https://img.shields.io/badge/version-0.4.16-0ea5e9?style=flat-square" alt="Version 0.4.16" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
