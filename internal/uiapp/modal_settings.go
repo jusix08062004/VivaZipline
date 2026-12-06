@@ -43,6 +43,7 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.KeepAwake = st.KeepAwake
 	s.ClipMonitor = st.ClipboardMonitor
 	s.Tray = st.Tray
+	s.Autostart = st.Autostart
 	s.AutoUpdate = st.Updates.Check != "off"
 	s.SpeedOn = st.SpeedLimitOn
 
@@ -277,6 +278,10 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							ui.Text(c, t.UpdateAutoCheck).FontSize(12).Grow(1)
 							ui.Switch(c, &m.Settings.AutoUpdate, "").Label(t.UpdateAutoCheck).Small()
 						})
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.SettingsAutostart).FontSize(12).Grow(1)
+							ui.Switch(c, &m.Settings.Autostart, "").Label(t.SettingsAutostart).Small()
+						})
 
 					case 1:
 						proxyLabel := func(i int) string {
@@ -382,6 +387,7 @@ func (m *Model) saveSettings() {
 	st.KeepAwake = m.Settings.KeepAwake
 	st.ClipboardMonitor = m.Settings.ClipMonitor
 	st.Tray = m.Settings.Tray
+	st.Autostart = m.Settings.Autostart
 	if m.Settings.AutoUpdate {
 		st.Updates.Check = "on"
 	} else {
@@ -415,6 +421,11 @@ func (m *Model) saveSettings() {
 		m.Settings.Error = err.Error()
 		return
 	}
+	if err := syncAutostart(st.Autostart, st.Tray); err != nil {
+		m.Settings.Error = err.Error()
+		return
+	}
+	m.syncTrayState(true)
 	m.syncSleepGuard(m.Counts[CatActive])
 	m.Settings.Open = false
 	m.ShowSuccessToast(m.T().SettingsSaved)

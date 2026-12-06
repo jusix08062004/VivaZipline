@@ -154,6 +154,7 @@ type extraStrings struct {
 	guideCopy, guideCopied                         string
 	guideOpenFolder, guideOpenSettings             string
 	extEnabled, extAutoStart                       string
+	autostart                                      string
 }
 
 func setExtraStrings(code string, x extraStrings) {
@@ -197,6 +198,7 @@ func setExtraStrings(code string, x extraStrings) {
 	p.ExtGuideOpenSettings = x.guideOpenSettings
 	p.BrowserExtEnabled = x.extEnabled
 	p.BrowserAutoStart = x.extAutoStart
+	p.SettingsAutostart = x.autostart
 }
 
 func registerExtraPacks() {
@@ -215,6 +217,7 @@ func registerExtraPacks() {
 		guideCopy:    "Копировать", guideCopied: "Скопировано: %s",
 		guideOpenFolder: "Папка расширений", guideOpenSettings: "Настройки браузера",
 		extEnabled: "Включить расширение браузера", extAutoStart: "Автозапуск скачивания по «Download with VivaZipline»",
+		autostart: "Запускать при старте системы",
 	})
 	setExtraStrings("en", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "ETA",
@@ -231,6 +234,7 @@ func registerExtraPacks() {
 		guideCopy:    "Copy", guideCopied: "Copied: %s",
 		guideOpenFolder: "Extensions Folder", guideOpenSettings: "Browser Settings",
 		extEnabled: "Enable browser extension", extAutoStart: "Auto-start downloads on “Download with VivaZipline”",
+		autostart: "Launch at system startup",
 	})
 	setExtraStrings("uz", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Qoldi",
@@ -247,6 +251,7 @@ func registerExtraPacks() {
 		guideCopy:    "Nusxalash", guideCopied: "Nusxalandi: %s",
 		guideOpenFolder: "Kengaytmalar papkasi", guideOpenSettings: "Brauzer sozlamalari",
 		extEnabled: "Brauzer kengaytmasini yoqish", extAutoStart: "«Download with VivaZipline» bosilganda avto-yuklash",
+		autostart: "Tizim bilan birga ishga tushirish",
 	})
 	setExtraStrings("tk", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Galan",
@@ -263,6 +268,7 @@ func registerExtraPacks() {
 		guideCopy:    "Göçür", guideCopied: "Göçürildi: %s",
 		guideOpenFolder: "Giňeltmeler bukjasy", guideOpenSettings: "Brauzer sazlamalary",
 		extEnabled: "Brauzer giňeltmesini aç", extAutoStart: "«Download with VivaZipline» basylanda awto-ýükleme",
+		autostart: "Ulgam açylanda awtomatik başlatmak",
 	})
 	setExtraStrings("tt", extraStrings{
 		b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", eta: "Калды",
@@ -279,6 +285,7 @@ func registerExtraPacks() {
 		guideCopy:    "Күчерү", guideCopied: "Күчерелде: %s",
 		guideOpenFolder: "Киңәйтмәләр папкасы", guideOpenSettings: "Браузер көйләүләре",
 		extEnabled: "Браузер киңәйтмәсен кабызу", extAutoStart: "«Download with VivaZipline» буенча авто-йөкләү",
+		autostart: "Система белән бергә эшләтеп җибәрү",
 	})
 	setExtraStrings("kk", extraStrings{
 		b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", eta: "Қалды",
@@ -295,6 +302,7 @@ func registerExtraPacks() {
 		guideCopy:    "Көшіру", guideCopied: "Көшірілді: %s",
 		guideOpenFolder: "Кеңейтімдер бумасы", guideOpenSettings: "Браузер баптаулары",
 		extEnabled: "Браузер кеңейтімін қосу", extAutoStart: "«Download with VivaZipline» бойынша авто-жүктеу",
+		autostart: "Жүйемен бірге іске қосу",
 	})
 	setExtraStrings("ky", extraStrings{
 		b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", eta: "Калды",
@@ -311,6 +319,7 @@ func registerExtraPacks() {
 		guideCopy:    "Көчүрүү", guideCopied: "Көчүрүлдү: %s",
 		guideOpenFolder: "Кеңейтмелер папкасы", guideOpenSettings: "Браузер жөндөөлөрү",
 		extEnabled: "Браузер кеңейтмесин күйгүзүү", extAutoStart: "«Download with VivaZipline» аркылуу авто-жүктөө",
+		autostart: "Система менен кошо иштетүү",
 	})
 	setExtraStrings("az", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Qalan",
@@ -327,6 +336,7 @@ func registerExtraPacks() {
 		guideCopy:    "Kopyala", guideCopied: "Kopyalandı: %s",
 		guideOpenFolder: "Əlavələr qovluğu", guideOpenSettings: "Brauzer ayarları",
 		extEnabled: "Brauzer əlavəsini aktiv et", extAutoStart: "«Download with VivaZipline» ilə avtomatik yüklə",
+		autostart: "Sistem açıldıqda avtomatik başlat",
 	})
 	setExtraStrings("tr", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Kalan",
@@ -343,6 +353,7 @@ func registerExtraPacks() {
 		guideCopy:    "Kopyala", guideCopied: "Kopyalandı: %s",
 		guideOpenFolder: "Eklenti Klasörü", guideOpenSettings: "Tarayıcı Ayarları",
 		extEnabled: "Tarayıcı eklentisini etkinleştir", extAutoStart: "“Download with VivaZipline” ile otomatik başlat",
+		autostart: "Sistem başlangıcında çalıştır",
 	})
 	setExtraStrings("uk", extraStrings{
 		b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", eta: "Зал.",
@@ -359,6 +370,7 @@ func registerExtraPacks() {
 		guideCopy:    "Копіювати", guideCopied: "Скопійовано: %s",
 		guideOpenFolder: "Папка розширень", guideOpenSettings: "Налаштування браузера",
 		extEnabled: "Увімкнути розширення браузера", extAutoStart: "Автозапуск при «Download with VivaZipline»",
+		autostart: "Запускати разом із системою",
 	})
 	setExtraStrings("be", extraStrings{
 		b: "Б", kb: "КБ", mb: "МБ", gb: "ГБ", eta: "Заст.",
@@ -375,6 +387,7 @@ func registerExtraPacks() {
 		guideCopy:    "Капіраваць", guideCopied: "Скапіравана: %s",
 		guideOpenFolder: "Папка пашырэнняў", guideOpenSettings: "Налады браўзера",
 		extEnabled: "Уключыць пашырэнне браўзера", extAutoStart: "Аўтазапуск па «Download with VivaZipline»",
+		autostart: "Запускаць пры старце сістэмы",
 	})
 	setExtraStrings("de", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Rest",
@@ -391,6 +404,7 @@ func registerExtraPacks() {
 		guideCopy:    "Kopieren", guideCopied: "Kopiert: %s",
 		guideOpenFolder: "Erweiterungsordner", guideOpenSettings: "Browser-Einstellungen",
 		extEnabled: "Browser-Erweiterung aktivieren", extAutoStart: "Downloads über „Download with VivaZipline“ direkt starten",
+		autostart: "Mit System starten",
 	})
 	setExtraStrings("fr", extraStrings{
 		b: "o", kb: "Ko", mb: "Mo", gb: "Go", eta: "Rest.",
@@ -407,6 +421,7 @@ func registerExtraPacks() {
 		guideCopy:    "Copier", guideCopied: "Copié : %s",
 		guideOpenFolder: "Dossier extensions", guideOpenSettings: "Paramètres navigateur",
 		extEnabled: "Activer l'extension du navigateur", extAutoStart: "Démarrer automatiquement via « Download with VivaZipline »",
+		autostart: "Lancer au démarrage du système",
 	})
 	setExtraStrings("es", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Rest.",
@@ -423,6 +438,7 @@ func registerExtraPacks() {
 		guideCopy:    "Copiar", guideCopied: "Copiado: %s",
 		guideOpenFolder: "Carpeta extensiones", guideOpenSettings: "Ajustes de navegador",
 		extEnabled: "Activar extensión del navegador", extAutoStart: "Iniciar automáticamente con «Download with VivaZipline»",
+		autostart: "Iniciar al arrancar el sistema",
 	})
 	setExtraStrings("pt", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Rest.",
@@ -439,6 +455,7 @@ func registerExtraPacks() {
 		guideCopy:    "Copiar", guideCopied: "Copiado: %s",
 		guideOpenFolder: "Pasta extensões", guideOpenSettings: "Opções do navegador",
 		extEnabled: "Ativar extensão do navegador", extAutoStart: "Iniciar automaticamente com “Download with VivaZipline”",
+		autostart: "Iniciar com o sistema",
 	})
 	setExtraStrings("it", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Rim.",
@@ -455,6 +472,7 @@ func registerExtraPacks() {
 		guideCopy:    "Copia", guideCopied: "Copiato: %s",
 		guideOpenFolder: "Cartella estensioni", guideOpenSettings: "Impostazioni browser",
 		extEnabled: "Attiva estensione browser", extAutoStart: "Avvia automaticamente con «Download with VivaZipline»",
+		autostart: "Avvia all'accensione del sistema",
 	})
 	setExtraStrings("pl", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Poz.",
@@ -471,6 +489,7 @@ func registerExtraPacks() {
 		guideCopy:    "Kopiuj", guideCopied: "Skopiowano: %s",
 		guideOpenFolder: "Folder rozszerzeń", guideOpenSettings: "Ustawienia przeglądarki",
 		extEnabled: "Włącz rozszerzenie przeglądarki", extAutoStart: "Uruchamiaj automatycznie przez „Download with VivaZipline”",
+		autostart: "Uruchamiaj przy starcie systemu",
 	})
 	setExtraStrings("zh", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "剩余",
@@ -487,6 +506,7 @@ func registerExtraPacks() {
 		guideCopy:    "复制", guideCopied: "已复制：%s",
 		guideOpenFolder: "扩展目录", guideOpenSettings: "浏览器设置",
 		extEnabled: "启用浏览器扩展", extAutoStart: "点击“Download with VivaZipline”时自动开始下载",
+		autostart: "开机自动启动",
 	})
 	setExtraStrings("ja", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "残り",
@@ -503,6 +523,7 @@ func registerExtraPacks() {
 		guideCopy:    "コピー", guideCopied: "コピーしました: %s",
 		guideOpenFolder: "拡張フォルダ", guideOpenSettings: "ブラウザ設定",
 		extEnabled: "ブラウザ拡張機能を有効にする", extAutoStart: "「Download with VivaZipline」で自動開始",
+		autostart: "システム起動時に自動起動",
 	})
 	setExtraStrings("ko", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "남음",
@@ -519,6 +540,7 @@ func registerExtraPacks() {
 		guideCopy:    "복사", guideCopied: "복사됨: %s",
 		guideOpenFolder: "확장 폴더 열기", guideOpenSettings: "브라우저 설정",
 		extEnabled: "브라우저 확장 프로그램 사용", extAutoStart: "“Download with VivaZipline” 클릭 시 자동 시작",
+		autostart: "시스템 시작 시 자동 실행",
 	})
 	setExtraStrings("ar", extraStrings{
 		b: "بايت", kb: "ك.ب", mb: "م.ب", gb: "ج.ب", eta: "المتبقي",
@@ -535,6 +557,7 @@ func registerExtraPacks() {
 		guideCopy:    "نسخ", guideCopied: "تم النسخ: %s",
 		guideOpenFolder: "مجلد الإضافات", guideOpenSettings: "إعدادات المتصفح",
 		extEnabled: "تفعيل إضافة المتصفح", extAutoStart: "بدء التنزيل تلقائياً عبر «Download with VivaZipline»",
+		autostart: "التشغيل تلقائياً مع بدء النظام",
 	})
 	setExtraStrings("hi", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "शेष",
@@ -551,6 +574,7 @@ func registerExtraPacks() {
 		guideCopy:    "कॉपी करें", guideCopied: "कॉपी किया गया: %s",
 		guideOpenFolder: "एक्सटेंशन फ़ोल्डर", guideOpenSettings: "ब्राउज़र सेटिंग्स",
 		extEnabled: "ब्राउज़र एक्सटेंशन सक्षम करें", extAutoStart: "“Download with VivaZipline” से स्वतः प्रारंभ करें",
+		autostart: "सिस्टम स्टार्टअप पर शुरू करें",
 	})
 	setExtraStrings("fa", extraStrings{
 		b: "بایت", kb: "کیلوبایت", mb: "مگابایت", gb: "گیگابایت", eta: "مانده",
@@ -567,6 +591,7 @@ func registerExtraPacks() {
 		guideCopy:    "کپی", guideCopied: "کپی شد: %s",
 		guideOpenFolder: "پوشه افزونه‌ها", guideOpenSettings: "تنظیمات مرورگر",
 		extEnabled: "فعال‌سازی افزونه مرورگر", extAutoStart: "شروع خودکار دانلود با «Download with VivaZipline»",
+		autostart: "اجرای خودکار هنگام بالا آمدن سیستم",
 	})
 	setExtraStrings("id", extraStrings{
 		b: "B", kb: "KB", mb: "MB", gb: "GB", eta: "Sisa",
@@ -583,5 +608,6 @@ func registerExtraPacks() {
 		guideCopy:    "Salin", guideCopied: "Disalin: %s",
 		guideOpenFolder: "Folder Ekstensi", guideOpenSettings: "Pengaturan Peramban",
 		extEnabled: "Aktifkan ekstensi peramban", extAutoStart: "Mulai otomatis saat klik “Download with VivaZipline”",
+		autostart: "Jalankan saat sistem dimulai",
 	})
 }

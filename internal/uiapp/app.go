@@ -280,12 +280,14 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 				t := model.T()
 				running := 0
 				resumable := 0
+				autoOn := model.EffectiveAutostart()
 				if mgr != nil {
 					running = len(mgr.AllRunningIDs())
 					resumable = len(mgr.AllResumableIDs())
 				}
 				return []app.MenuItem{
 					{
+						ID:       "tray-pause-all",
 						Title:    t.TrayPauseAll,
 						Disabled: running == 0,
 						OnSelect: func() {
@@ -295,6 +297,7 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 						},
 					},
 					{
+						ID:       "tray-resume-all",
 						Title:    t.TrayResumeAll,
 						Disabled: resumable == 0,
 						OnSelect: func() {
@@ -303,14 +306,24 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 							}
 						},
 					},
+					{
+						ID:      "tray-autostart",
+						Title:   t.SettingsAutostart,
+						Checked: autoOn,
+						OnSelect: func() {
+							_ = model.ToggleAutostart()
+						},
+					},
 					{Separator: true},
 					{
+						ID:    "tray-show",
 						Title: t.TrayShow,
 						OnSelect: func() {
 							win.Show()
 						},
 					},
 					{
+						ID:    "tray-quit",
 						Title: t.TrayQuit,
 						OnSelect: func() {
 							model.releaseSleepGuard()

@@ -74,6 +74,7 @@ type Settings struct {
 	Unpack             UnpackSettings  `json:"unpack"`
 	Updates            UpdateSettings  `json:"updates"`
 	Tray               bool            `json:"tray"`
+	Autostart          bool            `json:"autostart"`
 	Sites              []SiteRule      `json:"sites"`
 	SkipSites          []string        `json:"skipSites"` // the browser extension never takes downloads from these
 	Keys               KeySettings     `json:"keys"`

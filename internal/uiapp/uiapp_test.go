@@ -919,7 +919,7 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 	if saveBounds.Width == 0 {
 		t.Fatal("Save button hit not found in Settings modal")
 	}
-	for _, swLbl := range []string{m.T().SettingsKeepAwake, m.T().SettingsTray, m.T().SettingsClipMon, m.T().UpdateAutoCheck} {
+	for _, swLbl := range []string{m.T().SettingsKeepAwake, m.T().SettingsTray, m.T().SettingsClipMon, m.T().UpdateAutoCheck, m.T().SettingsAutostart} {
 		var swBounds gfx.Rect
 		for _, h := range snapDlg.Hits {
 			if !h.IsLabel && h.Label == swLbl {
@@ -1244,8 +1244,8 @@ func TestFontSwitcherAndExtensionGuideUX(t *testing.T) {
 	// 1. All 24 language packs define new Font and ExtGuide copy strings and highlight VivaZipline.
 	for _, info := range SupportedLanguages {
 		p := LangPack(info.Code)
-		if p.FontLabel == "" || p.FontSystem == "" || p.ExtGuideCopy == "" || p.ExtGuideCopied == "" {
-			t.Fatalf("lang %q missing font/copy strings: %+v", info.Code, p)
+		if p.FontLabel == "" || p.FontSystem == "" || p.ExtGuideCopy == "" || p.ExtGuideCopied == "" || p.SettingsAutostart == "" {
+			t.Fatalf("lang %q missing font/copy/autostart strings: %+v", info.Code, p)
 		}
 		if !strings.Contains(p.ExtGuideStep3, "VivaZipline") {
 			t.Fatalf("lang %q ExtGuideStep3 does not mention VivaZipline: %q", info.Code, p.ExtGuideStep3)
@@ -1395,6 +1395,88 @@ func TestFontSwitcherAndExtensionGuideUX(t *testing.T) {
 	m2 := NewModel(mgr2, nil)
 	if m2.FontID != "ibm-plex-sans" {
 		t.Fatalf("reloaded FontID = %q, want ibm-plex-sans", m2.FontID)
+	}
+}
+
+func TestAutostartSettingAndTrayToggle(t *testing.T) {
+	origApply := applyAutostart
+	t.Cleanup(func() { applyAutostart = origApply })
+
+	var calls []struct {
+		entry   app.Autostart
+		enabled bool
+	}
+	applyAutostart = func(entry app.Autostart, enabled bool) error {
+		calls = append(calls, struct {
+			entry   app.Autostart
+			enabled bool
+		}{entry: entry, enabled: enabled})
+		return nil
+	}
+
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+	if m.EffectiveAutostart() {
+		t.Fatal("expected autostart disabled by default")
+	}
+
+	var canvas ui.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// 1. Enable autostart via Settings switch & Save (with Tray=true -> includes --nowindow)
+	m.OpenSettingsModal(0)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	clickLabel(t, driver, m.T().SettingsAutostart)
+	if !m.Settings.Autostart {
+		t.Fatal("expected Settings.Autostart switch to toggle on")
+	}
+	clickLabel(t, driver, m.T().Save)
+	if len(calls) != 1 || !calls[0].enabled || calls[0].entry.ID != autostartAppID || len(calls[0].entry.Args) != 1 || calls[0].entry.Args[0] != "--nowindow" {
+		t.Fatalf("unexpected Settings autostart apply calls: %+v", calls)
+	}
+	if !mgr.SettingsSnapshot().Autostart {
+		t.Fatal("expected Manager Settings.Autostart=true after Save")
+	}
+
+	// 2. Toggle off via ToggleAutostart (used by Tray menu item)
+	if err := m.ToggleAutostart(); err != nil {
+		t.Fatal(err)
+	}
+	if m.EffectiveAutostart() || mgr.SettingsSnapshot().Autostart {
+		t.Fatal("expected autostart false after ToggleAutostart")
+	}
+	if len(calls) != 2 || calls[1].enabled {
+		t.Fatalf("expected second apply call with enabled=false, got %+v", calls)
+	}
+
+	// 3. Re-enable with Tray=false -> no --nowindow arg; persists across restart
+	st := mgr.SettingsSnapshot()
+	st.Tray = false
+	if err := mgr.ApplySettings(st); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.ToggleAutostart(); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 3 || !calls[2].enabled || len(calls[2].entry.Args) != 0 {
+		t.Fatalf("expected autostart without --nowindow when Tray=false, got %+v", calls)
+	}
+
+	mgr.Shutdown()
+	mgr2 := engine.NewManager(dir)
+	defer mgr2.Shutdown()
+	m2 := NewModel(mgr2, nil)
+	if !m2.EffectiveAutostart() || !m2.Settings.Autostart {
+		t.Fatal("expected Autostart=true persisted across Manager/Model restart")
 	}
 }
 

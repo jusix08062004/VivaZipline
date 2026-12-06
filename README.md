@@ -8,14 +8,14 @@
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.9-0ea5e9?style=flat-square" alt="Version 0.4.9" />
+    <img src="https://img.shields.io/badge/version-0.4.10-0ea5e9?style=flat-square" alt="Version 0.4.10" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
   </a>
   <img src="https://img.shields.io/badge/Go-1.26.0-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26.0" />
   <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.6.12-6366f1?style=flat-square" alt="Viva UI v0.6.12" />
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-475569?style=flat-square" alt="Platforms: Windows, Linux, macOS" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-475569?style=flat-square" alt="Platforms: Windows, Linux, macOS, Android" />
   <a href="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml">
     <img src="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
   </a>
@@ -56,6 +56,7 @@
 - 🌍 **24 UI Languages:** full localization including English, Russian, Uzbek (`uz`), Turkmen (`tk`), Tatar (`tt`), Kazakh, Turkish, Arabic (RTL), and more.
 - 🧩 **Browser Extensions for Chrome, Edge, and Firefox:** intercepts downloads by file size and extension with an auto-start option via Native Messaging and a local authenticated HTTP bridge.
 - 🛡️ **Cross-Platform Security & Clean Files:** stores proxy credentials in the OS Keychain / Credential Manager / Secret Service and automatically clears Windows NTFS `:Zone.Identifier` (Mark of the Web) streams upon completion.
+- 🚀 **System Startup & Android Edition:** supports launching with OS login (minimized to tray when enabled) on Windows/macOS/Linux, plus a native Kotlin Jetpack Compose Android app backed by the Go engine (`.aar` / `.apk`).
 - 🔄 **Auto-Updater with SHA-256 Verification:** background GitHub Release checks, `SHA256SUMS.txt` digest verification, and seamless self-update on Windows, macOS, and Linux.
 
 ## 🧱 Tech Stack

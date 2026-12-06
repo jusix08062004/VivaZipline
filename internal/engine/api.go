@@ -447,6 +447,21 @@ func (m *Manager) SetFontPref(font string) {
 	}
 }
 
+// SetAutostartPref persists whether VivaZipline launches on OS startup.
+func (m *Manager) SetAutostartPref(on bool) {
+	m.mu.Lock()
+	changed := m.settings.Autostart != on
+	if changed {
+		m.settings.Autostart = on
+		m.dirty = true
+	}
+	m.mu.Unlock()
+	if changed {
+		m.save()
+		notifyUIChange()
+	}
+}
+
 // ToggleSpeedLimit enables or disables the global speed limiter.
 func (m *Manager) ToggleSpeedLimit(on bool, kb int) {
 	m.mu.Lock()

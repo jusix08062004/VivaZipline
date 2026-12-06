@@ -8,14 +8,14 @@
 
 <p>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/version-0.4.9-0ea5e9?style=flat-square" alt="Версия 0.4.9" />
+    <img src="https://img.shields.io/badge/version-0.4.10-0ea5e9?style=flat-square" alt="Версия 0.4.10" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
   </a>
   <img src="https://img.shields.io/badge/Go-1.26.0-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26.0" />
   <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.6.12-6366f1?style=flat-square" alt="Viva UI v0.6.12" />
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-475569?style=flat-square" alt="Платформы: Windows, Linux, macOS" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-475569?style=flat-square" alt="Платформы: Windows, Linux, macOS, Android" />
   <a href="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml">
     <img src="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml/badge.svg" alt="Статус CI" />
   </a>
@@ -56,6 +56,7 @@
 - 🌍 **24 языка интерфейса:** полная локализация, включая русский, английский, узбекский (`uz`), туркменский (`tk`), татарский (`tt`), казахский, турецкий, арабский (RTL) и другие.
 - 🧩 **Расширения для Chrome, Edge и Firefox:** перехват загрузок по размеру и типам файлов с опцией автозапуска загрузки через Native Messaging и защищённый локальный HTTP-мост.
 - 🛡️ **Кроссплатформенная безопасность и чистота файлов:** хранение паролей прокси в системном Keychain / Credential Manager / Secret Service и автоматическая очистка альтернативного потока NTFS `:Zone.Identifier` (Mark of the Web) в Windows после завершения скачивания.
+- 🚀 **Автозапуск системы и Android-версия:** поддержка запуска при входе в систему (свёрнутым в трей при его включении) для Windows/macOS/Linux, а также нативное Android-приложение на Kotlin Jetpack Compose с Go-движком (`.aar` / `.apk`).
 - 🔄 **Автообновление с проверкой SHA-256:** фоновая проверка релизов на GitHub, верификация хэша через `SHA256SUMS.txt` и бесшовная замена/перезапуск на Windows, macOS и Linux.
 
 ## 🧱 Технологический стек

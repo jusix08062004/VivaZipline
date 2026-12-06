@@ -1,0 +1,2 @@
+-keep class dev.vivazipline.engine.NativeBridge { *; }
+-keepclassmembers class dev.vivazipline.engine.NativeBridge { *; }

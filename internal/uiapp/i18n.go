@@ -129,6 +129,7 @@ type Strings struct {
 	SettingsMaxActive     string
 	SettingsKeepAwake     string
 	SettingsTray          string
+	SettingsAutostart     string
 	SettingsClipMon       string
 	SettingsSpeedLimitOn  string
 	SettingsSpeedLimitKB  string

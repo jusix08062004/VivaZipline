@@ -87,6 +87,7 @@ type SettingsDialogState struct {
 	KeepAwake    bool
 	ClipMonitor  bool
 	Tray         bool
+	Autostart    bool
 	SpeedOn      bool
 	ProxyMode    int // 0=system, 1=direct, 2=manual
 	ExtTakeover  bool
@@ -237,6 +238,13 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 			mod.FontID = NormalizeFontID(st.Font)
 			mod.Settings.FontIdx = FontIndex(mod.FontID)
 			app.SetInterfaceFontFamily(FontFamilyForID(mod.FontID))
+		}
+		mod.Settings.Autostart = st.Autostart
+		if !testing.Testing() && st.Autostart {
+			tray := st.Tray
+			go func() {
+				_ = syncAutostart(true, tray)
+			}()
 		}
 		mod.syncTheme()
 		if st.Lang != "" {
