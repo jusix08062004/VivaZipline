@@ -1,6 +1,6 @@
 import { Download, FolderOpen, Globe, Pause, Play, Plus, Search, Settings, ShieldCheck, Smartphone, Wifi } from "lucide-react";
 
-const VERSION = "0.4.16";
+const VERSION = "0.4.17";
 
 export function DesktopWorkspaceFrame({
   dark = false,

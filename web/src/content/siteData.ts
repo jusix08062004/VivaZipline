@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.16";
+export const APP_VERSION = "0.4.17";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,26 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.17",
+    date: "2026-12-07",
+    sections: [
+      {
+        headingEn: "Android Liquid Glass Dark Theme & External Browser",
+        headingRu: "Android: тёмная тема и внешний браузер",
+        itemsEn: [
+          "Fixed black text rendering in Android dark themes (`dark`, `emerald`, `sunset`, `nord`) by providing explicit `onBackground`, `onSurface`, `onSurfaceVariant` tokens, passing `contentColor` in `LiquidGlassSurface` / `LiquidGlassBackdrop`, and updating system bar contrast.",
+          "Removed the embedded WebView Browser tab in favor of external browser Share/Intent capture, clipboard detection, and a quick-open browser action.",
+          "Updated README documentation, repository Website link, and website feature matrix to match.",
+        ],
+        itemsRu: [
+          "Исправлен чёрный цвет текста на тёмных темах Android (`dark`, `emerald`, `sunset`, `nord`): заданы контрастные токены `onSurface` / `onSurfaceVariant`, передан `contentColor` в `LiquidGlassSurface` и `LiquidGlassBackdrop`, обновлён контраст системной панели.",
+          "Удалена встроенная вкладка «Браузер» (WebView) — вместо неё используется перехват из внешнего браузера через «Поделиться» -> VivaZipline, Intent и буфер обмена.",
+          "Обновлены `README.md`, `README-RU.md`, ссылка на сайт в описании GitHub и тексты на сайте.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.16",
     date: "2026-12-07",
