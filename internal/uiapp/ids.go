@@ -12,7 +12,7 @@ import (
 
 const (
 	// AppVersion follows Zero-based SemVer (0.Y.Z) and stays synced with viva.toml.
-	AppVersion = "0.4.13"
+	AppVersion = "0.4.14"
 
 	titlebarHeight   float32 = 44
 	dlRowHeight      float32 = 72
