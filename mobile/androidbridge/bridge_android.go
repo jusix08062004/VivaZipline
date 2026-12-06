@@ -3,7 +3,12 @@
 package main
 
 /*
-#include "jni_helpers.h"
+#include <jni.h>
+
+extern jstring vz_new_jstring_utf16(JNIEnv *env, const jchar *chars, jsize len);
+extern jsize vz_get_jstring_len(JNIEnv *env, jstring s);
+extern const jchar *vz_get_jstring_chars(JNIEnv *env, jstring s);
+extern void vz_release_jstring_chars(JNIEnv *env, jstring s, const jchar *chars);
 */
 import "C"
 

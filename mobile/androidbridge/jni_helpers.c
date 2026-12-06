@@ -1,6 +1,6 @@
 //go:build android
 
-#include "jni_helpers.h"
+#include <jni.h>
 
 jstring vz_new_jstring_utf16(JNIEnv *env, const jchar *chars, jsize len) {
 	if (chars == NULL || len == 0) {
