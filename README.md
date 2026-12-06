@@ -40,7 +40,7 @@
 
 | Главное окно и тёмная тема | Инспектор сегментов и график скорости |
 | :---: | :---: |
-| ![Главное окно VivaZipline](https://placehold.co/420x250/1e293b/e2e8f0?text=Main+Window+Screenshot) | ![Инспектор потоков и скорости](https://placehold.co/420x250/1e293b/38bdf8?text=Segments+%26+Speed+Chart+GIF) |
+| ![Главное окно VivaZipline](https://placehold.co/420x250/1e293b/e2e8f0?text=Main+Window+Screenshot) | ![Инспектор потоков и скорости]([https://github.com/jusix08062004/VivaZipline/blob/main/docs/assets/vivazipline_readme_speed_chart.gif])_ |
 
 > Поддерживаются перетаскивание `.torrent` и списков URL, плавная смена тем на лету и системный трей с нативными уведомлениями.
 
