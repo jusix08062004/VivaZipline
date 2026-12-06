@@ -307,10 +307,8 @@ private fun VivaZiplineMobileApp(
         val all = snap.downloads.size
         val act = snap.downloads.count { it.status in listOf("downloading", "connecting", "queued") }
         val done = snap.downloads.count { it.status == "completed" }
-        val tor = snap.downloads.count { it.isTorrent }
-        val vid = snap.downloads.count {
-            it.isStream || it.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in listOf("mp4", "mkv", "webm", "mov", "avi", "m3u8")
-        }
+        val tor = snap.downloads.count { it.isTorrentItem() }
+        val vid = snap.downloads.count { it.isVideoItem() }
         listOf(all, act, done, tor, vid)
     }
 
@@ -319,8 +317,8 @@ private fun VivaZiplineMobileApp(
             val catMatch = when (category) {
                 1 -> item.status in listOf("downloading", "connecting", "queued")
                 2 -> item.status == "completed"
-                3 -> item.isTorrent
-                4 -> item.isStream || item.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in listOf("mp4", "mkv", "webm", "mov", "avi", "m3u8")
+                3 -> item.isTorrentItem()
+                4 -> item.isVideoItem()
                 else -> true
             }
             val q = query.trim().lowercase(Locale.ROOT)
@@ -923,13 +921,15 @@ private fun DownloadCard(
         "downloading", "connecting" -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val pct = (item.progress / 100.0).toFloat().coerceIn(0f, 1f)
-    val pctLabel = String.format(Locale.US, "%.1f%%", item.progress.coerceIn(0.0, 100.0))
+    val pct = (item.progressPct / 100.0).toFloat().coerceIn(0f, 1f)
+    val pctLabel = String.format(Locale.US, "%.1f%%", item.progressPct.coerceIn(0.0, 100.0))
 
-    val extBadge = remember(item.name, item.isTorrent, item.isStream) {
+    val isTorrent = item.isTorrentItem()
+    val isStream = item.isStreamItem()
+    val extBadge = remember(item.name, isTorrent, isStream) {
         when {
-            item.isTorrent -> "TOR"
-            item.isStream -> "HLS"
+            isTorrent -> "TOR"
+            isStream -> "HLS"
             else -> item.name.substringAfterLast('.', "").uppercase(Locale.ROOT)
                 .takeIf { it.isNotBlank() && it.length <= 5 } ?: "FILE"
         }
@@ -1039,10 +1039,10 @@ private fun DownloadCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val sizeText = if (item.total > 0) {
-                    "${formatBytes(item.downloaded, str)} / ${formatBytes(item.total, str)}"
+                val sizeText = if (item.size > 0) {
+                    "${formatBytes(item.done, str)} / ${formatBytes(item.size, str)}"
                 } else {
-                    formatBytes(item.downloaded, str)
+                    formatBytes(item.done, str)
                 }
                 Text(
                     text = sizeText,
@@ -1052,7 +1052,7 @@ private fun DownloadCard(
                 val rightMeta = when {
                     done -> str.etaDone
                     active && item.speed > 0 -> {
-                        val eta = if (item.eta > 0) " • ${formatDuration(item.eta)}" else ""
+                        val eta = if (item.etaSeconds > 0) " • ${formatDuration(item.etaSeconds)}" else ""
                         "${formatSpeed(item.speed, str)}$eta"
                     }
                     item.error.isNotBlank() -> item.error
@@ -1391,7 +1391,7 @@ private fun AddDownloadDialog(
     initialHeaders: Map<String, String>,
     defaultConns: Int,
     onDismiss: () -> Unit,
-    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: String, startNow: Boolean, headers: Map<String, String>) -> Unit,
+    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean, headers: Map<String, String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1402,7 +1402,7 @@ private fun AddDownloadDialog(
     var conns by remember { mutableFloatStateOf(defaultConns.toFloat().coerceIn(1f, 32f)) }
     var probing by remember { mutableStateOf(false) }
     var probeRes by remember { mutableStateOf<ProbeResult?>(null) }
-    var selectedVariant by remember { mutableStateOf("") }
+    var selectedVariant by remember { mutableIntStateOf(0) }
 
     val torrentPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -1452,8 +1452,8 @@ private fun AddDownloadDialog(
                                     if (res.name.isNotBlank() && name.isBlank()) {
                                         name = res.name
                                     }
-                                    if (res.variants.isNotEmpty() && selectedVariant.isBlank()) {
-                                        selectedVariant = res.variants.first().uri
+                                    if (res.variants.isNotEmpty()) {
+                                        selectedVariant = 0
                                     }
                                 }
                             }
@@ -1488,10 +1488,10 @@ private fun AddDownloadDialog(
                         Text(res.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     } else if (res.variants.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            res.variants.forEach { v ->
+                            res.variants.forEachIndexed { idx, v ->
                                 FilterChip(
-                                    selected = selectedVariant == v.uri,
-                                    onClick = { selectedVariant = v.uri },
+                                    selected = selectedVariant == idx,
+                                    onClick = { selectedVariant = idx },
                                     label = { Text(v.label) },
                                 )
                             }
@@ -1616,19 +1616,19 @@ private fun DetailBottomSheet(
             if (d.segments.isNotEmpty()) {
                 HorizontalDivider()
                 Text("${str.segmentsHeader} (${d.segments.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                d.segments.forEach { seg ->
-                    val segTotal = (seg.end - seg.start + 1).coerceAtLeast(1L)
-                    val segFrac = (seg.done.toDouble() / segTotal.toDouble()).toFloat().coerceIn(0f, 1f)
+                d.segments.forEachIndexed { segIdx, seg ->
+                    val segTotal = (seg.end - seg.start + 1L).coerceAtLeast(1L)
+                    val segDone = (seg.pos - seg.start).coerceIn(0L, segTotal)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("#${seg.index + 1}", style = MaterialTheme.typography.labelSmall)
-                            Text("${formatBytes(seg.done, str)} / ${formatBytes(segTotal, str)}", style = MaterialTheme.typography.labelSmall)
+                            Text("#${segIdx + 1}", style = MaterialTheme.typography.labelSmall)
+                            Text("${formatBytes(segDone, str)} / ${formatBytes(segTotal, str)}", style = MaterialTheme.typography.labelSmall)
                         }
                         LinearProgressIndicator(
-                            progress = { if (segTotal <= 1L && item.status == "completed") 1f else segFrac },
+                            progress = { if (segTotal <= 1L && item.status == "completed") 1f else seg.fraction },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
@@ -1645,7 +1645,7 @@ private fun DetailBottomSheet(
             } else {
                 d.logs.takeLast(60).forEach { log ->
                     Text(
-                        text = "[${log.time}] ${log.text}",
+                        text = "[${log.time}] ${log.message}",
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
@@ -1656,6 +1656,20 @@ private fun DetailBottomSheet(
         }
     }
 }
+
+private fun DownloadItem.isTorrentItem(): Boolean =
+    kind.equals("torrent", ignoreCase = true) ||
+        category.equals("torrent", ignoreCase = true) ||
+        url.startsWith("magnet:", ignoreCase = true) ||
+        name.endsWith(".torrent", ignoreCase = true)
+
+private fun DownloadItem.isStreamItem(): Boolean =
+    kind.lowercase(Locale.ROOT) in listOf("hls", "dash", "stream")
+
+private fun DownloadItem.isVideoItem(): Boolean =
+    isStreamItem() ||
+        category.equals("video", ignoreCase = true) ||
+        name.substringAfterLast('.', "").lowercase(Locale.ROOT) in listOf("mp4", "mkv", "webm", "mov", "avi", "m3u8")
 
 private fun localizedStatus(status: String, str: MobileStrings): String = when (status) {
     "queued" -> str.statusQueued
