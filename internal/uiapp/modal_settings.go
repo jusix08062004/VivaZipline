@@ -415,6 +415,8 @@ func (m *Model) saveSettings() {
 		return
 	}
 	st := m.Manager.SettingsSnapshot()
+	prevAutostart := st.Autostart
+	prevTray := st.Tray
 	st.Lang = code
 	if m.Settings.ThemeIdx >= 0 && m.Settings.ThemeIdx < len(SupportedThemes) {
 		st.Theme = SupportedThemes[m.Settings.ThemeIdx].ID
@@ -491,9 +493,11 @@ func (m *Model) saveSettings() {
 		m.Settings.Error = err.Error()
 		return
 	}
-	if err := syncAutostart(st.Autostart, st.Tray); err != nil {
-		m.Settings.Error = err.Error()
-		return
+	if st.Autostart || st.Autostart != prevAutostart || st.Tray != prevTray {
+		if err := syncAutostart(st.Autostart, st.Tray); err != nil {
+			m.Settings.Error = err.Error()
+			return
+		}
 	}
 	m.syncTrayState(true)
 	m.syncSleepGuard(m.Counts[CatActive])

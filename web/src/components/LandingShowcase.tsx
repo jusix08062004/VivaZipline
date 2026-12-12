@@ -12,9 +12,11 @@ export interface ShowcaseStep {
 
 export function LandingShowcase({
   lang,
+  dark,
   steps,
 }: {
   lang: Lang;
+  dark: boolean;
   steps: ShowcaseStep[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -88,13 +90,13 @@ export function LandingShowcase({
   const renderFrame = (index: number) => {
     switch (index) {
       case 0:
-        return <DesktopWorkspaceFrame dark lang={lang} mode="list" />;
+        return <DesktopWorkspaceFrame dark={dark} lang={lang} mode="list" />;
       case 1:
-        return <DesktopWorkspaceFrame dark lang={lang} mode="inspector" />;
+        return <DesktopWorkspaceFrame dark={dark} lang={lang} mode="inspector" />;
       case 2:
-        return <DesktopWorkspaceFrame dark lang={lang} mode="torrents" />;
+        return <DesktopWorkspaceFrame dark={dark} lang={lang} mode="torrents" />;
       default:
-        return <AndroidAndExtensionsFrame lang={lang} />;
+        return <AndroidAndExtensionsFrame dark={dark} lang={lang} />;
     }
   };
 
@@ -108,7 +110,7 @@ export function LandingShowcase({
         <div className={styles.window}>
           <div className={styles.screen}>
             <div className="h-full w-full">
-              <DesktopWorkspaceFrame dark={false} lang={lang} mode="list" />
+              <DesktopWorkspaceFrame dark={dark} lang={lang} mode="list" />
             </div>
 
             {steps.map((step, index) => {

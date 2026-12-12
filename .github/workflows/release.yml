@@ -322,6 +322,7 @@ jobs:
             echo "ANDROID_KEYSTORE_PASSWORD=$KS_STORE_PASS"
             echo "ANDROID_KEY_ALIAS=$KS_ALIAS"
             echo "ANDROID_KEY_PASSWORD=$KS_KEY_PASS"
+            echo "ANDROID_REQUIRE_RELEASE_SIGNING=true"
           } >> "$GITHUB_ENV"
 
       - name: Package and verify Android APKs and AAR
@@ -329,12 +330,19 @@ jobs:
           VERSION=$(grep -E '^version\s*=' viva.toml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           gradle -p android --no-daemon :engine:assembleRelease :app:assembleRelease
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           mkdir -p dist
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
             src="android/app/build/outputs/apk/release/app-${abi}-release.apk"
             dst="dist/VivaZipline-${VERSION}-android-${abi}.apk"
             cp "$src" "$dst"
-            "$APKSIGNER" verify --print-certs "$dst"
+            "$ZIPALIGN" -c -v 4 "$dst" >/dev/null
+            verify_out=$("$APKSIGNER" verify --verbose --min-sdk-version 24 --print-certs "$dst")
+            echo "$verify_out"
+            echo "$verify_out" | grep -q "Verified using v1 scheme (JAR signing): true"
+            echo "$verify_out" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+            echo "$verify_out" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
+            ! echo "$verify_out" | grep -q "CN=Android Debug"
           done
           cp android/engine/build/outputs/aar/engine-release.aar "dist/vivazipline-engine-${VERSION}.aar"
           ls -lh dist

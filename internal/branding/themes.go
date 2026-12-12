@@ -69,7 +69,11 @@ func ChromeSurfaceColor(theme ui.Theme) gfx.Color {
 func BuildTheme(id string) ui.Theme {
 	switch NormalizeThemeID(id) {
 	case "dark":
-		return ui.DarkTheme()
+		th := ui.DarkTheme()
+		th.Muted = gfx.RGB(38, 38, 42)
+		th.Border = gfx.RGB(66, 66, 74)
+		th.Hover = gfx.RGB(48, 48, 54)
+		return th
 
 	case "ocean":
 		th := ui.LightTheme()
@@ -82,7 +86,7 @@ func BuildTheme(id string) ui.Theme {
 		th.PopoverForeground = gfx.RGB(15, 29, 46)
 		th.Muted = gfx.RGB(224, 236, 248)
 		th.MutedForeground = gfx.RGB(71, 95, 122)
-		th.Border = gfx.RGB(194, 216, 238)
+		th.Border = gfx.RGB(162, 196, 230)
 		th.Hover = gfx.RGB(218, 233, 248)
 		th.Input = gfx.RGB(255, 255, 255)
 		th.Primary = gfx.RGB(2, 132, 199)
@@ -108,7 +112,7 @@ func BuildTheme(id string) ui.Theme {
 		th.PopoverForeground = gfx.RGB(232, 247, 240)
 		th.Muted = gfx.RGB(24, 46, 38)
 		th.MutedForeground = gfx.RGB(148, 184, 169)
-		th.Border = gfx.RGB(38, 68, 57)
+		th.Border = gfx.RGB(52, 92, 77)
 		th.Hover = gfx.RGB(28, 52, 43)
 		th.Input = gfx.RGB(14, 27, 22)
 		th.Primary = gfx.RGB(16, 185, 129)
@@ -135,7 +139,7 @@ func BuildTheme(id string) ui.Theme {
 		th.PopoverForeground = gfx.RGB(248, 240, 244)
 		th.Muted = gfx.RGB(48, 35, 56)
 		th.MutedForeground = gfx.RGB(190, 165, 188)
-		th.Border = gfx.RGB(72, 52, 82)
+		th.Border = gfx.RGB(98, 70, 114)
 		th.Hover = gfx.RGB(56, 40, 66)
 		th.Input = gfx.RGB(27, 20, 32)
 		th.Primary = gfx.RGB(249, 115, 22)
@@ -161,7 +165,7 @@ func BuildTheme(id string) ui.Theme {
 		th.PopoverForeground = gfx.RGB(236, 239, 244)
 		th.Muted = gfx.RGB(67, 76, 94)
 		th.MutedForeground = gfx.RGB(203, 212, 225)
-		th.Border = gfx.RGB(76, 86, 106)
+		th.Border = gfx.RGB(96, 108, 134)
 		th.Hover = gfx.RGB(72, 82, 102)
 		th.Input = gfx.RGB(52, 59, 73)
 		th.Primary = gfx.RGB(136, 192, 208)
@@ -180,6 +184,9 @@ func BuildTheme(id string) ui.Theme {
 		return th
 
 	default:
-		return ui.LightTheme()
+		th := ui.LightTheme()
+		th.Border = gfx.RGB(203, 213, 225)
+		th.Hover = gfx.RGB(241, 245, 249)
+		return th
 	}
 }

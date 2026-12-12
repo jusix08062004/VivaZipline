@@ -8,10 +8,10 @@
 
 <p>
   <a href="https://jusix08062004.github.io/VivaZipline/">
-    <img src="https://img.shields.io/badge/Website-VivaZipline-0a8f6b?style=flat-square" alt="Project Website" />
+    <img src="https://img.shields.io/badge/Website-VivaZipline-1447e6?style=flat-square" alt="Project Website" />
   </a>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/release-v0.4.18-0ea5e9?style=flat-square" alt="Release v0.4.18" />
+    <img src="https://img.shields.io/badge/release-v0.4.19-0ea5e9?style=flat-square" alt="Release v0.4.19" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
@@ -70,13 +70,13 @@
 | **Core Engine** | Go `1.26.0` (`internal/engine`): segmented HTTP/FTP, BitTorrent/DHT/PEX/`uTP`, HLS/DASH probing, queues, MOTW cleanup |
 | **Desktop UI** | [Viva v0.6.12](https://github.com/vivaui/viva) (`internal/uiapp`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` on Windows & Linux |
 | **Browser Bridge** | `extension/` + `internal/bridge`: Chrome/Edge MV3, Firefox XPI, Native Messaging + token-authenticated localhost API |
-| **Android App** | Kotlin Jetpack Compose Liquid Glass (`android/`) backed by Go C-shared JNI core (`mobile/core`, `mobile/androidbridge`) |
+| **Android App** | Kotlin Jetpack Compose (`android/`) backed by Go C-shared JNI core (`mobile/core`, `mobile/androidbridge`) |
 | **Website** | TypeScript + React + Vite + Tailwind CSS (`web/`), published to [GitHub Pages](https://jusix08062004.github.io/VivaZipline/) |
 | **CI/CD & Packaging** | `go tool viva`, NSIS `.exe`, `.deb`, `.rpm`, `.tar.gz`, macOS `.dmg` / `.zip`, Android `.apk` / `.aar`, `.zip` / `.xpi` |
 
 ## Android Edition
 
-- **Jetpack Compose Liquid Glass UI:** shares all 6 themes (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`), adaptive project icons, and full 24-language localization (including RTL).
+- **Jetpack Compose UI:** shares all 6 themes (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`), adaptive project icons, and full 24-language localization (including RTL).
 - **External Browser Workflow:** forwards downloads from external browsers (Chrome, Edge, Firefox) via **Share -> VivaZipline**, system link/Intent filters (`.torrent`, `magnet:`, direct files), and clipboard detection.
 - **Split & Universal Releases:** prebuilt APKs for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `universal`, plus the reusable Go JNI library (`.aar`), signed with v1+v2+v3 release certificates.
 

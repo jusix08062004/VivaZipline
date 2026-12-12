@@ -265,8 +265,15 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 			a.Quit()
 		}
 
+		var releaseShowGuard func()
+		if startHidden {
+			releaseShowGuard = suppressInitialWindowShow()
+		}
 		win, err := a.OpenWindow(cfg, new(ui.Canvas))
 		if err != nil {
+			if releaseShowGuard != nil {
+				releaseShowGuard()
+			}
 			return err
 		}
 		mainWin = win
@@ -274,6 +281,9 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 		_ = win.SetIcon(model.AppWindowIcon())
 		if startHidden {
 			win.Hide()
+			if releaseShowGuard != nil {
+				releaseShowGuard()
+			}
 		}
 
 		// Native system tray / menu bar status item

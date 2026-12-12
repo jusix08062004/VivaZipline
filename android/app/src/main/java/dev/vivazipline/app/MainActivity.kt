@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -256,6 +257,13 @@ private fun VivaZiplineMobileApp(
 
     var clipboardCandidate by remember { mutableStateOf("") }
     var dismissedClipboardUrl by remember { mutableStateOf("") }
+    var activeToast by remember { mutableStateOf<Toast?>(null) }
+
+    fun showNotice(message: String, duration: Int = Toast.LENGTH_SHORT) {
+        if (message.isBlank()) return
+        activeToast?.cancel()
+        activeToast = Toast.makeText(context, message, duration).also { it.show() }
+    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -350,7 +358,7 @@ private fun VivaZiplineMobileApp(
             ZiplineEngine.updateSettings(next)
             if (showToast) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, str.settingsSaved, Toast.LENGTH_SHORT).show()
+                    showNotice(str.settingsSaved, Toast.LENGTH_SHORT)
                 }
             }
         }
@@ -374,7 +382,7 @@ private fun VivaZiplineMobileApp(
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        // Top Liquid Glass Header
+                        // Top Header
                         LiquidGlassSurface(
                             spec = glassSpec,
                             modifier = Modifier.fillMaxWidth(),
@@ -561,13 +569,13 @@ private fun VivaZiplineMobileApp(
                                     settings = settings,
                                     version = snap.version,
                                     initialUpdate = updateInfo,
-                                    onSaveSettings = { next -> saveSettings(next, showToast = true) },
+                                    onSaveSettings = { next, showToast -> saveSettings(next, showToast = showToast) },
                                     onUpdateInfo = { updateInfo = it },
                                 )
                             }
                         }
 
-                        // Floating Liquid Glass Bottom Navigation Pill
+                        // Floating Bottom Navigation Pill
                         LiquidGlassSurface(
                             spec = glassSpec,
                             modifier = Modifier.fillMaxWidth(),
@@ -641,7 +649,7 @@ private fun VivaZiplineMobileApp(
                             )
                             withContext(Dispatchers.Main) {
                                 if (!res.ok && res.error.isNotBlank()) {
-                                    Toast.makeText(context, res.error, Toast.LENGTH_LONG).show()
+                                    showNotice(res.error, Toast.LENGTH_LONG)
                                 } else {
                                     addOpen = false
                                     activeTab = MainTab.DOWNLOADS
@@ -823,8 +831,8 @@ private fun DownloadsTabContent(
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = selected,
-                        borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
-                        selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                        borderColor = spec.scheme.outline,
+                        selectedBorderColor = MaterialTheme.colorScheme.primary,
                     ),
                     label = {
                         Text(
@@ -1085,7 +1093,7 @@ private fun DownloadCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsTabContent(
     spec: GlassThemeSpec,
@@ -1093,7 +1101,7 @@ private fun SettingsTabContent(
     settings: EngineSettings,
     version: String,
     initialUpdate: UpdateInfo?,
-    onSaveSettings: (EngineSettings) -> Unit,
+    onSaveSettings: (EngineSettings, Boolean) -> Unit,
     onUpdateInfo: (UpdateInfo) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1107,6 +1115,9 @@ private fun SettingsTabContent(
 
     var upd by remember(initialUpdate) { mutableStateOf(initialUpdate) }
     var checking by remember { mutableStateOf(false) }
+    var themeSheetOpen by remember { mutableStateOf(false) }
+    var langSheetOpen by remember { mutableStateOf(false) }
+    var langQuery by remember { mutableStateOf("") }
 
     val themeSwatches = listOf(
         Triple("light", str.themeLight, Color(0xFF1447E6)),
@@ -1116,6 +1127,8 @@ private fun SettingsTabContent(
         Triple("sunset", str.themeSunset, Color(0xFFF97316)),
         Triple("nord", str.themeNord, Color(0xFF88C0D0)),
     )
+    val currentTheme = themeSwatches.firstOrNull { it.first == settings.theme } ?: themeSwatches.first()
+    val currentLang = supportedLanguages.firstOrNull { it.code == settings.lang } ?: supportedLanguages.first()
 
     Column(
         modifier = Modifier
@@ -1123,107 +1136,269 @@ private fun SettingsTabContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Theme Selection Card
+        // Appearance & Language Selector Card
         LiquidGlassSurface(
             spec = spec,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Text(str.themeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { themeSheetOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    themeSwatches.forEach { (id, title, dot) ->
-                        val selected = settings.theme == id
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onSaveSettings(settings.copy(theme = id)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = spec.glassFillTop.copy(alpha = 0.55f),
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
-                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                            ),
-                            leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(dot),
-                                )
-                            },
-                            label = { Text(title) },
-                            shape = RoundedCornerShape(14.dp),
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(str.themeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(currentTheme.second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = spec.scheme.surfaceVariant,
+                        border = BorderStroke(1.dp, spec.scheme.outline),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(currentTheme.third),
+                            )
+                            Text(currentTheme.second, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                            Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = spec.scheme.outlineVariant,
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            langQuery = ""
+                            langSheetOpen = true
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(str.languageLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(currentLang.nativeName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = spec.scheme.surfaceVariant,
+                        border = BorderStroke(1.dp, spec.scheme.outline),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                currentLang.code.uppercase(Locale.ROOT),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
         }
 
-        // Language Selection Card (All 24 languages)
-        LiquidGlassSurface(
-            spec = spec,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+        if (themeSheetOpen) {
+            ModalBottomSheet(
+                onDismissRequest = { themeSheetOpen = false },
+                containerColor = spec.scheme.surface,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Text(str.languageLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    supportedLanguages.forEach { option ->
-                        val selected = settings.lang == option.code
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onSaveSettings(settings.copy(lang = option.code)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = spec.glassFillTop.copy(alpha = 0.55f),
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = spec.glassBorderBottom.copy(alpha = 0.6f),
-                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                            ),
-                            leadingIcon = if (selected) {
-                                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp)) }
-                            } else {
-                                null
-                            },
-                            label = { Text(option.nativeName) },
-                            shape = RoundedCornerShape(14.dp),
-                        )
+                    Text(str.themeLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        themeSwatches.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                pair.forEach { (id, title, dot) ->
+                                    val previewSpec = remember(id) { resolveGlassTheme(id) }
+                                    val selected = settings.theme == id
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable {
+                                                onSaveSettings(settings.copy(theme = id), false)
+                                                themeSheetOpen = false
+                                            },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = previewSpec.scheme.surface,
+                                        border = BorderStroke(
+                                            width = if (selected) 2.dp else 1.dp,
+                                            color = if (selected) dot else previewSpec.scheme.outline,
+                                        ),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(14.dp)
+                                                            .clip(CircleShape)
+                                                            .background(dot),
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(28.dp)
+                                                            .height(6.dp)
+                                                            .clip(RoundedCornerShape(3.dp))
+                                                            .background(previewSpec.scheme.surfaceVariant),
+                                                    )
+                                                }
+                                                if (selected) {
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = dot, modifier = Modifier.size(18.dp))
+                                                }
+                                            }
+                                            Text(
+                                                text = title,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = previewSpec.scheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (langSheetOpen) {
+            val filteredLangs = remember(langQuery) {
+                val q = langQuery.trim().lowercase(Locale.ROOT)
+                if (q.isEmpty()) supportedLanguages
+                else supportedLanguages.filter {
+                    it.nativeName.lowercase(Locale.ROOT).contains(q) || it.code.lowercase(Locale.ROOT).contains(q)
+                }
+            }
+            ModalBottomSheet(
+                onDismissRequest = { langSheetOpen = false },
+                containerColor = spec.scheme.surface,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(str.languageLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = langQuery,
+                        onValueChange = { langQuery = it },
+                        placeholder = { Text(str.searchHint) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(340.dp),
+                    ) {
+                        items(filteredLangs, key = { it.code }) { option ->
+                            val selected = settings.lang == option.code
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+                                    .clickable {
+                                        onSaveSettings(settings.copy(lang = option.code), false)
+                                        langSheetOpen = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = spec.scheme.surfaceVariant,
+                                    border = BorderStroke(1.dp, spec.scheme.outline),
+                                ) {
+                                    Text(
+                                        text = option.code.uppercase(Locale.ROOT),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    )
+                                }
+                                Text(
+                                    text = option.nativeName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (selected) {
+                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            HorizontalDivider(color = spec.scheme.outlineVariant)
+                        }
                     }
                 }
             }
@@ -1297,6 +1472,7 @@ private fun SettingsTabContent(
                                 speedLimitKB = speedLimitKB.toIntOrNull()?.coerceAtLeast(16) ?: settings.speedLimitKB,
                                 autoCheck = autoCheck,
                             ),
+                            true,
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -1331,7 +1507,7 @@ private fun SettingsTabContent(
             }
         }
 
-        // About + Updates Liquid Glass Card (using app_icon_light / app_icon_dark)
+        // About + Updates Card (using app_icon_light / app_icon_dark)
         LiquidGlassSurface(
             spec = spec,
             modifier = Modifier.fillMaxWidth(),
@@ -1357,7 +1533,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.18" }}",
+                            text = "v${version.ifBlank { "0.4.19" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1749,7 +1925,7 @@ private fun DetailBottomSheet(
             }
 
             if (d.segments.isNotEmpty()) {
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text("${str.segmentsHeader} (${d.segments.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 d.segments.forEachIndexed { segIdx, seg ->
                     val segTotal = (seg.end - seg.start + 1L).coerceAtLeast(1L)
@@ -1773,7 +1949,7 @@ private fun DetailBottomSheet(
                 }
             }
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(str.logsHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             if (d.logs.isEmpty()) {
                 Text(str.noLogs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

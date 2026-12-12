@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.18";
+export const APP_VERSION = "0.4.19";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -90,8 +90,8 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
         body: "Parse .torrent files by drag-and-drop or magnet links with native DHT, PEX, trackers and LEDBAT/UDP congestion control.",
       },
       {
-        title: "Browser Extensions & Android Liquid Glass",
-        body: "Capture links with cookies from Chrome, Edge and Firefox, or use the Jetpack Compose Android app with split ABI APKs.",
+        title: "Browser Extensions & Android App",
+        body: "Capture links with cookies from Chrome, Edge and Firefox, or use the Jetpack Compose Android client with split ABI APKs.",
       },
     ],
     featuresTitle: "Everything you need for high-speed downloads",
@@ -118,7 +118,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       },
       {
         icon: "smartphone",
-        title: "Android Liquid Glass App",
+        title: "Android Companion Client",
         body: "Jetpack Compose client with external browser Share/Intent capture, 24 languages (including RTL), and signed arm64-v8a / armeabi-v7a / x86_64 / universal APKs.",
       },
       {
@@ -147,7 +147,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
     ],
     aboutTitle: "What is VivaZipline?",
     about:
-      "VivaZipline is a free, open-source MIT-licensed download manager built in Go with Viva, a native GPU UI toolkit that draws directly via Direct3D 11, Vulkan and Metal without bundling Chromium, WebView or Electron. It pairs the multi-threaded VivaZipline download core with a ~18 MB desktop client supporting HTTP/HTTPS, FTP/FTPS, BitTorrent/uTP and HLS/DASH streams across Windows, macOS and Linux, plus native Manifest V3 / Firefox browser extensions and a Jetpack Compose Liquid Glass Android app localized into 24 languages.",
+      "VivaZipline is a free, open-source MIT-licensed download manager built in Go with Viva, a native GPU UI toolkit that draws directly via Direct3D 11, Vulkan and Metal without bundling Chromium, WebView or Electron. It pairs the multi-threaded VivaZipline download core with a ~18 MB desktop client supporting HTTP/HTTPS, FTP/FTPS, BitTorrent/uTP and HLS/DASH streams across Windows, macOS and Linux, plus native Manifest V3 / Firefox browser extensions and a Jetpack Compose Android app localized into 24 languages.",
     faqTitle: "Frequently asked questions",
     faq: [
       {
@@ -194,7 +194,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
         body: "Перетаскивание .torrent файлов и magnet-ссылок с поддержкой DHT, PEX, трекеров и транспорта LEDBAT/UDP.",
       },
       {
-        title: "Расширения браузеров и Android Liquid Glass",
+        title: "Расширения браузеров и Android-клиент",
         body: "Перехват загрузок с Cookie/Referer из Chrome, Edge и Firefox, а также мобильный клиент с перехватом из внешнего браузера и split-APK.",
       },
     ],
@@ -222,7 +222,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
       },
       {
         icon: "smartphone",
-        title: "Android-версия Liquid Glass",
+        title: "Клиент для Android",
         body: "Клиент Jetpack Compose с приёмом ссылок из внешнего браузера («Поделиться»), 24 языками (RTL) и отдельными подписанными APK под все ABI.",
       },
       {
@@ -251,7 +251,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
     ],
     aboutTitle: "Что такое VivaZipline?",
     about:
-      "VivaZipline — свободный менеджер загрузок под лицензией MIT, написанный на Go с интерфейсом на Viva (прямой рендеринг через Direct3D 11, Vulkan и Metal без Electron и Chromium). Приложение весит около 18 МБ, поддерживает HTTP/HTTPS, FTP/FTPS, BitTorrent/uTP и видеопотоки HLS/DASH на Windows, macOS и Linux, включает расширения для Chrome, Edge и Firefox, а также Android-версию в стиле Liquid Glass с полной локализацией на 24 языка.",
+      "VivaZipline — свободный менеджер загрузок под лицензией MIT, написанный на Go с интерфейсом на Viva (прямой рендеринг через Direct3D 11, Vulkan и Metal без Electron и Chromium). Приложение весит около 18 МБ, поддерживает HTTP/HTTPS, FTP/FTPS, BitTorrent/uTP и видеопотоки HLS/DASH на Windows, macOS и Linux, включает расширения для Chrome, Edge и Firefox, а также Android-версию с полной локализацией на 24 языка.",
     faqTitle: "Частые вопросы",
     faq: [
       {
@@ -474,6 +474,30 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "v0.4.19",
+    date: "2026-12-13",
+    sections: [
+      {
+        headingEn: "Silent Autostart, Android UI & Website Polish",
+        headingRu: "Тихий автозапуск, обновление интерфейса Android и сайта",
+        itemsEn: [
+          "Eliminated the ~0.1–0.3s startup window flash on Windows login (`--nowindow`) using thread-local show-suppression hooks around initial hidden window creation.",
+          "Strengthened border and divider contrast across all 6 Desktop and Android themes (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`).",
+          "Redesigned Android Settings theme and language selectors into bottom-sheet pickers with search and palette previews, and prevented rapid taps from stacking multiple `Toast` popups.",
+          "Hardened Android release APK verification (`zipalign -c` + `apksigner verify` v1+v2+v3) and enforced release signing in release builds.",
+          "Switched the website light/dark palettes strictly to VivaZipline's own `LightTheme` and `DarkTheme`, added entrance/scroll reveal animations, upgraded the workspace preview into a live interactive demo, and removed redundant buzzwords across docs and UI.",
+        ],
+        itemsRu: [
+          "Устранена вспышка окна на 0.1–0.3 с при автозапуске в Windows (`--nowindow`) до сворачивания в трей.",
+          "Повышена чёткость и контрастность границ и разделителей во всех 6 темах на ПК и Android (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`).",
+          "Переделан выбор темы и языка в настройках Android: вместо громоздких тегов добавлены удобные всплывающие панели с поиском и превью, а также исправлено наложение повторных уведомлений.",
+          "Усилена проверка подписи релизных APK (`zipalign -c` + `apksigner verify` v1+v2+v3) со строгим требованием релизного ключа.",
+          "Цветовая схема сайта переведена на светлую и тёмную темы самой программы, добавлены плавные анимации, интерактивная демонстрация рабочего окна и очищены лишние формулировки.",
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.4.18",
     date: "2026-12-12",
     sections: [
@@ -496,10 +520,10 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         ],
       },
       {
-        headingEn: "Android Frosted Liquid Glass & Alignment",
-        headingRu: "Android: матовое стекло Liquid Glass и выравнивание",
+        headingEn: "Android Frosted Surface & Alignment",
+        headingRu: "Android: выравнивание интерфейса и контрастность",
         itemsEn: [
-          "Replaced Android card surfaces with true multi-layer frosted glass (`RenderEffect` blur + specular sheen + matte tint) powered strictly by the desktop app's 6 color themes.",
+          "Updated Android card surfaces with frosted depth (`RenderEffect` blur + subtle sheen) powered strictly by the desktop app's 6 color themes.",
           "Removed redundant `Open external browser` buttons for cleaner empty-state and settings alignment.",
         ],
         itemsRu: [
@@ -514,10 +538,10 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: "2026-12-07",
     sections: [
       {
-        headingEn: "Android Liquid Glass Dark Theme & External Browser",
+        headingEn: "Android Dark Theme & External Browser",
         headingRu: "Android: тёмная тема и внешний браузер",
         itemsEn: [
-          "Fixed black text rendering in Android dark themes (`dark`, `emerald`, `sunset`, `nord`) by providing explicit `onBackground`, `onSurface`, `onSurfaceVariant` tokens, passing `contentColor` in `LiquidGlassSurface` / `LiquidGlassBackdrop`, and updating system bar contrast.",
+          "Fixed black text rendering in Android dark themes (`dark`, `emerald`, `sunset`, `nord`) by providing explicit `onBackground`, `onSurface`, `onSurfaceVariant` tokens and updating system bar contrast.",
           "Removed the embedded WebView Browser tab in favor of external browser Share/Intent capture, clipboard detection, and a quick-open browser action.",
           "Updated README documentation, repository Website link, and website feature matrix to match.",
         ],
@@ -584,15 +608,15 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: "2026-12-06",
     sections: [
       {
-        headingEn: "Android Liquid Glass & Split APKs",
-        headingRu: "Android Liquid Glass и отдельные APK",
+        headingEn: "Android UI Redesign & Split APKs",
+        headingRu: "Обновление Android-интерфейса и отдельные APK",
         itemsEn: [
-          "Redesigned the Android Compose UI with Liquid Glass frosted surfaces, 6 themes, project adaptive/monochrome icons and 24 languages (including RTL).",
+          "Redesigned the Android Compose UI with 6 themes, project adaptive/monochrome icons and 24 languages (including RTL).",
           "Added built-in `WebView` browser tab intercepting downloads with `Cookie`, `Referer` and `User-Agent`, plus `.torrent`/`magnet:` intents and clipboard banner.",
           "Added ABI split APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`) alongside the `universal` APK.",
         ],
         itemsRu: [
-          "Обновлён интерфейс Android в стиле Liquid Glass с 6 темами, фирменными иконками проекта и 24 языками (включая RTL).",
+          "Обновлён интерфейс Android с 6 темами, фирменными иконками проекта и 24 языками (включая RTL).",
           "Добавлена вкладка «Браузер» на базе WebView с перехватом `Cookie`, `Referer`, `User-Agent`, системные фильтры `.torrent`/`magnet:` и баннер буфера обмена.",
           "Настроена сборка отдельных APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`) и `universal` APK.",
         ],

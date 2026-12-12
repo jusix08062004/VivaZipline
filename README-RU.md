@@ -8,10 +8,10 @@
 
 <p>
   <a href="https://jusix08062004.github.io/VivaZipline/">
-    <img src="https://img.shields.io/badge/Website-VivaZipline-0a8f6b?style=flat-square" alt="Сайт проекта" />
+    <img src="https://img.shields.io/badge/Website-VivaZipline-1447e6?style=flat-square" alt="Сайт проекта" />
   </a>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/release-v0.4.18-0ea5e9?style=flat-square" alt="Релиз v0.4.18" />
+    <img src="https://img.shields.io/badge/release-v0.4.19-0ea5e9?style=flat-square" alt="Релиз v0.4.19" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
@@ -70,13 +70,13 @@
 | **Сетевое ядро** | Go `1.26.0` (`internal/engine`): сегментация HTTP/FTP, BitTorrent/DHT/PEX/`uTP`, HLS/DASH, очереди, очистка MOTW |
 | **Интерфейс ПК** | [Viva v0.6.12](https://github.com/vivaui/viva) (`internal/uiapp`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux |
 | **Мост браузеров** | `extension/` + `internal/bridge`: Chrome/Edge MV3, Firefox XPI, Native Messaging + защищённый локальный HTTP API |
-| **Android-клиент** | Kotlin Jetpack Compose Liquid Glass (`android/`) поверх Go C-shared JNI ядра (`mobile/core`, `mobile/androidbridge`) |
+| **Android-клиент** | Kotlin Jetpack Compose (`android/`) поверх Go C-shared JNI ядра (`mobile/core`, `mobile/androidbridge`) |
 | **Веб-сайт** | TypeScript + React + Vite + Tailwind CSS (`web/`), публикация на [GitHub Pages](https://jusix08062004.github.io/VivaZipline/) |
 | **CI/CD и пакеты** | `go tool viva`, NSIS `.exe`, `.deb`, `.rpm`, `.tar.gz`, macOS `.dmg` / `.zip`, Android `.apk` / `.aar`, `.zip` / `.xpi` |
 
 ## Android-версия
 
-- **Интерфейс Liquid Glass на Jetpack Compose:** 6 тем оформления (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`), фирменные адаптивные иконки и полная локализация на 24 языка (включая RTL).
+- **Интерфейс на Jetpack Compose:** 6 тем оформления (`light`, `dark`, `ocean`, `emerald`, `sunset`, `nord`), фирменные адаптивные иконки и полная локализация на 24 языка (включая RTL).
 - **Работа с внешним браузером:** перехват ссылок из Chrome, Edge, Firefox и других браузеров через системное меню **«Поделиться» -> VivaZipline**, фильтры Intent (прямые ссылки, `.torrent`, `magnet:`) и отслеживание буфера обмена.
 - **Отдельные и универсальный APK:** релизные сборки под `arm64-v8a`, `armeabi-v7a`, `x86_64` и `universal`, а также библиотека JNI (`.aar`), подписанные сертификатом v1+v2+v3.
 

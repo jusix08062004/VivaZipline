@@ -40,10 +40,20 @@ android {
     val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
     val ksAlias = System.getenv("ANDROID_KEY_ALIAS")
     val ksKeyPass = System.getenv("ANDROID_KEY_PASSWORD") ?: ksPass
+    val requireReleaseSigning = System.getenv("ANDROID_REQUIRE_RELEASE_SIGNING") == "true"
     val hasReleaseSigning = !ksPath.isNullOrBlank() &&
         File(ksPath).exists() &&
         !ksPass.isNullOrBlank() &&
         !ksAlias.isNullOrBlank()
+
+    if (requireReleaseSigning && !hasReleaseSigning) {
+        throw GradleException("ANDROID_REQUIRE_RELEASE_SIGNING=true but release keystore env vars are incomplete or missing")
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 
     signingConfigs {
         create("release") {

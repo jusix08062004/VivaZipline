@@ -254,9 +254,15 @@ jobs:
         run: |
           gradle -p android --no-daemon :engine:assembleRelease :app:assembleRelease
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
             apk="android/app/build/outputs/apk/release/app-${abi}-release.apk"
             test -f "$apk"
-            "$APKSIGNER" verify --print-certs "$apk"
+            "$ZIPALIGN" -c -v 4 "$apk" >/dev/null
+            verify_out=$("$APKSIGNER" verify --verbose --min-sdk-version 24 --print-certs "$apk")
+            echo "$verify_out"
+            echo "$verify_out" | grep -q "Verified using v1 scheme (JAR signing): true"
+            echo "$verify_out" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+            echo "$verify_out" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
           done
           ls -lh android/engine/build/outputs/aar/*.aar android/app/build/outputs/apk/release/*.apk
