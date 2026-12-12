@@ -5,6 +5,7 @@ import (
 	"crypto/sha1"
 	"encoding/binary"
 	"fmt"
+	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -17,15 +18,17 @@ import (
 // together or waiting to be written is bounded across torrents (pieceMemory): when it's used up,
 // peers finish the pieces already started instead of starting new ones.
 
-const pieceMemory = 96 << 20
+const pieceMemory = 12 << 20
 
 func pieceMemoryLimit() int64 { return pieceMemory }
 
 var (
-	memUsed  atomic.Int64 // piece memory reserved, all torrents together
-	writeQ   = make(chan writeJob, 8192)
-	writerGo sync.Once
-	bufPools sync.Map // piece size → *sync.Pool of piece buffers
+	memUsed   atomic.Int64 // piece memory reserved, all torrents together
+	writeQ    = make(chan writeJob, 32)
+	writerGo  sync.Once
+	bufPools  sync.Map // piece size → *sync.Pool of piece buffers
+	trimMutex sync.Mutex
+	lastTrim  time.Time
 )
 
 type writeJob struct {
@@ -62,6 +65,25 @@ func freePieceBuf(b []byte) {
 	}
 }
 
+func trimTorrentMemory() {
+	if memUsed.Load() > 0 {
+		return
+	}
+	bufPools.Range(func(k, _ any) bool {
+		bufPools.Delete(k)
+		return true
+	})
+	trimMutex.Lock()
+	due := time.Since(lastTrim) > 2*time.Second
+	if due {
+		lastTrim = time.Now()
+	}
+	trimMutex.Unlock()
+	if due {
+		go debug.FreeOSMemory()
+	}
+}
+
 // newPiece starts a piece (nil when there's no piece memory left). Caller holds t.mu.
 func (t *torrent) newPiece(i int) *pieceState {
 	size := t.mi.PieceSize(i)
@@ -78,13 +100,18 @@ func (t *torrent) newPiece(i int) *pieceState {
 // releasePiece gives a piece's memory back. Caller holds t.mu.
 func (t *torrent) releasePiece(ps *pieceState) {
 	if ps.buf != nil {
-		freePieceBuf(ps.buf)
+		if memUsed.Load() > ps.mem {
+			freePieceBuf(ps.buf)
+		}
 		ps.buf = nil
 	}
 	if ps.mem > 0 {
-		memUsed.Add(-ps.mem)
+		left := memUsed.Add(-ps.mem)
 		t.memHeld -= ps.mem
 		ps.mem = 0
+		if left <= 0 {
+			trimTorrentMemory()
+		}
 	}
 }
 

@@ -70,7 +70,7 @@ func (s *tstorage) file(i int) (*os.File, error) {
 	} else if err == nil && st.Size() > s.mi.Files[i].Length {
 		f.Truncate(s.mi.Files[i].Length) // a longer file was there: what's past the end isn't the torrent's
 	}
-	if len(s.open) >= 64 { // don't keep too many files open
+	if len(s.open) >= 16 { // don't keep too many files open
 		for k, of := range s.open {
 			of.Close()
 			delete(s.open, k)

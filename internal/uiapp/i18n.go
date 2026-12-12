@@ -56,15 +56,26 @@ type Strings struct {
 	StatusCompleted   string
 	StatusError       string
 
-	// Context menu
-	CtxCloseMenu  string
-	CtxResume     string
-	CtxPause      string
-	CtxOpenFile   string
-	CtxReveal     string
-	CtxCopyURL    string
-	CtxOpenWindow string
-	CtxDelete     string
+	// Context menu & history cleanup
+	CtxCloseMenu          string
+	CtxResume             string
+	CtxPause              string
+	CtxOpenFile           string
+	CtxReveal             string
+	CtxCopyURL            string
+	CtxOpenWindow         string
+	CtxDelete             string
+	CtxRedownload         string
+	CtxToggleDetails      string
+	CtxDeleteFile         string
+	CtxClearCompleted     string
+	CtxClearHistory       string
+	CtxPauseAll           string
+	CtxResumeAll          string
+	ClearHistoryTitle     string
+	ClearHistoryDesc      string
+	ClearHistoryWithFiles string
+	ClearHistoryConfirm   string
 
 	// Detail & inspector
 	DetailSelectPrompt string
@@ -172,6 +183,17 @@ type Strings struct {
 	UpdateInstalling   string
 	UpdateAutoCheck    string
 	UpdateBadgeFmt     string
+	UpdateModalTitle   string
+	UpdateHide         string
+	UpdateVerifying    string
+	UpdateRetry        string
+
+	// Auto-grouping / category folders
+	SettingsAutoGroup     string
+	SettingsAutoGroupHint string
+	SettingsGroupFolders  string
+	SettingsResetGroups   string
+	SettingsTabGroups     string
 
 	// Localized units, themes, pairing, about links & browser bridge status
 	UnitB                 string

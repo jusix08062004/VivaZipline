@@ -62,3 +62,53 @@ func TestSegmentedDownloadAndMetrics(t *testing.T) {
 		t.Fatalf("ProbeURL got err=%q size=%d, want size=%d", pr.Error, pr.Size, len(payload))
 	}
 }
+
+func TestAutoGroupingAndHistoryClear(t *testing.T) {
+	dir := t.TempDir()
+	mgr := NewManager(dir)
+	defer mgr.Shutdown()
+
+	st := mgr.SettingsSnapshot()
+	st.DownloadDir = dir
+	st.CategoryFolders = true
+	if err := mgr.ApplySettings(st); err != nil {
+		t.Fatal(err)
+	}
+
+	// Auto-grouping routes into category subfolders when Dir is omitted; explicit Dir stays respected.
+	dZip := mgr.Add(AddReq{URL: "https://example.com/archive.zip", Name: "archive.zip"})
+	dVid := mgr.Add(AddReq{URL: "https://example.com/clip.mp4", Name: "clip.mp4"})
+	dCustom := mgr.Add(AddReq{URL: "https://example.com/custom.exe", Name: "custom.exe", Dir: dir})
+	if want := filepath.Join(dir, "Compressed"); dZip.Dir != want {
+		t.Fatalf("zip Dir = %q, want %q", dZip.Dir, want)
+	}
+	if want := filepath.Join(dir, "Video"); dVid.Dir != want {
+		t.Fatalf("mp4 Dir = %q, want %q", dVid.Dir, want)
+	}
+	if dCustom.Dir != dir {
+		t.Fatalf("explicit Dir = %q, want %q", dCustom.Dir, dir)
+	}
+	mgr.Remove([]string{dCustom.ID}, false)
+
+	// Verify bounded torrent piece memory ceiling (12 MiB).
+	if got := pieceMemoryLimit(); got != 12<<20 {
+		t.Fatalf("pieceMemoryLimit = %d, want %d", got, 12<<20)
+	}
+
+	// Mark one completed and verify ClearCompleted removes only finished items.
+	mgr.mu.Lock()
+	dZip.Status = StCompleted
+	mgr.mu.Unlock()
+	if n := mgr.ClearCompleted(); n != 1 {
+		t.Fatalf("ClearCompleted = %d, want 1", n)
+	}
+	if got := len(mgr.Snapshot(nil).Downloads); got != 1 {
+		t.Fatalf("after ClearCompleted len = %d, want 1", got)
+	}
+	if n := mgr.ClearHistory(false); n != 1 {
+		t.Fatalf("ClearHistory = %d, want 1", n)
+	}
+	if got := len(mgr.Snapshot(nil).Downloads); got != 0 {
+		t.Fatalf("after ClearHistory len = %d, want 0", got)
+	}
+}

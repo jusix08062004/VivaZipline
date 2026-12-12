@@ -249,6 +249,28 @@ func buildToastXML(title, body, iconPath, openLabel, revealLabel string, showAct
 	return b.String()
 }
 
+func buildUpdateToastXML(title, body, iconPath, updateLabel string) string {
+	var b strings.Builder
+	b.WriteString(`<toast launch="update"><visual><binding template="ToastGeneric">`)
+	if iconPath != "" {
+		b.WriteString(`<image placement="appLogoOverride" hint-crop="none" src="`)
+		b.WriteString(xmlEscape(fileURI(iconPath)))
+		b.WriteString(`"/>`)
+	}
+	b.WriteString(`<text>`)
+	b.WriteString(xmlEscape(title))
+	b.WriteString(`</text>`)
+	if body != "" {
+		b.WriteString(`<text>`)
+		b.WriteString(xmlEscape(body))
+		b.WriteString(`</text>`)
+	}
+	b.WriteString(`</binding></visual><actions><action content="`)
+	b.WriteString(xmlEscape(updateLabel))
+	b.WriteString(`" arguments="update"/></actions></toast>`)
+	return b.String()
+}
+
 // openOrRevealCompletedDownload opens a finished file when available, or
 // reveals its folder in the OS file manager if the file is a directory or missing.
 func openOrRevealCompletedDownload(fullPath, action string, fallbackShow func()) {

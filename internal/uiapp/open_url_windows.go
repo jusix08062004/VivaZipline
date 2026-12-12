@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/vivaui/viva/app"
+
+	"vivazipline/internal/engine"
 )
 
 func openURLSafe(raw string) error {
@@ -26,9 +28,7 @@ func openURLSafe(raw string) error {
 	if testing.Testing() {
 		return app.OpenURL(raw)
 	}
-	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", raw)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
-	return cmd.Start()
+	return engine.OpenPath(raw)
 }
 
 func openFolderSafe(dir string) error {
@@ -44,10 +44,16 @@ func openFolderSafe(dir string) error {
 		return nil
 	}
 	// Do NOT pass HideWindow: true to explorer.exe, or Windows suppresses the new Explorer window.
-	if err := exec.Command("explorer.exe", winPath).Start(); err == nil {
+	cmd := exec.Command("explorer.exe", winPath)
+	if err := cmd.Start(); err == nil {
+		go func() { _ = cmd.Wait() }()
 		return nil
 	}
-	cmd := exec.Command("cmd.exe", "/c", "start", "", winPath)
+	cmd = exec.Command("cmd.exe", "/c", "start", "", winPath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
 }

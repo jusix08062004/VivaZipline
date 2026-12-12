@@ -6,6 +6,8 @@ func init() {
 	registerPacks1()
 	registerPacks2()
 	registerUpdatePacks()
+	registerExtraPacks()
+	registerDesktopEnhancementPacks()
 }
 
 func registerPacks1() {

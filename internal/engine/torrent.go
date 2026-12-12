@@ -584,7 +584,7 @@ func (p *tpeer) sendLocked(msg []byte) {
 }
 
 func (p *tpeer) writeLoop() {
-	w := bufio.NewWriterSize(upCounter{p.conn, p.t.m}, 64<<10) // everything sent counts as data used
+	w := bufio.NewWriterSize(upCounter{p.conn, p.t.m}, 16<<10) // everything sent counts as data used
 	keep := time.NewTicker(90 * time.Second)
 	defer keep.Stop()
 	go func() { // keep-alives
@@ -764,7 +764,7 @@ func (c pacedConn) Read(b []byte) (int, error) {
 func (p *tpeer) readLoop() {
 	defer p.close()
 	t := p.t
-	r := bufio.NewReaderSize(pacedConn{p.conn, t}, 64<<10)
+	r := bufio.NewReaderSize(pacedConn{p.conn, t}, 16<<10)
 	var lenBuf [4]byte
 	for {
 		p.conn.SetReadDeadline(time.Now().Add(3 * time.Minute))

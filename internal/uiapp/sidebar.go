@@ -190,7 +190,7 @@ func (m *Model) paintSidebar(c ui.C) {
 						Small().
 						Transition()
 					if hoverScaleIcon(c, updBtn, 0.14).Clicked() {
-						m.AboutOpen = true
+						m.UpdateModalOpen = true
 					}
 				}
 

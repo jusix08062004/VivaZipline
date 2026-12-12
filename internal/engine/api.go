@@ -501,11 +501,15 @@ func (m *Manager) OpenDownloadFile(id string) error {
 	if p == "" {
 		return errors.New("download not found")
 	}
-	if _, err := os.Stat(p); err != nil {
+	st, err := os.Stat(p)
+	if err != nil {
 		return err
 	}
-	openPath(p)
-	return nil
+	if st.IsDir() {
+		revealPath(p)
+		return nil
+	}
+	return openPath(p)
 }
 
 // RevealDownloadFile shows the file in Explorer / Finder / file manager.

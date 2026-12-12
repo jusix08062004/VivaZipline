@@ -3,6 +3,7 @@ package uiapp
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -240,6 +241,10 @@ func (m *Model) submitAddModal(startNow bool) {
 	conns := int(m.Add.Conns.Value)
 
 	if m.Manager != nil {
+		st := m.Manager.SettingsSnapshot()
+		if dir != "" && st.CategoryFolders && st.DownloadDir != "" && strings.EqualFold(filepath.Clean(dir), filepath.Clean(st.DownloadDir)) {
+			dir = ""
+		}
 		if engine.IsMagnet(u) || strings.HasPrefix(u, "torrent:") {
 			req := engine.TorrentAdd{
 				Dir:     dir,

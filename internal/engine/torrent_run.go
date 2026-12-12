@@ -301,6 +301,9 @@ func (m *Manager) torrentMetaArrived(d *Download, mi *Metainfo, skip []bool) {
 	}
 	if d.Torrent == nil || d.Torrent.Category == "" {
 		d.Category = m.categoryFor(torrentMainFile(mi, mi.Name))
+		if m.settings.CategoryFolders && d.Dir == m.settings.DownloadDir && (d.Torrent == nil || len(d.Torrent.Have) == 0) {
+			d.Dir = m.dirFor(d.Category)
+		}
 	}
 	m.dirty = true
 	m.notify("torrentMeta", d.ID, "Got the file list for "+iso(mi.Name))
@@ -555,6 +558,7 @@ func (t *torrent) stop(event string) {
 	if st != nil {
 		st.Close()
 	}
+	trimTorrentMemory()
 	t.persist() // (after closing the files: the sizes and times saved are the final ones)
 	t.m.mu.Lock()
 	if t.m.torrents[t.d.ID] == t {
@@ -584,6 +588,7 @@ func (t *torrent) finish() {
 	if st != nil {
 		st.finished(src, ref)
 	}
+	trimTorrentMemory()
 	// Whether it shares is settled and marked in one go, so a Stop sharing pressed meanwhile
 	// either finds it sharing (and stops it) or is seen here (StopSharing).
 	t.mu.Lock()

@@ -658,8 +658,8 @@ func TestHeadlessRightClickContextMenuAndEmptyAreas(t *testing.T) {
 	if err := driver.ClickButton(rowBounds.X+40, rowBounds.Y+rowBounds.Height/2, gfx.PointerButtonSecondary); err != nil {
 		t.Fatal(err)
 	}
-	if !hasLabel(driver, m.T().CtxCopyURL) {
-		t.Fatal("right-click context menu did not open")
+	if !hasLabel(driver, m.T().CtxCopyURL) || !hasLabel(driver, m.T().CtxClearCompleted) || !hasLabel(driver, m.T().CtxClearHistory) {
+		t.Fatal("right-click context menu missing expected row/history commands")
 	}
 	assertLayoutClean(t, driver, "row-context-menu")
 	// Dismiss context menu with Escape and test row "..." button menu as well
@@ -683,13 +683,19 @@ func TestHeadlessRightClickContextMenuAndEmptyAreas(t *testing.T) {
 	if err := driver.ClickButton(500, 500, gfx.PointerButtonSecondary); err != nil {
 		t.Fatal(err)
 	}
-	// Open empty state and right-click empty workspace
+	if err := driver.Key(gfx.KeyEscape, 0); err != nil {
+		t.Fatal(err)
+	}
+	// Open empty state and right-click empty workspace to verify workspace context menu opens.
 	mgr.Remove([]string{d1.ID}, false)
 	m.RefreshFromSnapshot(mgr.Snapshot(nil))
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
 	if err := driver.ClickButton(600, 350, gfx.PointerButtonSecondary); err != nil {
 		t.Fatal(err)
+	}
+	if !hasLabel(driver, m.T().CtxClearHistory) {
+		t.Fatal("expected workspace context menu to show Clear all history command")
 	}
 }
 
@@ -1036,6 +1042,25 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	if !hasLabel(driver, m.T().UpToDate) {
 		t.Fatalf("expected up-to-date label %q in About modal", m.T().UpToDate)
 	}
+
+	// 6. Dedicated Update Modal opens via BeginUpdateInModal and renders downloading progress bar cleanly.
+	m.AboutOpen = false
+	m.Snap.Update = &engine.UpdateView{
+		Current: AppVersion,
+		Version: "0.5.0",
+		Notes:   []string{"Загрузка в модальном окне"},
+		URL:     "https://github.com/jusix08062004/VivaZipline/releases/download/v0.5.0/VivaZipline-0.5.0-windows-amd64-setup.exe",
+		Install: true,
+		State:   "downloading",
+		Pct:     45,
+	}
+	m.UpdateModalOpen = true
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	if !hasLabel(driver, "Загрузка обновления (45%)") {
+		t.Fatal("expected dedicated update modal to show downloading progress percentage")
+	}
+	assertLayoutClean(t, driver, "dedicated-update-modal")
 }
 
 func TestETAExactMathSearchWidthThemesIconsAndPairing(t *testing.T) {
@@ -1198,7 +1223,7 @@ func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
 	assertLayoutClean(t, driver, "settings-with-icon-picker")
 	m.Settings.Open = false
 
-	// 4. Clicking Author, Zipline, and Viva links in About works safely without closing the app.
+	// 4. Clicking Author and Viva links in About works safely without Zipline link or closing the app.
 	m.AboutOpen = true
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
@@ -1206,13 +1231,12 @@ func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
 	if hasLabel(driver, "purego") {
 		t.Fatal("expected libraries section removed from About modal")
 	}
+	if hasHitLabel(driver, "Zipline") {
+		t.Fatal("expected Zipline link button removed from About modal")
+	}
 	clickLabel(t, driver, m.T().AboutAuthor+": jusix08062004")
 	if got, ok := driver.LastOpenedURL(); !ok || got != authorURL {
 		t.Fatalf("LastOpenedURL = (%q, %v), want (%q, true)", got, ok, authorURL)
-	}
-	clickLabel(t, driver, "Zipline")
-	if got, ok := driver.LastOpenedURL(); !ok || got != ziplineRepoURL {
-		t.Fatalf("Zipline LastOpenedURL = (%q, %v), want (%q, true)", got, ok, ziplineRepoURL)
 	}
 	clickLabel(t, driver, "Viva")
 	if got, ok := driver.LastOpenedURL(); !ok || got != vivaRepoURL {
@@ -1221,6 +1245,14 @@ func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
 	if !m.AboutOpen {
 		t.Fatal("expected About modal and application to remain open after clicking links")
 	}
+
+	// 4b. Open Settings Auto-Grouping tab and verify clean layout.
+	m.AboutOpen = false
+	m.OpenSettingsModal(3)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	assertLayoutClean(t, driver, "settings-grouping-tab")
+	m.Settings.Open = false
 
 	// 5. Verify saved App Icon preset persists cleanly across Engine/Model restart.
 	mgr.SetIconPref("sunset")
@@ -1529,13 +1561,16 @@ func TestExtGuideAboutLinksAndSidebarAlignment(t *testing.T) {
 
 	repoR := findHit(m.T().AboutRepo)
 	authorR := findHit(m.T().AboutAuthor + ": jusix08062004")
-	zipR := findHit("Zipline")
+	vivaR := findHit("Viva")
 	licR := findHit(m.T().AboutLicense + ": MIT")
-	if repoR.Width == 0 || authorR.Width == 0 || zipR.Width == 0 || licR.Width == 0 {
-		t.Fatalf("missing About links hits: repo=%+v author=%+v zip=%+v lic=%+v", repoR, authorR, zipR, licR)
+	if repoR.Width == 0 || authorR.Width == 0 || vivaR.Width == 0 || licR.Width == 0 {
+		t.Fatalf("missing About links hits: repo=%+v author=%+v viva=%+v lic=%+v", repoR, authorR, vivaR, licR)
 	}
-	if repoR.X != zipR.X {
-		t.Fatalf("expected Row1 left edge (X=%.1f) to align cleanly with Row2 left edge (X=%.1f)", repoR.X, zipR.X)
+	if zipR := findHit("Zipline"); zipR.Width != 0 {
+		t.Fatalf("expected Zipline button removed from About modal, got %+v", zipR)
+	}
+	if repoR.X != vivaR.X {
+		t.Fatalf("expected Row1 left edge (X=%.1f) to align cleanly with Row2 left edge (X=%.1f)", repoR.X, vivaR.X)
 	}
 	if (authorR.X+authorR.Width)-(licR.X+licR.Width) > 2 || (licR.X+licR.Width)-(authorR.X+authorR.Width) > 2 {
 		t.Fatalf("expected Row1 right edge (%.1f) and Row2 right edge (%.1f) to align cleanly",

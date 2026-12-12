@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 )
 
@@ -35,28 +36,39 @@ func readClipboard() (string, error) {
 	return "", errors.New("no clipboard tool")
 }
 
-func openPath(p string) {
-	if runtime.GOOS == "darwin" {
-		exec.Command("open", p).Start()
-	} else {
-		exec.Command("xdg-open", p).Start()
+func startAndReap(cmd *exec.Cmd) error {
+	if err := cmd.Start(); err != nil {
+		return err
 	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+func openPath(p string) error {
+	clean := strings.TrimSpace(p)
+	if clean == "" {
+		return errors.New("empty path")
+	}
+	if runtime.GOOS == "darwin" {
+		return startAndReap(exec.Command("open", clean))
+	}
+	return startAndReap(exec.Command("xdg-open", clean))
 }
 
 func revealPath(p string) {
 	if runtime.GOOS == "darwin" {
 		if _, err := os.Stat(p); err == nil {
-			exec.Command("open", "-R", p).Start()
+			_ = startAndReap(exec.Command("open", "-R", p))
 			return
 		}
-		exec.Command("open", filepath.Dir(p)).Start()
+		_ = startAndReap(exec.Command("open", filepath.Dir(p)))
 		return
 	}
-	exec.Command("xdg-open", filepath.Dir(p)).Start()
+	_ = startAndReap(exec.Command("xdg-open", filepath.Dir(p)))
 }
 
 // OpenPath opens a downloaded file or URL with the OS default handler.
-func OpenPath(p string) { openPath(p) }
+func OpenPath(p string) error { return openPath(p) }
 
 // RevealPath highlights a downloaded file in Explorer/Finder/file manager.
 func RevealPath(p string) { revealPath(p) }

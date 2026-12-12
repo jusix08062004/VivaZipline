@@ -8,7 +8,23 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
+
+	"vivazipline/internal/engine"
 )
+
+func categoryRuleVMs(cats []engine.Category) []CategoryRuleVM {
+	if len(cats) == 0 {
+		cats = engine.DefaultCategories()
+	}
+	out := make([]CategoryRuleVM, len(cats))
+	for i, c := range cats {
+		out[i] = CategoryRuleVM{
+			Name: c.Name,
+			Exts: strings.Join(c.Exts, " "),
+		}
+	}
+	return out
+}
 
 // OpenSettingsModal loads current engine settings and opens the Settings dialog.
 func (m *Model) OpenSettingsModal(tab int) {
@@ -63,6 +79,8 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.ExtAutoStart = st.Browser.IsAutoStart()
 	s.ExtTakeover = st.Browser.Takeover
 	s.ExtMinKB = strconv.Itoa(st.Browser.MinKB)
+	s.CategoryFolders = st.CategoryFolders
+	s.CatRows = categoryRuleVMs(st.Categories)
 }
 
 func (m *Model) paintSettingsModal(c ui.C) {
@@ -77,6 +95,8 @@ func (m *Model) paintSettingsModal(c ui.C) {
 			return t.SettingsTabNetwork
 		case 2:
 			return t.SettingsTabBrowser
+		case 3:
+			return t.SettingsTabGroups
 		default:
 			return ""
 		}
@@ -139,7 +159,7 @@ func (m *Model) paintSettingsModal(c ui.C) {
 		Height:      modalH,
 	}, func() {
 		ui.Column(c).Fill().Gap(10).Children(func() {
-			ui.Tabs(c, &m.Settings.Tab, tabIndices3, tabLabel).Line()
+			ui.Tabs(c, &m.Settings.Tab, tabIndices4, tabLabel).Line()
 
 			if m.Settings.Error != "" {
 				ui.Text(c, m.Settings.Error).FontSize(12).Color(theme.Danger)
@@ -282,6 +302,10 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							ui.Text(c, t.SettingsAutostart).FontSize(12).Grow(1)
 							ui.Switch(c, &m.Settings.Autostart, "").Label(t.SettingsAutostart).Small()
 						})
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.SettingsAutoGroup).FontSize(12).Grow(1)
+							ui.Switch(c, &m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
+						})
 
 					case 1:
 						proxyLabel := func(i int) string {
@@ -347,6 +371,28 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							ui.TextField(c, &m.Settings.ExtMinKB, t.BrowserMinKB, "256").Width(120)
 						})
 						ui.Paragraph(c, t.BrowserHint, 3).FontSize(11).Muted()
+
+					case 3:
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.SettingsAutoGroup).FontSize(12).Bold().Grow(1)
+							ui.Switch(c, &m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
+						})
+						ui.Paragraph(c, t.SettingsAutoGroupHint, 3).FontSize(11).Muted()
+						ui.Divider(c).MarginY(4)
+						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(c, t.SettingsGroupFolders).FontSize(12).Bold().Grow(1)
+							resetBtn := ui.Button(c, t.SettingsResetGroups).Icon(iconRefresh).Outline().XSmall()
+							if hoverScaleIcon(c, resetBtn, 0.14).Clicked() {
+								m.Settings.CatRows = categoryRuleVMs(engine.DefaultCategories())
+							}
+						})
+						for i := range m.Settings.CatRows {
+							row := &m.Settings.CatRows[i]
+							ui.Row(c.KeyInt(i)).FillWidth().Gap(8).Items(ui.Start).Children(func() {
+								ui.TextField(c, &row.Name, fmt.Sprintf("Folder %d", i+1), "Folder").Width(140)
+								ui.TextArea(c, &row.Exts, fmt.Sprintf("Extensions %d", i+1), "zip rar 7z").Grow(1).Height(48)
+							})
+						}
 					}
 				})
 		})
@@ -385,6 +431,30 @@ func (m *Model) saveSettings() {
 		st.MaxActive = v
 	}
 	st.KeepAwake = m.Settings.KeepAwake
+	st.CategoryFolders = m.Settings.CategoryFolders
+	if len(m.Settings.CatRows) > 0 {
+		cats := make([]engine.Category, 0, len(m.Settings.CatRows))
+		for _, r := range m.Settings.CatRows {
+			name := strings.TrimSpace(r.Name)
+			if name == "" {
+				continue
+			}
+			fields := strings.FieldsFunc(r.Exts, func(ch rune) bool {
+				return ch == ' ' || ch == ',' || ch == ';' || ch == '\t'
+			})
+			exts := make([]string, 0, len(fields))
+			for _, f := range fields {
+				ext := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(f)), ".")
+				if ext != "" {
+					exts = append(exts, ext)
+				}
+			}
+			cats = append(cats, engine.Category{Name: name, Exts: exts})
+		}
+		if len(cats) > 0 {
+			st.Categories = cats
+		}
+	}
 	st.ClipboardMonitor = m.Settings.ClipMonitor
 	st.Tray = m.Settings.Tray
 	st.Autostart = m.Settings.Autostart

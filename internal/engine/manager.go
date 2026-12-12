@@ -111,28 +111,34 @@ func defaultSettings() Settings {
 		ClipboardMonitor:   true,
 		ShowCompleteDialog: true,
 		ShowProgressDialog: true,
-		Categories: []Category{
-			{"Compressed", strings.Fields("zip rar 7z tar gz tgz bz2 xz lz zst cab arj")},
-			{"Documents", strings.Fields("pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp epub mobi csv md")},
-			{"Music", strings.Fields("mp3 wav flac aac m4a ogg oga wma opus aif aiff mid")},
-			{"Programs", strings.Fields("exe msi msix apk xapk dmg pkg deb rpm appimage jar bin run iso img")},
-			{"Video", strings.Fields("mp4 mkv avi mov wmv webm flv m4v mpg mpeg 3gp ts m2ts vob ogv")},
-			{"Images", strings.Fields("jpg jpeg png gif webp bmp tif tiff svg heic psd raw")},
-		},
-		Sched:       defaultSchedule(),
-		Proxy:       ProxySettings{Mode: "system"},
-		Cap:         DataCap{MB: 500, Hours: 1},
-		Tray:        true,
-		Keys:        KeySettings{Zipline: "alt", Browser: "ctrlshift"},
-		Sounds:      SoundSettings{Done: true, Failed: true, Queue: true},
-		EarlyStart:  true,
-		Plan:        defaultPlan(),
-		Checksums:   true,
-		AutoRefresh: true,
-		Torrent:     defaultTorrentSettings(),
-		KeepAwake:   true,
-		Updates:     UpdateSettings{Check: "on"},
-		Browser:     defaultBrowser(),
+		Categories:         DefaultCategories(),
+		Sched:              defaultSchedule(),
+		Proxy:              ProxySettings{Mode: "system"},
+		Cap:                DataCap{MB: 500, Hours: 1},
+		Tray:               true,
+		Keys:               KeySettings{Zipline: "alt", Browser: "ctrlshift"},
+		Sounds:             SoundSettings{Done: true, Failed: true, Queue: true},
+		EarlyStart:         true,
+		Plan:               defaultPlan(),
+		Checksums:          true,
+		AutoRefresh:        true,
+		Torrent:            defaultTorrentSettings(),
+		KeepAwake:          true,
+		Updates:            UpdateSettings{Check: "on"},
+		Browser:            defaultBrowser(),
+	}
+}
+
+// DefaultCategories returns the built-in file extension auto-grouping rules.
+func DefaultCategories() []Category {
+	return []Category{
+		{"Compressed", strings.Fields("zip rar 7z tar gz tgz bz2 xz lz zst cab arj")},
+		{"Programs", strings.Fields("exe msi msix apk xapk dmg pkg deb rpm appimage jar bin run iso img")},
+		{"Video", strings.Fields("mp4 mkv avi mov wmv webm flv m4v mpg mpeg 3gp ts m2ts vob ogv")},
+		{"Music", strings.Fields("mp3 wav flac aac m4a ogg oga wma opus aif aiff mid")},
+		{"Documents", strings.Fields("pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp epub mobi csv md")},
+		{"Images", strings.Fields("jpg jpeg png gif webp bmp tif tiff svg heic psd raw")},
+		{"Torrents", strings.Fields("torrent")},
 	}
 }
 
@@ -544,8 +550,8 @@ func (m *Manager) categoryFor(name string) string {
 }
 
 func (m *Manager) dirFor(cat string) string {
-	if m.settings.CategoryFolders && cat != "General" {
-		return filepath.Join(m.settings.DownloadDir, cat)
+	if m.settings.CategoryFolders && cat != "" && cat != "General" {
+		return filepath.Join(m.settings.DownloadDir, sanitizeName(cat))
 	}
 	return m.settings.DownloadDir
 }
@@ -870,6 +876,38 @@ func (m *Manager) Remove(ids []string, withFile bool) {
 		ForgetMetrics(id)
 	}
 	notifyUIChange()
+}
+
+// ClearCompleted removes all finished downloads from the list without deleting files.
+func (m *Manager) ClearCompleted() int {
+	m.mu.Lock()
+	var ids []string
+	for _, d := range m.list {
+		if d.Status == StCompleted {
+			ids = append(ids, d.ID)
+		}
+	}
+	m.mu.Unlock()
+	if len(ids) == 0 {
+		return 0
+	}
+	m.Remove(ids, false)
+	return len(ids)
+}
+
+// ClearHistory removes all download entries from the list (optionally deleting completed files).
+func (m *Manager) ClearHistory(withFiles bool) int {
+	m.mu.Lock()
+	ids := make([]string, 0, len(m.list))
+	for _, d := range m.list {
+		ids = append(ids, d.ID)
+	}
+	m.mu.Unlock()
+	if len(ids) == 0 {
+		return 0
+	}
+	m.Remove(ids, withFiles)
+	return len(ids)
 }
 
 func (m *Manager) Redownload(ids []string) {

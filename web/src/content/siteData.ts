@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.17";
+export const APP_VERSION = "0.4.18";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,42 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.18",
+    date: "2026-12-12",
+    sections: [
+      {
+        headingEn: "Desktop Fixes, Auto-Grouping & Rich Context Menu",
+        headingRu: "Исправления ПК-версии, автогруппировка и контекстное меню",
+        itemsEn: [
+          "Fixed Windows file opening via Win32 `ShellExecuteW` without spawning/leaking `rundll32.exe` (~2–3 MB) handles, and added directory handling for multi-file torrents.",
+          "Reduced BitTorrent peak RAM usage by capping in-flight piece memory at 12 MiB (`tdisk.go`), shrinking peer socket buffers, and trimming buffers/OS heap on idle.",
+          "Added actionable update toast/OS notifications plus a dedicated Update Progress Modal showing download percentage, SHA-256 verification, and install status.",
+          "Added an expanded right-click context menu across download rows and workspace areas (Redownload, Open/Reveal, Clear Completed, Clear All History confirmation) and exposed Auto-Grouping subfolder settings (`Compressed`, `Programs`, `Video`, `Music`, `Documents`, `Images`, `Torrents`).",
+          "Removed the Zipline repository link from the About dialog.",
+        ],
+        itemsRu: [
+          "Исправлено открытие скачанных файлов на Windows через Win32 `ShellExecuteW` без утечки процесса `rundll32.exe` (~2–3 МБ) и с поддержкой папок многофайловых торрентов.",
+          "Снижено потребление памяти в BitTorrent за счёт лимита буфера кусков 12 МБ (`tdisk.go`), уменьшения буферов пиров и возврата свободной памяти ОС (`debug.FreeOSMemory`) после остановки.",
+          "Добавлены кликабельные уведомления об обновлении и отдельное модальное окно загрузки и установки обновления с прогресс-баром и проверкой SHA-256.",
+          "Расширено меню правой кнопки мыши (Перекачать, Открыть/Показать в папке, Очистить завершённые, Очистить всю историю с подтверждением) и добавлены настройки автогруппировки файлов по папкам.",
+          "Убрана ссылка Zipline из окна «О программе».",
+        ],
+      },
+      {
+        headingEn: "Android Frosted Liquid Glass & Alignment",
+        headingRu: "Android: матовое стекло Liquid Glass и выравнивание",
+        itemsEn: [
+          "Replaced Android card surfaces with true multi-layer frosted glass (`RenderEffect` blur + specular sheen + matte tint) powered strictly by the desktop app's 6 color themes.",
+          "Removed redundant `Open external browser` buttons for cleaner empty-state and settings alignment.",
+        ],
+        itemsRu: [
+          "Карточки Android переведены на настоящее матовое стекло (`RenderEffect` размытие + блик) со схемами цветов строго из 6 тем десктопного приложения.",
+          "Убраны кнопки «Открыть браузер» для более аккуратного выравнивания интерфейса.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.17",
     date: "2026-12-07",

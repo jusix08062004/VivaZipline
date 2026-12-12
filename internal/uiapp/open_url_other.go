@@ -28,8 +28,15 @@ func openFolderSafe(dir string) error {
 	if testing.Testing() {
 		return nil
 	}
+	var cmd *exec.Cmd
 	if runtime.GOOS == "darwin" {
-		return exec.Command("open", clean).Start()
+		cmd = exec.Command("open", clean)
+	} else {
+		cmd = exec.Command("xdg-open", clean)
 	}
-	return exec.Command("xdg-open", clean).Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
 }

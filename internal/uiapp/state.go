@@ -71,33 +71,41 @@ type AddDialogState struct {
 	Name         string
 }
 
+// CategoryRuleVM represents one editable category folder rule in Settings.
+type CategoryRuleVM struct {
+	Name string
+	Exts string
+}
+
 // SettingsDialogState holds state for the Settings modal.
 type SettingsDialogState struct {
-	Open         bool
-	Tab          int
-	Error        string
-	Dir          string
-	MaxActive    string
-	SpeedKB      string
-	ProxyURL     string
-	ProxyUser    string
-	ProxyPass    string
-	ExtMinKB     string
-	Conns        ui.SliderState
-	KeepAwake    bool
-	ClipMonitor  bool
-	Tray         bool
-	Autostart    bool
-	SpeedOn      bool
-	ProxyMode    int // 0=system, 1=direct, 2=manual
-	ExtTakeover  bool
-	ExtEnabled   bool
-	ExtAutoStart bool
-	AutoUpdate   bool
-	LangIdx      int
-	ThemeIdx     int
-	IconIdx      int
-	FontIdx      int
+	Open            bool
+	Tab             int
+	Error           string
+	Dir             string
+	MaxActive       string
+	SpeedKB         string
+	ProxyURL        string
+	ProxyUser       string
+	ProxyPass       string
+	ExtMinKB        string
+	Conns           ui.SliderState
+	CategoryFolders bool
+	CatRows         []CategoryRuleVM
+	KeepAwake       bool
+	ClipMonitor     bool
+	Tray            bool
+	Autostart       bool
+	SpeedOn         bool
+	ProxyMode       int // 0=system, 1=direct, 2=manual
+	ExtTakeover     bool
+	ExtEnabled      bool
+	ExtAutoStart    bool
+	AutoUpdate      bool
+	LangIdx         int
+	ThemeIdx        int
+	IconIdx         int
+	FontIdx         int
 }
 
 // Model owns all Viva UI state, read strictly on the window thread during page paint.
@@ -129,16 +137,19 @@ type Model struct {
 	LangIdx int
 
 	// Navigation, Search & Selection
-	Category     NavCategory
-	SearchQuery  string
-	FocusSearch  bool
-	SelectedID   string
-	DetailOpen   bool
-	AboutOpen    bool
-	ExtGuideOpen bool
-	ExtGuideTab  int
-	DetailTab    int // 0=Segments, 1=Speed Chart, 2=Logs
-	InspTab      int
+	Category         NavCategory
+	SearchQuery      string
+	FocusSearch      bool
+	SelectedID       string
+	DetailOpen       bool
+	AboutOpen        bool
+	UpdateModalOpen  bool
+	ClearConfirmOpen bool
+	ClearWithFiles   bool
+	ExtGuideOpen     bool
+	ExtGuideTab      int
+	DetailTab        int // 0=Segments, 1=Speed Chart, 2=Logs
+	InspTab          int
 
 	// Charts (owned cleanly by Model across paints)
 	ChartView     chart.AreaChartView
@@ -166,6 +177,7 @@ type Model struct {
 	Settings        SettingsDialogState
 	Pair            PairDialogState
 	announcedUpdVer string
+	updateToastID   ui.ToastID
 
 	// Thread-safe wakeup & Post queue
 	postMu     sync.Mutex
@@ -209,7 +221,7 @@ func NewModel(m *engine.Manager, br *bridge.Server) *Model {
 		ChartLabels:     []string{"speed"},
 		Toaster: ui.Toaster{
 			Position: ui.ToastBottomRight,
-			Timeout:  4 * time.Second,
+			Timeout:  7 * time.Second,
 			Limit:    3,
 		},
 	}
@@ -665,7 +677,11 @@ func (m *Model) RefreshFromSnapshot(snap engine.Snapshot) {
 
 	if snap.Update != nil && snap.Update.Version != "" && m.announcedUpdVer != snap.Update.Version {
 		m.announcedUpdVer = snap.Update.Version
-		m.ShowToast(fmt.Sprintf(t.UpdateAvailableFmt, snap.Update.Version))
+		title := fmt.Sprintf(t.UpdateAvailableFmt, snap.Update.Version)
+		m.updateToastID = m.Toaster.ShowAction(title, "", ui.ToastInfo, t.UpdateNow)
+		if !testing.Testing() {
+			sendUpdateNotification(m.App, m, title, snap.Update.Asset)
+		}
 	}
 
 	// Refresh chart data for selected download (or global speed if none).
@@ -984,11 +1000,40 @@ func (m *Model) TriggerUpdateCheck() {
 	m.RefreshFromSnapshot(m.Manager.Snapshot(nil))
 }
 
+// BeginUpdateInModal opens the dedicated update progress modal and starts downloading/installing
+// immediately when an installable update is ready.
+func (m *Model) BeginUpdateInModal() {
+	m.AboutOpen = false
+	m.UpdateModalOpen = true
+	if m.Manager == nil {
+		return
+	}
+	upd := m.Manager.UpdateStateSnapshot()
+	if upd == nil {
+		upd = m.Snap.Update
+	}
+	if upd == nil {
+		m.TriggerUpdateCheck()
+		return
+	}
+	if upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing" {
+		return
+	}
+	if upd.Install {
+		m.TriggerUpdateInstall()
+		return
+	}
+	if upd.URL != "" {
+		m.TriggerUpdateDownload()
+	}
+}
+
 // TriggerUpdateInstall downloads, verifies SHA-256, installs, and restarts VivaZipline.
 func (m *Model) TriggerUpdateInstall() {
 	if m.Manager == nil {
 		return
 	}
+	m.UpdateModalOpen = true
 	if err := m.Manager.InstallUpdate(); err != nil {
 		m.ShowErrorToast(err.Error())
 		return

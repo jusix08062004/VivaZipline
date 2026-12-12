@@ -754,7 +754,6 @@ private fun DownloadsTabContent(
     onDeleteClick: (DownloadItem) -> Unit,
 ) {
     val cats = listOf(str.all, str.active, str.completed, str.torrents, str.video)
-    val context = LocalContext.current
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -883,26 +882,14 @@ private fun DownloadsTabContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Button(
+                            onClick = onAddClick,
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                         ) {
-                            Button(
-                                onClick = onAddClick,
-                                shape = RoundedCornerShape(14.dp),
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(str.addLink)
-                            }
-                            OutlinedButton(
-                                onClick = { openExternalUrl(context, "https://") },
-                                shape = RoundedCornerShape(14.dp),
-                            ) {
-                                Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(str.browserOpenExternal)
-                            }
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str.addLink)
                         }
                     }
                 }
@@ -913,7 +900,7 @@ private fun DownloadsTabContent(
                     .fillMaxWidth()
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 74.dp),
+                contentPadding = PaddingValues(bottom = 84.dp),
             ) {
                 items(downloads, key = { it.id }) { item ->
                     DownloadCard(
@@ -1122,11 +1109,11 @@ private fun SettingsTabContent(
     var checking by remember { mutableStateOf(false) }
 
     val themeSwatches = listOf(
-        Triple("light", str.themeLight, Color(0xFF0284C7)),
-        Triple("dark", str.themeDark, Color(0xFF38BDF8)),
-        Triple("ocean", str.themeOcean, Color(0xFF0369A1)),
+        Triple("light", str.themeLight, Color(0xFF1447E6)),
+        Triple("dark", str.themeDark, Color(0xFF2B7FFF)),
+        Triple("ocean", str.themeOcean, Color(0xFF0284C7)),
         Triple("emerald", str.themeEmerald, Color(0xFF10B981)),
-        Triple("sunset", str.themeSunset, Color(0xFFFB7185)),
+        Triple("sunset", str.themeSunset, Color(0xFFF97316)),
         Triple("nord", str.themeNord, Color(0xFF88C0D0)),
     )
 
@@ -1341,14 +1328,6 @@ private fun SettingsTabContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(
-                    onClick = { openExternalUrl(context, "https://") },
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(str.browserOpenExternal)
-                }
             }
         }
 
@@ -1378,7 +1357,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.17" }}",
+                            text = "v${version.ifBlank { "0.4.18" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,

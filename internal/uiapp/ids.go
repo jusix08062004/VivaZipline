@@ -12,7 +12,7 @@ import (
 
 const (
 	// AppVersion follows Zero-based SemVer (0.Y.Z) and stays synced with viva.toml.
-	AppVersion = "0.4.17"
+	AppVersion = "0.4.18"
 
 	titlebarHeight   float32 = 44
 	dlRowHeight      float32 = 72
@@ -42,6 +42,7 @@ var (
 	}
 
 	tabIndices3  = []int{0, 1, 2}
+	tabIndices4  = []int{0, 1, 2, 3}
 	themeIndices = func() []int {
 		idx := make([]int, len(SupportedThemes))
 		for i := range idx {

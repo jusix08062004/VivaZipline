@@ -4,6 +4,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +25,7 @@ var (
 	pGlobalUnlock   = kernel32.NewProc("GlobalUnlock")
 	pLstrlenW       = kernel32.NewProc("lstrlenW")
 	pMoveMemory     = kernel32.NewProc("RtlMoveMemory")
+	pShellExecuteW  = shell32.NewProc("ShellExecuteW")
 )
 
 func hidden(c *exec.Cmd) *exec.Cmd {
@@ -76,20 +78,93 @@ func makeSparse(f *os.File) {
 	syscall.DeviceIoControl(syscall.Handle(f.Fd()), 0x000900c4, nil, 0, nil, 0, &ret, nil)
 }
 
-func openPath(p string) {
-	hidden(exec.Command("rundll32", "url.dll,FileProtocolHandler", p)).Start()
+func shellExecuteOpen(verb, target, dir string) error {
+	var vPtr *uint16
+	if verb != "" {
+		var err error
+		vPtr, err = syscall.UTF16PtrFromString(verb)
+		if err != nil {
+			return err
+		}
+	}
+	tPtr, err := syscall.UTF16PtrFromString(target)
+	if err != nil {
+		return err
+	}
+	var dPtr *uint16
+	if dir != "" {
+		dPtr, _ = syscall.UTF16PtrFromString(dir)
+	}
+	r, _, callErr := pShellExecuteW.Call(
+		0,
+		uintptr(unsafe.Pointer(vPtr)),
+		uintptr(unsafe.Pointer(tPtr)),
+		0,
+		uintptr(unsafe.Pointer(dPtr)),
+		1, // SW_SHOWNORMAL
+	)
+	if r <= 32 {
+		if callErr != nil && callErr != syscall.Errno(0) {
+			return callErr
+		}
+		return fmt.Errorf("ShellExecuteW failed with code %d", r)
+	}
+	return nil
+}
+
+func startAndReap(cmd *exec.Cmd) error {
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+func openPath(p string) error {
+	clean := strings.TrimSpace(p)
+	if clean == "" {
+		return errors.New("empty path")
+	}
+	low := strings.ToLower(clean)
+	if strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") {
+		return shellExecuteOpen("open", clean, "")
+	}
+	winPath := filepath.FromSlash(filepath.Clean(clean))
+	if abs, err := filepath.Abs(winPath); err == nil {
+		winPath = abs
+	}
+	workDir := filepath.Dir(winPath)
+	if st, err := os.Stat(winPath); err == nil && st.IsDir() {
+		workDir = winPath
+	}
+	if err := shellExecuteOpen("open", winPath, workDir); err == nil {
+		return nil
+	} else if openAsErr := shellExecuteOpen("openas", winPath, workDir); openAsErr == nil {
+		return nil
+	} else {
+		revealPath(winPath)
+		return err
+	}
 }
 
 func revealPath(p string) {
-	if _, err := os.Stat(p); err == nil {
-		exec.Command("explorer", "/select,", p).Start()
+	winPath := filepath.FromSlash(filepath.Clean(strings.TrimSpace(p)))
+	if abs, err := filepath.Abs(winPath); err == nil {
+		winPath = abs
+	}
+	if st, err := os.Stat(winPath); err == nil && !st.IsDir() {
+		_ = startAndReap(exec.Command("explorer.exe", "/select,", winPath))
 		return
 	}
-	exec.Command("explorer", filepath.Dir(p)).Start()
+	dir := winPath
+	if st, err := os.Stat(winPath); err != nil || !st.IsDir() {
+		dir = filepath.Dir(winPath)
+	}
+	_ = startAndReap(exec.Command("explorer.exe", dir))
 }
 
 // OpenPath opens a downloaded file or URL with the OS default handler.
-func OpenPath(p string) { openPath(p) }
+func OpenPath(p string) error { return openPath(p) }
 
 // RevealPath highlights a downloaded file in Explorer/Finder/file manager.
 func RevealPath(p string) { revealPath(p) }

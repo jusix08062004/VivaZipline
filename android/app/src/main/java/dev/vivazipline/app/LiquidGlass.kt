@@ -4,6 +4,7 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -43,63 +44,72 @@ data class GlassThemeSpec(
     val orbSecondary: Color,
     val glassFillTop: Color,
     val glassFillBottom: Color,
+    val glassFrostedTint: Color,
+    val glassSheenTop: Color,
     val glassBorderTop: Color,
     val glassBorderBottom: Color,
 )
 
+// Exact palettes derived strictly from internal/branding/themes.go & Viva's LightTheme/DarkTheme.
 fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
     "dark" -> GlassThemeSpec(
         id = "dark",
         dark = true,
         scheme = darkColorScheme(
-            primary = Color(0xFF38BDF8),
-            onPrimary = Color(0xFF082F49),
-            secondary = Color(0xFF818CF8),
-            onSecondary = Color(0xFF0F172A),
-            background = Color(0xFF090F1D),
-            onBackground = Color(0xFFF1F5F9),
-            surface = Color(0xFF131D33),
-            onSurface = Color(0xFFF8FAFC),
-            surfaceVariant = Color(0xFF1B2742),
-            onSurfaceVariant = Color(0xFFCBD5E1),
-            outline = Color(0xFF475569),
-            outlineVariant = Color(0xFF334155),
+            primary = Color(0xFF2B7FFF),
+            onPrimary = Color(0xFFEFF6FF),
+            secondary = Color(0xFF8EC5FF),
+            onSecondary = Color(0xFF0A0A0A),
+            background = Color(0xFF0A0A0A),
+            onBackground = Color(0xFFFAFAFA),
+            surface = Color(0xFF171717),
+            onSurface = Color(0xFFFAFAFA),
+            surfaceVariant = Color(0xFF262626),
+            onSurfaceVariant = Color(0xFFA1A1A1),
+            outline = Color(0xFF404040),
+            outlineVariant = Color(0xFF2E2E2E),
+            error = Color(0xFFFF6467),
+            onError = Color.White,
         ),
-        bgTop = Color(0xFF090F1D),
-        bgBottom = Color(0xFF111C33),
-        orbPrimary = Color(0xFF0EA5E9).copy(alpha = 0.28f),
-        orbSecondary = Color(0xFF6366F1).copy(alpha = 0.24f),
-        glassFillTop = Color(0xFF1E293B).copy(alpha = 0.72f),
-        glassFillBottom = Color(0xFF0F172A).copy(alpha = 0.58f),
+        bgTop = Color(0xFF0A0A0A),
+        bgBottom = Color(0xFF141414),
+        orbPrimary = Color(0xFF193CB8).copy(alpha = 0.28f),
+        orbSecondary = Color(0xFF2B7FFF).copy(alpha = 0.16f),
+        glassFillTop = Color(0xFF1F1F1F).copy(alpha = 0.68f),
+        glassFillBottom = Color(0xFF141414).copy(alpha = 0.56f),
+        glassFrostedTint = Color.White.copy(alpha = 0.045f),
+        glassSheenTop = Color.White.copy(alpha = 0.10f),
         glassBorderTop = Color.White.copy(alpha = 0.22f),
-        glassBorderBottom = Color.White.copy(alpha = 0.06f),
+        glassBorderBottom = Color.White.copy(alpha = 0.07f),
     )
 
     "ocean" -> GlassThemeSpec(
         id = "ocean",
         dark = false,
         scheme = lightColorScheme(
-            primary = Color(0xFF007A87),
+            primary = Color(0xFF0284C7),
             onPrimary = Color.White,
-            secondary = Color(0xFF0284C7),
+            secondary = Color(0xFF0EA5E9),
             onSecondary = Color.White,
-            background = Color(0xFFEAF4FB),
-            onBackground = Color(0xFF0F172A),
-            surface = Color(0xFFF6FBFF),
-            onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFDCEEFB),
-            onSurfaceVariant = Color(0xFF475569),
-            outline = Color(0xFF94A3B8),
-            outlineVariant = Color(0xFFCBD5E1),
+            background = Color(0xFFF0F6FC),
+            onBackground = Color(0xFF0F1D2E),
+            surface = Color(0xFFFAFDFF),
+            onSurface = Color(0xFF0F1D2E),
+            surfaceVariant = Color(0xFFE0ECF8),
+            onSurfaceVariant = Color(0xFF475F7A),
+            outline = Color(0xFFC2D8EE),
+            outlineVariant = Color(0xFFDCEEFB),
         ),
-        bgTop = Color(0xFFE5F2FC),
-        bgBottom = Color(0xFFF2F9FF),
-        orbPrimary = Color(0xFF007A87).copy(alpha = 0.22f),
-        orbSecondary = Color(0xFF38BDF8).copy(alpha = 0.26f),
-        glassFillTop = Color.White.copy(alpha = 0.78f),
-        glassFillBottom = Color(0xFFF0F8FF).copy(alpha = 0.56f),
-        glassBorderTop = Color.White.copy(alpha = 0.92f),
-        glassBorderBottom = Color(0xFF0284C7).copy(alpha = 0.14f),
+        bgTop = Color(0xFFE8F1FB),
+        bgBottom = Color(0xFFF5FAFF),
+        orbPrimary = Color(0xFF0284C7).copy(alpha = 0.20f),
+        orbSecondary = Color(0xFF0EA5E9).copy(alpha = 0.18f),
+        glassFillTop = Color(0xFFFAFDFF).copy(alpha = 0.76f),
+        glassFillBottom = Color(0xFFEEF6FC).copy(alpha = 0.58f),
+        glassFrostedTint = Color(0xFFE0F2FE).copy(alpha = 0.28f),
+        glassSheenTop = Color.White.copy(alpha = 0.65f),
+        glassBorderTop = Color.White.copy(alpha = 0.94f),
+        glassBorderBottom = Color(0xFF0284C7).copy(alpha = 0.18f),
     )
 
     "emerald" -> GlassThemeSpec(
@@ -107,53 +117,57 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
         dark = true,
         scheme = darkColorScheme(
             primary = Color(0xFF10B981),
-            onPrimary = Color(0xFF022C22),
-            secondary = Color(0xFF2DD4BF),
-            onSecondary = Color(0xFF042F2E),
-            background = Color(0xFF061611),
-            onBackground = Color(0xFFECFDF5),
-            surface = Color(0xFF0E251D),
-            onSurface = Color(0xFFF0FDF4),
-            surfaceVariant = Color(0xFF16352B),
-            onSurfaceVariant = Color(0xFFA7F3D0),
-            outline = Color(0xFF34D399).copy(alpha = 0.42f),
-            outlineVariant = Color(0xFF1E4D3E),
+            onPrimary = Color(0xFF051C14),
+            secondary = Color(0xFF34D399),
+            onSecondary = Color(0xFF051C14),
+            background = Color(0xFF0A1411),
+            onBackground = Color(0xFFE8F7F0),
+            surface = Color(0xFF101E19),
+            onSurface = Color(0xFFE8F7F0),
+            surfaceVariant = Color(0xFF182E26),
+            onSurfaceVariant = Color(0xFF94B8A9),
+            outline = Color(0xFF264439),
+            outlineVariant = Color(0xFF1C342B),
         ),
-        bgTop = Color(0xFF061611),
-        bgBottom = Color(0xFF0D241C),
-        orbPrimary = Color(0xFF10B981).copy(alpha = 0.28f),
-        orbSecondary = Color(0xFF14B8A6).copy(alpha = 0.22f),
-        glassFillTop = Color(0xFF133329).copy(alpha = 0.74f),
-        glassFillBottom = Color(0xFF0A2019).copy(alpha = 0.60f),
-        glassBorderTop = Color.White.copy(alpha = 0.20f),
-        glassBorderBottom = Color(0xFF34D399).copy(alpha = 0.08f),
+        bgTop = Color(0xFF0A1411),
+        bgBottom = Color(0xFF101E19),
+        orbPrimary = Color(0xFF10B981).copy(alpha = 0.24f),
+        orbSecondary = Color(0xFF34D399).copy(alpha = 0.15f),
+        glassFillTop = Color(0xFF162922).copy(alpha = 0.72f),
+        glassFillBottom = Color(0xFF0E1B16).copy(alpha = 0.58f),
+        glassFrostedTint = Color(0xFF34D399).copy(alpha = 0.055f),
+        glassSheenTop = Color(0xFFA7F3D0).copy(alpha = 0.11f),
+        glassBorderTop = Color(0xFFA7F3D0).copy(alpha = 0.24f),
+        glassBorderBottom = Color(0xFF264439).copy(alpha = 0.55f),
     )
 
     "sunset" -> GlassThemeSpec(
         id = "sunset",
         dark = true,
         scheme = darkColorScheme(
-            primary = Color(0xFFFB7185),
-            onPrimary = Color(0xFF4C0519),
-            secondary = Color(0xFFF59E0B),
-            onSecondary = Color(0xFF451A03),
-            background = Color(0xFF190C14),
-            onBackground = Color(0xFFFFF1F2),
-            surface = Color(0xFF291420),
-            onSurface = Color(0xFFFFF5F6),
-            surfaceVariant = Color(0xFF3A1D2E),
-            onSurfaceVariant = Color(0xFFFBCFE8),
-            outline = Color(0xFFFB7185).copy(alpha = 0.42f),
-            outlineVariant = Color(0xFF4A253A),
+            primary = Color(0xFFF97316),
+            onPrimary = Color(0xFFFFFAF5),
+            secondary = Color(0xFFFB923C),
+            onSecondary = Color(0xFF16101A),
+            background = Color(0xFF16101A),
+            onBackground = Color(0xFFF8F0F4),
+            surface = Color(0xFF201826),
+            onSurface = Color(0xFFF8F0F4),
+            surfaceVariant = Color(0xFF302338),
+            onSurfaceVariant = Color(0xFFBEA5BC),
+            outline = Color(0xFF483452),
+            outlineVariant = Color(0xFF382842),
         ),
-        bgTop = Color(0xFF190C14),
-        bgBottom = Color(0xFF27131F),
-        orbPrimary = Color(0xFFF43F5E).copy(alpha = 0.28f),
-        orbSecondary = Color(0xFFF59E0B).copy(alpha = 0.22f),
-        glassFillTop = Color(0xFF371C2C).copy(alpha = 0.72f),
-        glassFillBottom = Color(0xFF22101B).copy(alpha = 0.58f),
-        glassBorderTop = Color.White.copy(alpha = 0.20f),
-        glassBorderBottom = Color(0xFFFB7185).copy(alpha = 0.08f),
+        bgTop = Color(0xFF16101A),
+        bgBottom = Color(0xFF201826),
+        orbPrimary = Color(0xFFF97316).copy(alpha = 0.24f),
+        orbSecondary = Color(0xFFFB923C).copy(alpha = 0.15f),
+        glassFillTop = Color(0xFF2C2033).copy(alpha = 0.72f),
+        glassFillBottom = Color(0xFF1B1420).copy(alpha = 0.58f),
+        glassFrostedTint = Color(0xFFF97316).copy(alpha = 0.05f),
+        glassSheenTop = Color(0xFFFED7AA).copy(alpha = 0.10f),
+        glassBorderTop = Color(0xFFFED7AA).copy(alpha = 0.22f),
+        glassBorderBottom = Color(0xFF483452).copy(alpha = 0.55f),
     )
 
     "nord" -> GlassThemeSpec(
@@ -161,53 +175,61 @@ fun resolveGlassTheme(id: String): GlassThemeSpec = when (id) {
         dark = true,
         scheme = darkColorScheme(
             primary = Color(0xFF88C0D0),
-            onPrimary = Color(0xFF1E242E),
-            secondary = Color(0xFF81A1C1),
-            onSecondary = Color(0xFF1E242E),
-            background = Color(0xFF242933),
+            onPrimary = Color(0xFF1C222C),
+            secondary = Color(0xFF8FBCBB),
+            onSecondary = Color(0xFF1C222C),
+            background = Color(0xFF2E3440),
             onBackground = Color(0xFFECEFF4),
-            surface = Color(0xFF2E3440),
+            surface = Color(0xFF3B4252),
             onSurface = Color(0xFFECEFF4),
-            surfaceVariant = Color(0xFF3B4252),
-            onSurfaceVariant = Color(0xFFD8DEE9),
+            surfaceVariant = Color(0xFF434C5E),
+            onSurfaceVariant = Color(0xFFCBD4E1),
             outline = Color(0xFF4C566A),
             outlineVariant = Color(0xFF434C5E),
+            error = Color(0xFFBF616A),
+            onError = Color.White,
         ),
-        bgTop = Color(0xFF242933),
-        bgBottom = Color(0xFF2E3440),
-        orbPrimary = Color(0xFF88C0D0).copy(alpha = 0.24f),
-        orbSecondary = Color(0xFF5E81AC).copy(alpha = 0.26f),
-        glassFillTop = Color(0xFF3B4252).copy(alpha = 0.76f),
-        glassFillBottom = Color(0xFF2E3440).copy(alpha = 0.60f),
-        glassBorderTop = Color.White.copy(alpha = 0.22f),
-        glassBorderBottom = Color(0xFF88C0D0).copy(alpha = 0.08f),
+        bgTop = Color(0xFF2E3440),
+        bgBottom = Color(0xFF353C4A),
+        orbPrimary = Color(0xFF88C0D0).copy(alpha = 0.22f),
+        orbSecondary = Color(0xFF8FBCBB).copy(alpha = 0.16f),
+        glassFillTop = Color(0xFF434C5E).copy(alpha = 0.74f),
+        glassFillBottom = Color(0xFF3B4252).copy(alpha = 0.58f),
+        glassFrostedTint = Color(0xFFE5E9F0).copy(alpha = 0.055f),
+        glassSheenTop = Color(0xFFECEFF4).copy(alpha = 0.12f),
+        glassBorderTop = Color(0xFFECEFF4).copy(alpha = 0.24f),
+        glassBorderBottom = Color(0xFF4C566A).copy(alpha = 0.55f),
     )
 
     else -> GlassThemeSpec(
         id = "light",
         dark = false,
         scheme = lightColorScheme(
-            primary = Color(0xFF007A87),
-            onPrimary = Color.White,
-            secondary = Color(0xFF0EA5E9),
+            primary = Color(0xFF1447E6),
+            onPrimary = Color(0xFFEFF6FF),
+            secondary = Color(0xFF2B7FFF),
             onSecondary = Color.White,
-            background = Color(0xFFF1F5F9),
-            onBackground = Color(0xFF0F172A),
+            background = Color(0xFFFFFFFF),
+            onBackground = Color(0xFF0A0A0A),
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFE2E8F0),
-            onSurfaceVariant = Color(0xFF475569),
-            outline = Color(0xFF94A3B8),
-            outlineVariant = Color(0xFFCBD5E1),
+            onSurface = Color(0xFF0A0A0A),
+            surfaceVariant = Color(0xFFF5F5F5),
+            onSurfaceVariant = Color(0xFF737373),
+            outline = Color(0xFFE5E5E5),
+            outlineVariant = Color(0xFFF4F4F5),
+            error = Color(0xFFE7000B),
+            onError = Color.White,
         ),
-        bgTop = Color(0xFFEDF4FA),
-        bgBottom = Color(0xFFF8FAFC),
-        orbPrimary = Color(0xFF007A87).copy(alpha = 0.18f),
-        orbSecondary = Color(0xFF38BDF8).copy(alpha = 0.22f),
-        glassFillTop = Color.White.copy(alpha = 0.82f),
-        glassFillBottom = Color(0xFFF8FAFC).copy(alpha = 0.64f),
-        glassBorderTop = Color.White.copy(alpha = 0.95f),
-        glassBorderBottom = Color(0xFF94A3B8).copy(alpha = 0.20f),
+        bgTop = Color(0xFFF5F7FB),
+        bgBottom = Color(0xFFFFFFFF),
+        orbPrimary = Color(0xFF2B7FFF).copy(alpha = 0.16f),
+        orbSecondary = Color(0xFF1447E6).copy(alpha = 0.12f),
+        glassFillTop = Color.White.copy(alpha = 0.78f),
+        glassFillBottom = Color(0xFFF7F7F7).copy(alpha = 0.60f),
+        glassFrostedTint = Color(0xFFF5F5F5).copy(alpha = 0.35f),
+        glassSheenTop = Color.White.copy(alpha = 0.72f),
+        glassBorderTop = Color.White.copy(alpha = 0.96f),
+        glassBorderBottom = Color(0xFFE5E5E5).copy(alpha = 0.85f),
     )
 }
 
@@ -222,22 +244,22 @@ fun LiquidGlassBackdrop(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(spec.bgTop, spec.bgBottom))),
     ) {
-        // Ambient blurred luminous blobs behind translucent glass surfaces
+        // Diffused matte-glass ambient glow field behind frosted surfaces
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         renderEffect = RenderEffect
-                            .createBlurEffect(120f, 120f, Shader.TileMode.CLAMP)
+                            .createBlurEffect(140f, 140f, Shader.TileMode.CLAMP)
                             .asComposeRenderEffect()
                     }
                 },
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = (-60).dp, y = (-40).dp)
-                    .size(260.dp)
+                    .offset(x = (-70).dp, y = (-50).dp)
+                    .size(280.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
@@ -247,8 +269,8 @@ fun LiquidGlassBackdrop(
             )
             Box(
                 modifier = Modifier
-                    .offset(x = 180.dp, y = 260.dp)
-                    .size(300.dp)
+                    .offset(x = 170.dp, y = 260.dp)
+                    .size(320.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
@@ -272,19 +294,56 @@ fun LiquidGlassSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val fillBrush = Brush.verticalGradient(listOf(spec.glassFillTop, spec.glassFillBottom))
+    val sheenBrush = Brush.verticalGradient(listOf(spec.glassSheenTop, Color.Transparent))
     val rimBrush = Brush.linearGradient(listOf(spec.glassBorderTop, spec.glassBorderBottom))
 
     Surface(
-        modifier = modifier
-            .clip(shape)
-            .background(fillBrush)
-            .border(BorderStroke(1.dp, rimBrush), shape),
+        modifier = modifier.clip(shape),
         shape = shape,
         color = Color.Transparent,
         contentColor = spec.scheme.onSurface,
         tonalElevation = elevation,
         shadowElevation = elevation,
     ) {
-        Column(content = content)
+        Box {
+            // Frosted matte under-layer (blurred highlights + subtle frost scattering)
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(fillBrush)
+                    .graphicsLayer {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            renderEffect = RenderEffect
+                                .createBlurEffect(42f, 42f, Shader.TileMode.CLAMP)
+                                .asComposeRenderEffect()
+                        }
+                    },
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(spec.glassFrostedTint)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(spec.sheenGlowColor(), Color.Transparent),
+                            center = Offset(size.width * 0.22f, size.height * 0.12f),
+                            radius = maxOf(size.width, size.height) * 0.7f,
+                        ),
+                    )
+                }
+            }
+
+            // Crisp top specular frost edge + outer refractive border
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(sheenBrush)
+                    .border(BorderStroke(1.dp, rimBrush), shape),
+            )
+
+            // Foreground content remains unblurred and high-contrast
+            Column(content = content)
+        }
     }
 }
+
+private fun GlassThemeSpec.sheenGlowColor(): Color =
+    if (dark) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.42f)

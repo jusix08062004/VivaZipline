@@ -100,7 +100,7 @@ func (m *Model) page(c ui.C) {
 				})
 		}
 
-		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.Pair.Open || m.ExtGuideOpen {
+		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.UpdateModalOpen || m.ClearConfirmOpen || m.Pair.Open || m.ExtGuideOpen {
 			scrimCol := gfx.RGBA(15, 23, 42, 0.44)
 			if m.Dark {
 				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
@@ -116,10 +116,17 @@ func (m *Model) page(c ui.C) {
 		m.paintAddModal(c)
 		m.paintSettingsModal(c)
 		m.paintAboutModal(c)
+		m.paintUpdateModal(c)
+		m.paintClearHistoryModal(c)
 		m.paintPairModal(c)
 		m.paintExtGuideModal(c)
 
 		ui.Toasts(c, &m.Toaster)
+		if id, ok := m.Toaster.Acted(); ok && id == m.updateToastID {
+			c.After(func() {
+				m.BeginUpdateInModal()
+			})
+		}
 	})
 }
 

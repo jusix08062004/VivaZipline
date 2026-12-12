@@ -192,6 +192,32 @@ func sendPlatformNotification(a *app.Application, m *Model, title, body, fullPat
 	_ = app.SendNotification(app.Notification{Title: title, Body: body})
 }
 
+func sendUpdateNotification(a *app.Application, m *Model, title, body string) {
+	initPlatformNotifications()
+	t := m.T()
+	onActivate := func(_ string) {
+		m.Post(func() {
+			if m.MainWindow != nil {
+				m.MainWindow.Show()
+			}
+			m.BeginUpdateInModal()
+		})
+	}
+	if toastDonePNGPath != "" {
+		xmlStr := buildUpdateToastXML(title, body, toastDonePNGPath, t.UpdateNow)
+		if err := showWindowsWinRTToast(windowsAppUserModelID, xmlStr, onActivate); err == nil {
+			return
+		}
+	}
+	if a != nil {
+		_, _ = a.ShowNotification(app.Notification{Title: title, Body: body}, app.NotificationEvents{
+			OnActivate: func() {
+				onActivate("update")
+			},
+		})
+	}
+}
+
 func registerWindowsAUMIDRegistry(aumid, displayName, iconPNGPath string) error {
 	const hkeyCurrentUser = uintptr(0x80000001)
 	const keySetValue = 0x0002
