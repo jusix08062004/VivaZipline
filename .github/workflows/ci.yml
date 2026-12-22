@@ -140,9 +140,9 @@ jobs:
           go build -tags vivahead -o build/VivaZipline-headless.exe .
 
   test-macos:
-    name: Test & Build (macos-15)
+    name: Test & Build (macos-15-intel)
     if: ${{ !inputs.skip_macos }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - name: Checkout repository
