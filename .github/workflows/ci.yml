@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main, master]
   workflow_call:
+    inputs:
+      skip_macos:
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -56,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -106,14 +111,6 @@ jobs:
           go tool viva vet
           go test -v -count=1 ./...
 
-      - name: Run test suite (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          go vet ./...
-          go tool viva vet
-          go test -v -count=1 -timeout=4m ./...
-          go test -race -count=1 -timeout=3m ./internal/engine ./internal/utp ./internal/bridge ./internal/pac ./internal/httpauth
-
       - name: Build release & headless binaries (Linux amd64)
         if: runner.os == 'Linux'
         run: |
@@ -142,8 +139,29 @@ jobs:
           go tool viva build -target windows -arch amd64 -o build/VivaZipline-windows-amd64.exe
           go build -tags vivahead -o build/VivaZipline-headless.exe .
 
+  test-macos:
+    name: Test & Build (macos-15)
+    if: ${{ !inputs.skip_macos }}
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run test suite (macOS)
+        run: |
+          go vet ./...
+          go tool viva vet
+          go test -v -count=1 -timeout=4m ./...
+          go test -race -count=1 -timeout=3m ./internal/engine ./internal/utp ./internal/bridge ./internal/pac ./internal/httpauth
+
       - name: Build release & headless binaries (macOS arm64 & amd64)
-        if: runner.os == 'macOS'
         run: |
           mkdir -p build
           go tool viva build -target darwin -arch arm64 -o build/VivaZipline-darwin-arm64
