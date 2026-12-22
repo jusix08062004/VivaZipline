@@ -20,6 +20,7 @@ func registerDesktopEnhancementPacks() {
 		SettingsGroupFolders  string
 		SettingsResetGroups   string
 		SettingsTabGroups     string
+		AboutChangelogHeader  string
 	}
 
 	en := extraStrings{
@@ -41,6 +42,7 @@ func registerDesktopEnhancementPacks() {
 		SettingsGroupFolders:  "Category folders & file extensions",
 		SettingsResetGroups:   "Reset defaults",
 		SettingsTabGroups:     "Grouping",
+		AboutChangelogHeader:  "Changelog",
 	}
 
 	ru := extraStrings{
@@ -62,6 +64,7 @@ func registerDesktopEnhancementPacks() {
 		SettingsGroupFolders:  "Папки категорий и расширения файлов",
 		SettingsResetGroups:   "Сбросить",
 		SettingsTabGroups:     "Группировка",
+		AboutChangelogHeader:  "История версий",
 	}
 
 	packs := map[string]extraStrings{
@@ -196,5 +199,10 @@ func registerDesktopEnhancementPacks() {
 		p.SettingsGroupFolders = ex.SettingsGroupFolders
 		p.SettingsResetGroups = ex.SettingsResetGroups
 		p.SettingsTabGroups = ex.SettingsTabGroups
+		if ex.AboutChangelogHeader != "" {
+			p.AboutChangelogHeader = ex.AboutChangelogHeader
+		} else {
+			p.AboutChangelogHeader = en.AboutChangelogHeader
+		}
 	}
 }

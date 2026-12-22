@@ -103,7 +103,7 @@ func appDataDir() string {
 	if cfg == "" {
 		cfg, _ = os.UserHomeDir()
 	}
-	return filepath.Join(cfg, "Zipline")
+	return filepath.Join(cfg, "VivaZipline")
 }
 
 func runFilePath(dir string) string { return filepath.Join(dir, "run.json") }

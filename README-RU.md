@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/Website-VivaZipline-1447e6?style=flat-square" alt="Сайт проекта" />
   </a>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/release-v0.4.19-0ea5e9?style=flat-square" alt="Релиз v0.4.19" />
+    <img src="https://img.shields.io/badge/release-v0.4.20-0ea5e9?style=flat-square" alt="Релиз v0.4.20" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />

@@ -213,6 +213,7 @@ type Strings struct {
 	PairAllow             string
 	PairDeny              string
 	AboutLinksHeader      string
+	AboutChangelogHeader  string
 	AboutRepo             string
 	AboutAuthor           string
 	AboutLicense          string

@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.19";
+export const APP_VERSION = "0.4.20";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,24 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.20",
+    date: "2026-12-22",
+    sections: [
+      {
+        headingEn: "Built-in Changelog & Storage",
+        headingRu: "История версий в приложении и профиль",
+        itemsEn: [
+          "Added a built-in Changelog section directly inside the About dialog (Desktop & Android).",
+          "Updated application settings and cache storage path to `VivaZipline`.",
+        ],
+        itemsRu: [
+          "Добавлен встроенный раздел Changelog (история версий) прямо в окне «О программе» на ПК и Android.",
+          "Путь хранения настроек и кэша программы приведён к директории `VivaZipline`.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.19",
     date: "2026-12-13",

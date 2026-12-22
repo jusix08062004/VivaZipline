@@ -1117,6 +1117,7 @@ private fun SettingsTabContent(
     var checking by remember { mutableStateOf(false) }
     var themeSheetOpen by remember { mutableStateOf(false) }
     var langSheetOpen by remember { mutableStateOf(false) }
+    var changelogSheetOpen by remember { mutableStateOf(false) }
     var langQuery by remember { mutableStateOf("") }
 
     val themeSwatches = listOf(
@@ -1533,7 +1534,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.19" }}",
+                            text = "v${version.ifBlank { "0.4.20" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1607,12 +1608,134 @@ private fun SettingsTabContent(
                         Text(if (checking) str.checkingUpdates else str.checkUpdates)
                     }
                     OutlinedButton(
+                        onClick = { changelogSheetOpen = true },
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text(str.changelogTitle)
+                    }
+                    OutlinedButton(
                         onClick = { openExternalUrl(context, "https://github.com/jusix08062004/VivaZipline") },
                         shape = RoundedCornerShape(14.dp),
                     ) {
                         Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("GitHub")
+                    }
+                }
+            }
+        }
+
+        if (changelogSheetOpen) {
+            val isRu = settings.lang == "ru"
+            val changelogEntries = remember(isRu) {
+                if (isRu) {
+                    listOf(
+                        Triple(
+                            "v0.4.20",
+                            "2026-12-22",
+                            listOf(
+                                "Добавлен встроенный раздел истории версий (Changelog) в окно «О программе».",
+                                "Путь хранения настроек и кэша профиля приведён к директории VivaZipline.",
+                            ),
+                        ),
+                        Triple(
+                            "v0.4.19",
+                            "2026-12-13",
+                            listOf(
+                                "Обновлён выбор темы и языка в настройках и устранено наложение уведомлений.",
+                                "Повышена чёткость границ и разделителей во всех 6 темах оформления.",
+                            ),
+                        ),
+                        Triple(
+                            "v0.4.18",
+                            "2026-12-12",
+                            listOf(
+                                "Улучшена стабильность движка, автогруппировка и поддержка Split APK.",
+                            ),
+                        ),
+                    )
+                } else {
+                    listOf(
+                        Triple(
+                            "v0.4.20",
+                            "2026-12-22",
+                            listOf(
+                                "Added a built-in Changelog section in About VivaZipline.",
+                                "Unified application data and settings directory naming under VivaZipline.",
+                            ),
+                        ),
+                        Triple(
+                            "v0.4.19",
+                            "2026-12-13",
+                            listOf(
+                                "Redesigned theme & language pickers and prevented Toast stacking.",
+                                "Strengthened border and divider visibility across all 6 themes.",
+                            ),
+                        ),
+                        Triple(
+                            "v0.4.18",
+                            "2026-12-12",
+                            listOf(
+                                "Improved engine stability, auto-grouping, and signed Split APKs.",
+                            ),
+                        ),
+                    )
+                }
+            }
+            ModalBottomSheet(
+                onDismissRequest = { changelogSheetOpen = false },
+                containerColor = spec.scheme.surface,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(str.changelogTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    changelogEntries.forEachIndexed { idx, (ver, date, items) ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = spec.scheme.surfaceVariant.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, spec.scheme.outlineVariant),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (idx == 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else spec.scheme.surface,
+                                    ) {
+                                        Text(
+                                            text = ver,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (idx == 0) MaterialTheme.colorScheme.primary else spec.scheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = date,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                items.forEach { line ->
+                                    Text(
+                                        text = "• $line",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

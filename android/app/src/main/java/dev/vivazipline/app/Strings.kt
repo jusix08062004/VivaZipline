@@ -109,6 +109,7 @@ data class MobileStrings(
     val notifReady: String,
     val notifPauseAll: String,
     val settingsSaved: String,
+    val changelogTitle: String = "Changelog",
 )
 
 private val baseEnglish = MobileStrings(
@@ -261,6 +262,7 @@ private val packs: Map<String, MobileStrings> = mapOf(
         notifReady = "Готово к работе",
         notifPauseAll = "Пауза всем",
         settingsSaved = "Настройки сохранены",
+        changelogTitle = "История версий",
     ),
     "uz" to baseEnglish.copy(
         navDownloads = "Yuklamalar",

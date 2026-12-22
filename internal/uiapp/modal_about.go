@@ -9,10 +9,11 @@ import (
 )
 
 const (
-	repoURL     = "https://github.com/jusix08062004/VivaZipline"
-	authorURL   = "https://github.com/jusix08062004"
-	licenseURL  = "https://github.com/jusix08062004/VivaZipline/blob/main/LICENSE"
-	vivaRepoURL = "https://github.com/vivaui/viva"
+	repoURL      = "https://github.com/jusix08062004/VivaZipline"
+	authorURL    = "https://github.com/jusix08062004"
+	licenseURL   = "https://github.com/jusix08062004/VivaZipline/blob/main/LICENSE"
+	vivaRepoURL  = "https://github.com/vivaui/viva"
+	changelogURL = "https://jusix08062004.github.io/VivaZipline/#/changelog"
 )
 
 func (m *Model) paintAboutModal(c ui.C) {
@@ -22,28 +23,35 @@ func (m *Model) paintAboutModal(c ui.C) {
 	isChecking := upd != nil && upd.Checking
 	isBusy := isChecking || (upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing"))
 
-	modalH := min(float32(590), max(c.Bounds().Height-48, 320))
+	modalH := min(float32(650), max(c.Bounds().Height-36, 320))
 	ui.Modal(c, &m.AboutOpen, t.AboutTitle, ui.ModalSpec{
 		Width:  560,
 		Height: modalH,
 	}, func() {
 		ui.Scroll(c).Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
-			ui.Column(c).FillWidth().Center().Gap(10).PadY(4).Children(func() {
-				ui.Image(c, m.AppIconBitmap()).Size(72, 72)
-				ui.Text(c, "VivaZipline").FontSize(21).Bold().Color(theme.Foreground)
-				ui.Text(c, AppVersion+" • "+engine.VersionText()).
-					FontSize(12).
-					Mono().
-					Color(theme.Foreground.WithAlpha(0.88)).
-					Background(theme.Muted).
-					Radius(6).
-					PadX(10).
-					PadY(4)
-				ui.Paragraph(c, t.AboutDesc, 4).
-					FontSize(13).
-					Color(theme.Foreground.WithAlpha(0.88)).
-					TextCenter().
-					FillWidth()
+			ui.Column(c).FillWidth().Gap(10).PadY(2).Children(func() {
+				ui.Row(c).FillWidth().Gap(14).Items(ui.Center).Children(func() {
+					ui.Image(c, m.AppIconBitmap()).Size(56, 56)
+					ui.Column(c).Grow(1).Gap(4).Items(ui.Start).Children(func() {
+						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.Text(c, "VivaZipline").FontSize(20).Bold().Color(theme.Foreground)
+							ui.Text(c, AppVersion).
+								FontSize(11).
+								Bold().
+								Mono().
+								Color(theme.Primary).
+								Background(theme.Primary.WithAlpha(0.14)).
+								Radius(6).
+								PadX(8).
+								PadY(3)
+						})
+						ui.Text(c, engine.VersionText()).FontSize(11).Mono().Muted()
+						ui.Paragraph(c, t.AboutDesc, 3).
+							FontSize(12).
+							Color(theme.Foreground.WithAlpha(0.86)).
+							FillWidth()
+					})
+				})
 
 				m.paintUpdateCard(c, upd)
 
@@ -102,6 +110,8 @@ func (m *Model) paintAboutModal(c ui.C) {
 							}
 						})
 					})
+
+				m.paintAboutChangelogCard(c)
 			})
 		})
 	}, func() {
@@ -332,4 +342,129 @@ func (m *Model) paintUpdateModal(c ui.C) {
 			m.UpdateModalOpen = false
 		}
 	})
+}
+
+type aboutChangelogEntry struct {
+	Version string
+	Date    string
+	Items   []string
+}
+
+func aboutChangelogEntries(lang string) []aboutChangelogEntry {
+	if lang == "ru" {
+		return []aboutChangelogEntry{
+			{
+				Version: "v0.4.20",
+				Date:    "2026-12-22",
+				Items: []string{
+					"Добавлен встроенный раздел истории версий (Changelog) в окно «О программе».",
+					"Путь хранения настроек и кэша профиля приведён к директории VivaZipline.",
+				},
+			},
+			{
+				Version: "v0.4.19",
+				Date:    "2026-12-13",
+				Items: []string{
+					"Устранён показ окна при тихом автозапуске Windows (--nowindow).",
+					"Повышена чёткость границ и разделителей во всех 6 темах оформления.",
+					"Обновлён выбор темы и языка в настройках Android и убрано наложение Toast.",
+				},
+			},
+			{
+				Version: "v0.4.18",
+				Date:    "2026-12-12",
+				Items: []string{
+					"Исправлено открытие файлов через ShellExecuteW, добавлено расширенное контекстное меню и автогруппировка по папкам.",
+					"Снижено потребление памяти в BitTorrent и добавлено модальное окно прогресса автообновления.",
+				},
+			},
+		}
+	}
+	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.20",
+			Date:    "2026-12-22",
+			Items: []string{
+				"Added a built-in Changelog section inside the About dialog.",
+				"Unified application settings and cache storage path under VivaZipline.",
+			},
+		},
+		{
+			Version: "v0.4.19",
+			Date:    "2026-12-13",
+			Items: []string{
+				"Eliminated the brief startup window flash on silent Windows autostart (--nowindow).",
+				"Strengthened border and divider contrast across all 6 desktop and Android themes.",
+				"Redesigned Android theme and language selectors and prevented Toast stacking.",
+			},
+		},
+		{
+			Version: "v0.4.18",
+			Date:    "2026-12-12",
+			Items: []string{
+				"Fixed Windows file opening via ShellExecuteW, expanded context menu, and added category folder auto-grouping.",
+				"Reduced BitTorrent memory footprint and added an in-app update progress modal.",
+			},
+		},
+	}
+}
+
+func (m *Model) paintAboutChangelogCard(c ui.C) {
+	t := m.T()
+	theme := c.Theme()
+	entries := aboutChangelogEntries(m.Lang)
+
+	ui.Column(c).
+		FillWidth().
+		Items(ui.Start).
+		Pad(14).
+		Gap(10).
+		Radius(10).
+		Background(theme.Muted.WithAlpha(0.45)).
+		Border(1, theme.Border).
+		Children(func() {
+			ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
+				ui.Text(c, t.AboutChangelogHeader).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+				webBtn := ui.Button(c, t.UpdateOpenRelease).
+					Icon(iconExternal).
+					Ghost().
+					XSmall().
+					Tooltip(changelogURL)
+				if hoverScaleIcon(c, webBtn, 0.12).Clicked() {
+					c.After(func() { m.openExternalURL(changelogURL) })
+				}
+			})
+
+			for idx, entry := range entries {
+				if idx > 0 {
+					ui.Divider(c)
+				}
+				ui.Column(c).FillWidth().Gap(4).Children(func() {
+					ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+						verBg := theme.Muted
+						verFg := theme.Foreground
+						if idx == 0 {
+							verBg = theme.Primary.WithAlpha(0.16)
+							verFg = theme.Primary
+						}
+						ui.Text(c, entry.Version).
+							FontSize(11).
+							Bold().
+							Mono().
+							Color(verFg).
+							Background(verBg).
+							Radius(5).
+							PadX(7).
+							PadY(2)
+						ui.Text(c, entry.Date).FontSize(11).Muted()
+					})
+					for _, note := range entry.Items {
+						ui.Paragraph(c, "• "+note, 3).
+							FontSize(11).
+							Color(theme.Foreground.WithAlpha(0.84)).
+							FillWidth()
+					}
+				})
+			}
+		})
 }
