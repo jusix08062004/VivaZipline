@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.20";
+export const APP_VERSION = "0.4.21";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,22 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.21",
+    date: "2026-12-23",
+    sections: [
+      {
+        headingEn: "Android UI Polish",
+        headingRu: "Улучшение интерфейса Android",
+        itemsEn: [
+          "Aligned Check Updates, Changelog, and GitHub buttons cleanly inside the Android About card.",
+        ],
+        itemsRu: [
+          "Исправлено выравнивание кнопок «Проверить обновления», «История версий» и GitHub в разделе «О программе» на Android.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.20",
     date: "2026-12-22",

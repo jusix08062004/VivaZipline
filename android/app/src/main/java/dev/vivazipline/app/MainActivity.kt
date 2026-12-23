@@ -1534,7 +1534,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.20" }}",
+                            text = "v${version.ifBlank { "0.4.21" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1658,6 +1658,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.21",
+                            "2026-12-23",
+                            listOf(
+                                "Исправлено выравнивание кнопок «Проверить обновления», «История версий» и GitHub в разделе «О программе».",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.20",
                             "2026-12-22",
                             listOf(
@@ -1683,6 +1690,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.21",
+                            "2026-12-23",
+                            listOf(
+                                "Aligned Check Updates, Changelog, and GitHub buttons inside the About card.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.20",
                             "2026-12-22",

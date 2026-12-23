@@ -1228,7 +1228,7 @@ func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
 	assertLayoutClean(t, driver, "about-links-and-libs")
-	if !hasLabel(driver, m.T().AboutChangelogHeader) || !hasLabel(driver, "v0.4.20") {
+	if !hasLabel(driver, m.T().AboutChangelogHeader) || !hasLabel(driver, aboutChangelogEntries(m.Lang)[0].Version) {
 		t.Fatal("expected Changelog section and latest version inside About modal")
 	}
 	if hasLabel(driver, "purego") {
