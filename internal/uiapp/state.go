@@ -362,7 +362,7 @@ func (m *Model) syncSystemIcons() {
 	}
 }
 
-// Theme returns the active Viva theme (ui.DarkTheme or ui.LightTheme).
+// Theme returns the active Viva theme (gfx.DarkThemeBlue or gfx.LightThemeBlue).
 func (m *Model) Theme() ui.Theme {
 	return m.ThemeVal
 }

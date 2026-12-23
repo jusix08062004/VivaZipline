@@ -9,19 +9,19 @@ import (
 	"vivazipline/internal/engine"
 )
 
-func (m *Model) paintDownloadWorkspace(c ui.C) {
+func (m *Model) paintDownloadWorkspace() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
-	ws := ui.Column(c).Grow(1).FillHeight().Pad(14).Gap(10).Hit(ui.ID(c), "Downloads Workspace")
+	ws := ui.Column().Grow(1).FillHeight().Pad(14).Gap(10).Hit(ui.ID(), "Downloads Workspace")
 	ws.Children(func() {
 		// Summary bar
-		ui.Row(c).FillWidth().Height(30).Gap(10).Items(ui.Center).Children(func() {
-			ui.Text(c, fmt.Sprintf(t.DownloadsCountFmt, len(m.FilteredRows))).FontSize(12).Bold()
-			ui.Text(c, "•").FontSize(12).Muted()
-			ui.Text(c, t.SpeedLabel+": "+m.TotalSpeedStr).FontSize(12).Mono().Color(theme.Primary)
+		ui.Row().FillWidth().Height(30).Gap(10).Items(ui.Center).Children(func() {
+			ui.Text(fmt.Sprintf(t.DownloadsCountFmt, len(m.FilteredRows))).FontSize(12).Bold()
+			ui.Text("•").FontSize(12).Muted()
+			ui.Text(t.SpeedLabel + ": " + m.TotalSpeedStr).FontSize(12).Mono().Color(theme.Primary)
 			if m.Snap.SpeedLimitOn {
-				ui.Text(c, fmt.Sprintf(t.LimitFmt, m.Snap.SpeedLimitKB)).
+				ui.Text(fmt.Sprintf(t.LimitFmt, m.Snap.SpeedLimitKB)).
 					FontSize(11).
 					Color(theme.AccentForeground).
 					Background(theme.Accent).
@@ -29,25 +29,25 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 					PadX(8).
 					PadY(2)
 			}
-			ui.Spacer(c)
+			ui.Spacer()
 			if m.SelectedID != "" && !m.DetailOpen {
-				detBtn := ui.Button(c, t.CtxToggleDetails).Icon(iconExternal).Outline().XSmall().Tooltip(t.Details + shortcutHint("I"))
-				if hoverScaleIcon(c, detBtn, 0.14).Clicked() {
+				detBtn := ui.Button(t.CtxToggleDetails).Icon(iconExternal).Outline().XSmall().Tooltip(t.Details + shortcutHint("I"))
+				if hoverScaleIcon(detBtn, 0.14).Clicked() {
 					m.DetailOpen = true
 				}
 			}
 		})
 
 		if len(m.FilteredRows) == 0 {
-			ui.Column(c).Grow(1).FillWidth().Center().Gap(12).Children(func() {
-				ui.Image(c, m.AppIconBitmap()).Size(64, 64).Radius(14)
-				ui.Text(c, t.EmptyTitle).FontSize(17).Bold().Color(theme.Foreground)
-				ui.Paragraph(c, t.EmptySubtitle, 2).
+			ui.Column().Grow(1).FillWidth().Center().Gap(12).Children(func() {
+				ui.Image(m.AppIconBitmap()).Size(64, 64).Radius(14)
+				ui.Text(t.EmptyTitle).FontSize(17).Bold().Color(theme.Foreground)
+				ui.Paragraph(t.EmptySubtitle, 2).
 					FontSize(13).
 					Color(theme.Foreground.WithAlpha(0.78)).
 					TextCenter().
 					MaxWidth(560)
-				emptyAddBtn := ui.Button(c, t.AddLink).
+				emptyAddBtn := ui.Button(t.AddLink).
 					Icon(iconPlus).
 					ButtonRecipe(softPrimaryButtonRecipe).
 					Transition().
@@ -56,7 +56,7 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 					Gap(8).
 					Radius(8).
 					Tooltip(shortcutLabel("N"))
-				if hoverScaleIcon(c, emptyAddBtn, 0.12).Clicked() {
+				if hoverScaleIcon(emptyAddBtn, 0.12).Clicked() {
 					m.OpenAddModal("", "", "")
 				}
 			})
@@ -64,14 +64,14 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 		}
 
 		// Built-in virtualized scrollable list with keyboard navigation & typeahead
-		dlList := ui.List(c, &m.List, len(m.FilteredRows), m.paintDownloadListRow).
+		dlList := ui.List(&m.List, len(m.FilteredRows), m.paintDownloadListRow).
 			Label(t.Categories).
 			Scrollbars().
 			Grow(1).
 			FillWidth().
 			Gap(6)
 		if dlList.Shortcut(0, "delete") {
-			c.After(func() {
+			ui.After(func() {
 				m.DeleteSelected()
 			})
 		}
@@ -91,8 +91,8 @@ func (m *Model) paintDownloadWorkspace(c ui.C) {
 		}
 	})
 
-	ui.ContextMenu(c, ws, func(menu *ui.MenuItems) {
-		m.fillWorkspaceMenuItems(c, menu)
+	ui.ContextMenu(ws, func(menu *ui.MenuItems) {
+		m.fillWorkspaceMenuItems(menu)
 	})
 }
 
@@ -110,10 +110,9 @@ func (m *Model) openDownloadFileAsync(id string) {
 }
 
 func (m *Model) paintDownloadListRow(row ui.ListRow) {
-	c := row.C
 	t := m.T()
-	theme := c.Theme()
-	canvas := c.Canvas()
+	theme := ui.PageTheme()
+	canvas := ui.Canvas()
 	r := m.FilteredRows[row.Index]
 	selected := m.SelectedID == r.View.ID || row.Current()
 
@@ -147,23 +146,23 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 		Children(func() {
 			// File type tile
 			tileBg := theme.Muted.Mix(theme.Primary, selT*0.16)
-			ui.Row(c).
+			ui.Row().
 				Size(40, 40).
 				Radius(9).
 				Background(tileBg).
 				Center().
 				Children(func() {
-					ui.Text(c, r.IconTag).FontSize(11).Bold().Mono().Color(theme.Primary)
+					ui.Text(r.IconTag).FontSize(11).Bold().Mono().Color(theme.Primary)
 				})
 
 			// Name, status pill, animated progress bar, metadata
-			ui.Column(c).Grow(1).Gap(5).Children(func() {
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+			ui.Column().Grow(1).Gap(5).Children(func() {
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
 					name := r.View.Name
 					if name == "" {
 						name = r.View.URL
 					}
-					ui.Text(c, name).FontSize(13).Bold().Grow(1).Ellipsis()
+					ui.Text(name).FontSize(13).Bold().Grow(1).Ellipsis()
 
 					statusCol := theme.MutedForeground
 					statusBg := theme.Muted
@@ -178,7 +177,7 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 						statusCol = theme.DangerForeground
 						statusBg = theme.Danger
 					}
-					ui.Text(c, r.StatusText).
+					ui.Text(r.StatusText).
 						FontSize(10).
 						Bold().
 						Color(statusCol).
@@ -188,8 +187,8 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 						PadY(2)
 				})
 
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					prog := ui.Progress(c, progT).Grow(1).Height(6)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					prog := ui.Progress(progT).Grow(1).Height(6)
 					switch {
 					case r.Indet:
 						prog.Indeterminate()
@@ -198,7 +197,7 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 					case r.View.Status == engine.StError:
 						prog.Status(ui.StatusDanger)
 					}
-					ui.Text(c, r.PctText).
+					ui.Text(r.PctText).
 						FontSize(12).
 						Mono().
 						Bold().
@@ -209,40 +208,40 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 
 				metaCol := theme.Foreground.WithAlpha(0.80)
 				dotCol := theme.Foreground.WithAlpha(0.55)
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Text(c, r.SizeText).FontSize(12).Color(metaCol).Mono()
-					ui.Text(c, "•").FontSize(12).Color(dotCol)
-					ui.Text(c, r.SpeedText).FontSize(12).Mono().Color(theme.Foreground)
-					ui.Text(c, "•").FontSize(12).Color(dotCol)
-					ui.Text(c, t.ETALabel+" "+r.ETAText).FontSize(12).Color(metaCol).Mono()
-					ui.Text(c, "•").FontSize(12).Color(dotCol)
-					ui.Text(c, r.ThreadText).FontSize(12).Color(metaCol).Ellipsis()
-					ui.Spacer(c)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Text(r.SizeText).FontSize(12).Color(metaCol).Mono()
+					ui.Text("•").FontSize(12).Color(dotCol)
+					ui.Text(r.SpeedText).FontSize(12).Mono().Color(theme.Foreground)
+					ui.Text("•").FontSize(12).Color(dotCol)
+					ui.Text(t.ETALabel + " " + r.ETAText).FontSize(12).Color(metaCol).Mono()
+					ui.Text("•").FontSize(12).Color(dotCol)
+					ui.Text(r.ThreadText).FontSize(12).Color(metaCol).Ellipsis()
+					ui.Spacer()
 					if r.View.Error != "" {
-						ui.Text(c, r.View.Error).FontSize(12).Color(theme.Danger).MaxWidth(240).Ellipsis()
+						ui.Text(r.View.Error).FontSize(12).Color(theme.Danger).MaxWidth(240).Ellipsis()
 					}
 				})
 			})
 
 			// Per-row action menu button
-			menuOpen := ui.State[bool](c, "row-menu")
-			menuBtn := ui.Button(c, t.Details).Icon(iconMore).Ghost().XSmall().IconOnly().Tooltip(t.Details)
+			menuOpen := ui.State[bool]("row-menu")
+			menuBtn := ui.Button(t.Details).Icon(iconMore).Ghost().XSmall().IconOnly().Tooltip(t.Details)
 			if menuBtn.Clicked() {
 				m.SelectedID = r.View.ID
 				*menuOpen = !*menuOpen
 			}
-			ui.Menu(c, menuBtn, menuOpen, func(menu *ui.MenuItems) {
-				m.fillRowMenuItems(c, menu, r.View)
+			ui.Menu(menuBtn, menuOpen, func(menu *ui.MenuItems) {
+				m.fillRowMenuItems(menu, r.View)
 			})
 		})
 
-	ui.ContextMenu(c, row.Element, func(menu *ui.MenuItems) {
+	ui.ContextMenu(row.Element, func(menu *ui.MenuItems) {
 		m.SelectedID = r.View.ID
-		m.fillRowMenuItems(c, menu, r.View)
+		m.fillRowMenuItems(menu, r.View)
 	})
 }
 
-func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
+func (m *Model) fillRowMenuItems(menu *ui.MenuItems, dl engine.DLView) {
 	t := m.T()
 	isRun := dl.Status == engine.StDownloading || dl.Status == engine.StConnecting || dl.Status == engine.StQueued
 	toggleLbl := t.CtxResume
@@ -274,7 +273,7 @@ func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
 		go m.Manager.RevealDownloadFile(id)
 	}
 	if menu.Item(t.CtxToggleDetails).Icon(iconInfo).Keys(ui.Primary, "i").Clicked() {
-		c.After(func() {
+		ui.After(func() {
 			if m.SelectedID != dl.ID {
 				m.SelectedID = dl.ID
 				m.DetailOpen = true
@@ -285,13 +284,13 @@ func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
 	}
 	if menu.Item(t.CtxOpenWindow).Icon(iconExternal).Clicked() {
 		m.SelectedID = dl.ID
-		c.After(func() {
+		ui.After(func() {
 			m.OpenInspectorWindow()
 		})
 	}
 	if menu.Item(t.CtxCopyURL).Icon(iconLink).Clicked() && m.Manager != nil {
 		if u := m.Manager.DownloadURL(dl.ID); u != "" {
-			c.After(func() {
+			ui.After(func() {
 				_ = copyClipboardText(u)
 				m.ShowToast(t.CtxCopyURL)
 			})
@@ -309,7 +308,7 @@ func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
 
 	if menu.Item(t.CtxDelete).Icon(iconTrash).Keys(0, "delete").Destructive().Clicked() {
 		id := dl.ID
-		c.After(func() {
+		ui.After(func() {
 			if m.SelectedID == id {
 				m.DeleteSelected()
 			} else if m.Manager != nil {
@@ -320,7 +319,7 @@ func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
 	if dl.Status == engine.StCompleted {
 		if menu.Item(t.CtxDeleteFile).Icon(iconTrash).Destructive().Clicked() && m.Manager != nil {
 			id := dl.ID
-			c.After(func() {
+			ui.After(func() {
 				if m.SelectedID == id {
 					m.SelectedID = ""
 					m.DetailOpen = false
@@ -330,26 +329,26 @@ func (m *Model) fillRowMenuItems(c ui.C, menu *ui.MenuItems, dl engine.DLView) {
 		}
 	}
 
-	m.appendGlobalHistoryMenuItems(c, menu)
+	m.appendGlobalHistoryMenuItems(menu)
 }
 
-func (m *Model) fillWorkspaceMenuItems(c ui.C, menu *ui.MenuItems) {
+func (m *Model) fillWorkspaceMenuItems(menu *ui.MenuItems) {
 	t := m.T()
 	if menu.Item(t.AddLink).Icon(iconPlus).Keys(ui.Primary, "n").Clicked() {
-		c.After(func() {
+		ui.After(func() {
 			m.OpenAddModal("", "", "")
 		})
 	}
-	m.appendGlobalHistoryMenuItems(c, menu)
+	m.appendGlobalHistoryMenuItems(menu)
 	menu.Separator()
 	if menu.Item(t.Settings).Icon(iconSettings).Keys(ui.Primary, ",").Clicked() {
-		c.After(func() {
+		ui.After(func() {
 			m.OpenSettingsModal(0)
 		})
 	}
 }
 
-func (m *Model) appendGlobalHistoryMenuItems(c ui.C, menu *ui.MenuItems) {
+func (m *Model) appendGlobalHistoryMenuItems(menu *ui.MenuItems) {
 	t := m.T()
 	running := 0
 	resumable := 0
@@ -366,7 +365,7 @@ func (m *Model) appendGlobalHistoryMenuItems(c ui.C, menu *ui.MenuItems) {
 	}
 	menu.Separator()
 	if menu.Item(t.CtxClearCompleted).Icon(iconCheckCircle).Disabled(m.Counts[CatCompleted] == 0 || m.Manager == nil).Clicked() {
-		c.After(func() {
+		ui.After(func() {
 			if m.Manager != nil {
 				n := m.Manager.ClearCompleted()
 				if m.SelectedID != "" {
@@ -382,32 +381,32 @@ func (m *Model) appendGlobalHistoryMenuItems(c ui.C, menu *ui.MenuItems) {
 		})
 	}
 	if menu.Item(t.CtxClearHistory).Icon(iconTrash).Disabled(m.Counts[CatAll] == 0 || m.Manager == nil).Destructive().Clicked() {
-		c.After(func() {
+		ui.After(func() {
 			m.ClearWithFiles = false
 			m.ClearConfirmOpen = true
 		})
 	}
 }
 
-func (m *Model) paintClearHistoryModal(c ui.C) {
+func (m *Model) paintClearHistoryModal() {
 	if !m.ClearConfirmOpen {
 		return
 	}
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
-	ui.Modal(c, &m.ClearConfirmOpen, t.ClearHistoryTitle, ui.ModalSpec{
+	ui.Modal(&m.ClearConfirmOpen, t.ClearHistoryTitle, ui.ModalSpec{
 		Width: 440,
 	}, func() {
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
-			ui.Paragraph(c, t.ClearHistoryDesc, 3).FontSize(13).Color(theme.Foreground).FillWidth()
-			ui.Checkbox(c, &m.ClearWithFiles, t.ClearHistoryWithFiles)
+		ui.Column().FillWidth().Gap(12).Children(func() {
+			ui.Paragraph(t.ClearHistoryDesc, 3).FontSize(13).Color(theme.Foreground).FillWidth()
+			ui.Checkbox(&m.ClearWithFiles, t.ClearHistoryWithFiles)
 		})
 	}, func() {
-		if ui.Button(c, t.Cancel).Outline().Clicked() {
+		if ui.Button(t.Cancel).Outline().Clicked() {
 			m.ClearConfirmOpen = false
 		}
-		if ui.Button(c, t.ClearHistoryConfirm).Icon(iconTrash).Destructive().Clicked() {
+		if ui.Button(t.ClearHistoryConfirm).Icon(iconTrash).Danger().Clicked() {
 			withFiles := m.ClearWithFiles
 			m.ClearConfirmOpen = false
 			m.ClearWithFiles = false

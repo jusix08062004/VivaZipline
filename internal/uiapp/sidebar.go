@@ -7,10 +7,10 @@ import (
 	"github.com/vivaui/viva/ui"
 )
 
-func (m *Model) paintSidebar(c ui.C) {
+func (m *Model) paintSidebar() {
 	t := m.T()
-	theme := c.Theme()
-	canvas := c.Canvas()
+	theme := ui.PageTheme()
+	canvas := ui.Canvas()
 
 	categories := []struct {
 		cat   NavCategory
@@ -25,20 +25,20 @@ func (m *Model) paintSidebar(c ui.C) {
 		{CatVideo, t.CatVideo, iconFilm},
 	}
 
-	ui.Row(c).Width(m.SidebarSpt.Pos).FillHeight().Children(func() {
-		ui.Column(c).
+	ui.Row().Width(m.SidebarSpt.Pos).FillHeight().Children(func() {
+		ui.Column().
 			Grow(1).
 			FillHeight().
 			Background(chromeSurfaceColor(*theme)).
 			Pad(12).
 			Gap(10).
 			Children(func() {
-				ui.Text(c, t.Categories).FontSize(11).Bold().Muted().PadX(10)
+				ui.Text(t.Categories).FontSize(11).Bold().Muted().PadX(10)
 
-				ui.Column(c).Gap(3).FillWidth().Children(func() {
+				ui.Column().Gap(3).FillWidth().Children(func() {
 					for _, item := range categories {
 						active := m.Category == item.cat
-						rowID := ui.ID(c)
+						rowID := ui.ID()
 						selBlend := float32(0)
 						if active {
 							selBlend = 1
@@ -53,7 +53,7 @@ func (m *Model) paintSidebar(c ui.C) {
 						badgeBg := theme.Muted.Mix(theme.Primary, selBlend)
 						badgeFg := theme.MutedForeground.Mix(theme.PrimaryForeground, selBlend)
 
-						row := ui.Row(c).
+						row := ui.Row().
 							FillWidth().
 							Height(34).
 							Radius(theme.Metrics.RadiusControl).
@@ -77,9 +77,9 @@ func (m *Model) paintSidebar(c ui.C) {
 						}
 
 						row.Children(func() {
-							ui.Icon(c, item.icon).Size(15, 15).Color(iconCol).IconTransform(gfx.IconTransform{Scale: hoverIconScale})
-							ui.Text(c, item.label).FontSize(13).Color(fg).Grow(1).Ellipsis()
-							ui.Text(c, fmt.Sprintf("%d", m.Counts[item.cat])).
+							ui.Icon(item.icon).Size(15, 15).Color(iconCol).IconTransform(gfx.IconTransform{Scale: hoverIconScale})
+							ui.Text(item.label).FontSize(13).Color(fg).Grow(1).Ellipsis()
+							ui.Text(fmt.Sprintf("%d", m.Counts[item.cat])).
 								FontSize(11).
 								Mono().
 								MinWidth(26).
@@ -98,17 +98,18 @@ func (m *Model) paintSidebar(c ui.C) {
 					}
 				})
 
-				ui.Divider(c).MarginY(2)
+				ui.Divider().MarginY(2)
 
-				ui.Text(c, t.QueuesHeader).FontSize(11).Bold().Muted().PadX(10)
-				ui.Scroll(c).Grow(1).FillWidth().Gap(4).Children(func() {
+				ui.Text(t.QueuesHeader).FontSize(11).Bold().Muted().PadX(10)
+				ui.Scroll().Grow(1).FillWidth().Gap(4).Children(func() {
 					if len(m.Snap.Queues) == 0 {
-						ui.Text(c, t.MainQueue).FontSize(12).Muted().PadX(10)
+						ui.Text(t.MainQueue).FontSize(12).Muted().PadX(10)
 						return
 					}
 					for _, q := range m.Snap.Queues {
 						q := q
-						ui.Row(c.Key(q.ID)).
+						ui.Key(q.ID)
+						ui.Row().
 							FillWidth().
 							Height(32).
 							PadX(10).
@@ -120,16 +121,16 @@ func (m *Model) paintSidebar(c ui.C) {
 								if q.Running {
 									dotCol = theme.Success
 								}
-								ui.Row(c).Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
-								ui.Text(c, m.localizedQueueName(q.ID, q.Name)).FontSize(12).Grow(1).Ellipsis()
+								ui.Row().Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
+								ui.Text(m.localizedQueueName(q.ID, q.Name)).FontSize(12).Grow(1).Ellipsis()
 								btnLbl := t.QueueStart
 								btnIcon := iconPlay
 								if q.Running {
 									btnLbl = t.QueueStop
 									btnIcon = iconPause
 								}
-								qBtn := ui.Button(c, btnLbl).Icon(btnIcon).Ghost().XSmall()
-								if hoverScaleIcon(c, qBtn, 0.14).Clicked() && m.Manager != nil {
+								qBtn := ui.Button(btnLbl).Icon(btnIcon).Ghost().XSmall()
+								if hoverScaleIcon(qBtn, 0.14).Clicked() && m.Manager != nil {
 									go func() {
 										if q.Running {
 											m.Manager.StopQueue(q.ID)
@@ -142,7 +143,7 @@ func (m *Model) paintSidebar(c ui.C) {
 					}
 				})
 
-				ui.Divider(c).MarginY(2)
+				ui.Divider().MarginY(2)
 
 				if m.Bridge != nil || m.BridgeStatus != "" {
 					statusTxt, statusKind := m.bridgeIndicatorState()
@@ -154,7 +155,7 @@ func (m *Model) paintSidebar(c ui.C) {
 						dotCol = theme.Danger
 					}
 					browserLabel := t.BrowserPrefix + ": " + statusTxt
-					bridgeBtn := ui.Row(c).
+					bridgeBtn := ui.Row().
 						FillWidth().
 						Height(34).
 						PadX(10).
@@ -167,15 +168,15 @@ func (m *Model) paintSidebar(c ui.C) {
 						Hover(ui.Look{}.Background(theme.Hover).Border(theme.Primary.WithAlpha(0.55))).
 						Pressed(ui.Look{}.Background(theme.Muted)).
 						Focus(ui.Look{}.Ring(2, theme.Ring)).
-						HitWith(ui.ID(c), browserLabel, gfx.HitOptions{
+						HitWith(ui.ID(), browserLabel, gfx.HitOptions{
 							Role:   gfx.RoleButton,
 							Cursor: gfx.PointerCursorHand,
 						}).
 						Tooltip(t.ExtGuideTitle)
 					bridgeBtn.Children(func() {
-						ui.Row(c).Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
-						ui.Text(c, browserLabel).FontSize(11).Color(theme.Foreground.WithAlpha(0.86)).Grow(1).Ellipsis()
-						ui.Icon(c, iconExternal).Size(13, 13).Shrink(0).Color(theme.MutedForeground)
+						ui.Row().Size(8, 8).Shrink(0).Radius(4).Background(dotCol)
+						ui.Text(browserLabel).FontSize(11).Color(theme.Foreground.WithAlpha(0.86)).Grow(1).Ellipsis()
+						ui.Icon(iconExternal).Size(13, 13).Shrink(0).Color(theme.MutedForeground)
 					})
 					if bridgeBtn.Clicked() {
 						m.ExtGuideOpen = true
@@ -183,28 +184,28 @@ func (m *Model) paintSidebar(c ui.C) {
 				}
 
 				if upd := m.Snap.Update; upd != nil && upd.Version != "" && upd.Pct >= 100 && upd.State != "failed" {
-					updBtn := ui.Button(c, fmt.Sprintf(t.UpdateBadgeFmt, upd.Version)).
+					updBtn := ui.Button(fmt.Sprintf(t.UpdateBadgeFmt, upd.Version)).
 						Icon(iconDownload).
 						ButtonRecipe(softPrimaryButtonRecipe).
 						FillWidth().
 						Small().
 						Transition()
-					if hoverScaleIcon(c, updBtn, 0.14).Clicked() {
+					if hoverScaleIcon(updBtn, 0.14).Clicked() {
 						m.UpdateModalOpen = true
 					}
 				}
 
-				ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
-					settingsBtn := ui.Button(c, t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(t.Settings + shortcutHint(","))
-					if hoverRotateIcon(c, settingsBtn, 45).Clicked() {
+				ui.Row().FillWidth().Gap(6).Items(ui.Center).Children(func() {
+					settingsBtn := ui.Button(t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(t.Settings + shortcutHint(","))
+					if hoverRotateIcon(settingsBtn, 45).Clicked() {
 						m.OpenSettingsModal(0)
 					}
-					aboutBtn := ui.Button(c, t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
-					if hoverScaleIcon(c, aboutBtn, 0.14).Clicked() {
+					aboutBtn := ui.Button(t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
+					if hoverScaleIcon(aboutBtn, 0.14).Clicked() {
 						m.AboutOpen = true
 					}
 				})
 			})
-		ui.Row(c).Width(1).FillHeight().Background(theme.Border)
+		ui.Row().Width(1).FillHeight().Background(theme.Border)
 	})
 }

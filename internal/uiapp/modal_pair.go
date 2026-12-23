@@ -37,12 +37,12 @@ func (m *Model) answerPairing(allow bool) {
 	}
 }
 
-func (m *Model) paintPairModal(c ui.C) {
+func (m *Model) paintPairModal() {
 	if !m.Pair.Open {
 		return
 	}
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 	browser := m.Pair.Browser
 	if browser == "" {
 		browser = t.BrowserPrefix
@@ -52,15 +52,15 @@ func (m *Model) paintPairModal(c ui.C) {
 		ver = "—"
 	}
 
-	ui.Modal(c, &m.Pair.Open, t.PairTitle, ui.ModalSpec{
-		Width: min(float32(460), max(c.Bounds().Width-48, 320)),
+	ui.Modal(&m.Pair.Open, t.PairTitle, ui.ModalSpec{
+		Width: min(float32(460), max(ui.PageBounds().Width-48, 320)),
 	}, func() {
-		ui.Column(c).FillWidth().Gap(10).Children(func() {
-			ui.Paragraph(c, fmt.Sprintf(t.PairDescFmt, browser, ver), 4).
+		ui.Column().FillWidth().Gap(10).Children(func() {
+			ui.Paragraph(fmt.Sprintf(t.PairDescFmt, browser, ver), 4).
 				FontSize(13).
 				Color(theme.Foreground)
 			if m.Pair.Origin != "" {
-				ui.Text(c, m.Pair.Origin).
+				ui.Text(m.Pair.Origin).
 					FontSize(11).
 					Mono().
 					Color(theme.MutedForeground).
@@ -68,11 +68,11 @@ func (m *Model) paintPairModal(c ui.C) {
 			}
 		})
 	}, func() {
-		if ui.Button(c, t.PairDeny).Outline().Clicked() {
+		if ui.Button(t.PairDeny).Outline().Clicked() {
 			m.answerPairing(false)
 			return
 		}
-		if ui.Button(c, t.PairAllow).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
+		if ui.Button(t.PairAllow).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
 			m.answerPairing(true)
 			return
 		}

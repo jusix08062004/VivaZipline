@@ -1534,7 +1534,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.21" }}",
+                            text = "v${version.ifBlank { "0.4.22" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1658,6 +1658,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.22",
+                            "2026-12-23",
+                            listOf(
+                                "Движок десктопного интерфейса Viva обновлён до v0.7.1.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.21",
                             "2026-12-23",
                             listOf(
@@ -1690,6 +1697,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.22",
+                            "2026-12-23",
+                            listOf(
+                                "Upgraded the desktop Viva UI engine to v0.7.1.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.21",
                             "2026-12-23",

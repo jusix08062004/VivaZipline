@@ -8,6 +8,7 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
+	"github.com/vivaui/viva/ui/desktop"
 
 	"vivazipline/internal/bridge"
 	"vivazipline/internal/engine"
@@ -17,72 +18,74 @@ func copyClipboardText(s string) error {
 	return app.SetClipboardText(s)
 }
 
-func (m *Model) page(c ui.C) {
+func (m *Model) page() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
 	// Global keyboard shortcuts (Cmd on macOS, Ctrl on Windows/Linux)
-	if ui.Shortcut(c, ui.Primary, "n") {
+	if ui.Shortcut(ui.Primary, "n") {
 		m.OpenAddModal("", "", "")
 	}
-	if ui.Shortcut(c, ui.Primary, ",") {
+	if ui.Shortcut(ui.Primary, ",") {
 		m.OpenSettingsModal(0)
 	}
-	if ui.Shortcut(c, ui.Primary, "f") {
+	if ui.Shortcut(ui.Primary, "f") {
 		m.FocusSearch = true
 	}
-	if ui.Shortcut(c, ui.Alt, "t") || ui.Shortcut(c, ui.Primary|ui.Shift, "t") {
+	if ui.Shortcut(ui.Alt, "t") || ui.Shortcut(ui.Primary|ui.Shift, "t") {
 		m.ToggleTheme()
 	}
-	if ui.Shortcut(c, ui.Primary, "i") && m.SelectedID != "" {
+	if ui.Shortcut(ui.Primary, "i") && m.SelectedID != "" {
 		m.DetailOpen = !m.DetailOpen
 	}
-	if ui.Shortcut(c, ui.Primary, "p") {
+	if ui.Shortcut(ui.Primary, "p") {
 		m.ToggleSelectedStartPause()
 	}
-	if ui.Shortcut(c, 0, "f1") {
+	if ui.Shortcut(0, "f1") {
 		m.AboutOpen = true
 	}
 
 	// Drain any dropped files routed through ui.FileDropState.
-	// Use m.Post instead of c.After because Drop events run through repaint, not AfterPaint.
+	// Use m.Post instead of ui.After because Drop events run through repaint, not AfterPaint.
 	if _, paths := m.Drop.Dropped(); len(paths) > 0 {
 		m.Post(func() {
 			m.handleDroppedFiles(paths)
 		})
 	}
 
-	root := ui.Stack(c).Fill().Background(theme.Background).DropFiles(&m.Drop)
+	root := ui.Stack().Fill().Background(theme.Background).DropFiles(&m.Drop)
 	root.Children(func() {
-		ui.Column(c).Fill().Children(func() {
-			m.paintTitlebar(c)
+		ui.Column().Fill().Children(func() {
+			m.paintTitlebar()
 
-			ui.Row(c).Grow(1).FillWidth().Clip().Children(func() {
-				m.paintSidebar(c)
-				ui.Splitter(c, &m.SidebarSpt).Mins(sidebarMinW, sidebarWorkspace).Label(t.Categories)
+			ui.Row().Grow(1).FillWidth().Clip().Children(func() {
+				m.paintSidebar()
+				ui.Splitter(&m.SidebarSpt).Mins(sidebarMinW, sidebarWorkspace).Label(t.Categories)
 
-				ui.Column(c).Grow(1).FillHeight().Clip().Children(func() {
+				ui.Column().Grow(1).FillHeight().Clip().Children(func() {
 					if m.DetailOpen && m.SelectedID != "" {
-						ui.Column(c).Height(m.DetailSpt.Pos).FillWidth().Children(func() {
-							m.paintDownloadWorkspace(c)
+						ui.Column().Height(m.DetailSpt.Pos).FillWidth().Children(func() {
+							m.paintDownloadWorkspace()
 						})
-						ui.Splitter(c, &m.DetailSpt).Mins(detailMinListH, detailMinH).Label(t.Details)
-						ui.Column(c.Key("detail-panel")).
+						ui.Splitter(&m.DetailSpt).Mins(detailMinListH, detailMinH).Label(t.Details)
+						ui.Key("detail-panel")
+						ui.Column().
 							Grow(1).
 							FillWidth().
 							Presence(panelPresence).
 							Children(func() {
-								m.paintDetailPanel(c, &m.DetailTab, &m.ChartView, false)
+								m.paintDetailPanel(&m.DetailTab, &m.ChartView, false)
 							})
 					} else {
-						m.paintDownloadWorkspace(c)
+						m.paintDownloadWorkspace()
 					}
 				})
 			})
 		})
 
 		if m.Drop.Over() {
-			ui.Row(c.Key("drop-overlay")).
+			ui.Key("drop-overlay")
+			ui.Row().
 				Absolute().
 				Inset(12).
 				Radius(12).
@@ -91,11 +94,11 @@ func (m *Model) page(c ui.C) {
 				Dashed().
 				Center().
 				Presence(overlayPresence).
-				Hit(ui.ID(c), t.DropHit).
+				Hit(ui.ID(), t.DropHit).
 				Children(func() {
-					ui.Column(c).Center().Gap(6).Children(func() {
-						ui.Text(c, t.DropTitle).FontSize(18).Bold().Color(theme.Primary)
-						ui.Text(c, t.DropSubtitle).FontSize(12).Muted()
+					ui.Column().Center().Gap(6).Children(func() {
+						ui.Text(t.DropTitle).FontSize(18).Bold().Color(theme.Primary)
+						ui.Text(t.DropSubtitle).FontSize(12).Muted()
 					})
 				})
 		}
@@ -105,32 +108,32 @@ func (m *Model) page(c ui.C) {
 			if m.Dark {
 				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
 			}
-			ui.Overlay(c, ui.OverlaySpec{
+			ui.Overlay(ui.OverlaySpec{
 				Band:   ui.LayerDrag,
-				Bounds: c.Bounds(),
+				Bounds: ui.PageBounds(),
 			}).Children(func() {
-				ui.Row(c).Fill().Background(scrimCol)
+				ui.Row().Fill().Background(scrimCol)
 			})
 		}
 
-		m.paintAddModal(c)
-		m.paintSettingsModal(c)
-		m.paintAboutModal(c)
-		m.paintUpdateModal(c)
-		m.paintClearHistoryModal(c)
-		m.paintPairModal(c)
-		m.paintExtGuideModal(c)
+		m.paintAddModal()
+		m.paintSettingsModal()
+		m.paintAboutModal()
+		m.paintUpdateModal()
+		m.paintClearHistoryModal()
+		m.paintPairModal()
+		m.paintExtGuideModal()
 
-		ui.Toasts(c, &m.Toaster)
+		ui.Toasts(&m.Toaster)
 		if id, ok := m.Toaster.Acted(); ok && id == m.updateToastID {
-			c.After(func() {
+			ui.After(func() {
 				m.BeginUpdateInModal()
 			})
 		}
 	})
 }
 
-// NewMainConfig builds the Viva v0.6.12 app.Config for the main window (also used by app.NewDriver in tests).
+// NewMainConfig builds the Viva v0.7.1 app.Config for the main window (also used by app.NewDriver in tests).
 func NewMainConfig(m *Model) app.Config {
 	baseCfg := app.Config{
 		Title:          "VivaZipline Download Manager",
@@ -170,7 +173,7 @@ func NewMainConfig(m *Model) app.Config {
 		Theme:       &m.ThemeVal,
 		Invalidator: m.Invalidator,
 	})
-	return ui.Configure(page, baseCfg)
+	return desktop.Configure(page, baseCfg)
 }
 
 func (m *Model) handleDroppedFiles(paths []string) {
@@ -269,7 +272,7 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 		if startHidden {
 			releaseShowGuard = suppressInitialWindowShow()
 		}
-		win, err := a.OpenWindow(cfg, new(ui.Canvas))
+		win, err := a.OpenWindow(cfg, new(gfx.Canvas))
 		if err != nil {
 			if releaseShowGuard != nil {
 				releaseShowGuard()

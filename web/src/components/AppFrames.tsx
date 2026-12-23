@@ -18,7 +18,7 @@ import {
   Wifi,
 } from "lucide-react";
 
-const VERSION = "0.4.21";
+const VERSION = "0.4.22";
 
 export type AppThemeId = "light" | "dark" | "ocean" | "emerald" | "sunset" | "nord";
 

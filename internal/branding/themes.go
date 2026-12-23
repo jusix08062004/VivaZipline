@@ -69,14 +69,14 @@ func ChromeSurfaceColor(theme ui.Theme) gfx.Color {
 func BuildTheme(id string) ui.Theme {
 	switch NormalizeThemeID(id) {
 	case "dark":
-		th := ui.DarkTheme()
+		th := gfx.DarkThemeBlue()
 		th.Muted = gfx.RGB(38, 38, 42)
 		th.Border = gfx.RGB(66, 66, 74)
 		th.Hover = gfx.RGB(48, 48, 54)
 		return th
 
 	case "ocean":
-		th := ui.LightTheme()
+		th := gfx.LightThemeBlue()
 		th.Background = gfx.RGB(240, 246, 252)
 		th.Foreground = gfx.RGB(15, 29, 46)
 		th.Card = gfx.RGB(250, 253, 255)
@@ -102,7 +102,7 @@ func BuildTheme(id string) ui.Theme {
 		return th
 
 	case "emerald":
-		th := ui.DarkTheme()
+		th := gfx.DarkThemeBlue()
 		th.Background = gfx.RGB(10, 20, 17)
 		th.Foreground = gfx.RGB(232, 247, 240)
 		th.Card = gfx.RGB(16, 30, 25)
@@ -129,7 +129,7 @@ func BuildTheme(id string) ui.Theme {
 		return th
 
 	case "sunset":
-		th := ui.DarkTheme()
+		th := gfx.DarkThemeBlue()
 		th.Background = gfx.RGB(22, 16, 26)
 		th.Foreground = gfx.RGB(248, 240, 244)
 		th.Card = gfx.RGB(32, 24, 38)
@@ -155,7 +155,7 @@ func BuildTheme(id string) ui.Theme {
 		return th
 
 	case "nord":
-		th := ui.DarkTheme()
+		th := gfx.DarkThemeBlue()
 		th.Background = gfx.RGB(46, 52, 64)
 		th.Foreground = gfx.RGB(236, 239, 244)
 		th.Card = gfx.RGB(59, 66, 82)
@@ -184,7 +184,7 @@ func BuildTheme(id string) ui.Theme {
 		return th
 
 	default:
-		th := ui.LightTheme()
+		th := gfx.LightThemeBlue()
 		th.Border = gfx.RGB(203, 213, 225)
 		th.Hover = gfx.RGB(241, 245, 249)
 		return th

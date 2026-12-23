@@ -108,12 +108,12 @@ func (m *Model) openExtensionsDirectory() {
 	}()
 }
 
-func (m *Model) paintExtGuideModal(c ui.C) {
+func (m *Model) paintExtGuideModal() {
 	if !m.ExtGuideOpen {
 		return
 	}
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
 	browserTabLabel := func(i int) string {
 		switch i {
@@ -137,14 +137,14 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 		dotCol = theme.Danger
 	}
 
-	modalH := min(float32(520), max(c.Bounds().Height-48, 320))
-	ui.Modal(c, &m.ExtGuideOpen, t.ExtGuideTitle, ui.ModalSpec{
+	modalH := min(float32(520), max(ui.PageBounds().Height-48, 320))
+	ui.Modal(&m.ExtGuideOpen, t.ExtGuideTitle, ui.ModalSpec{
 		Description: t.ExtGuideDesc,
 		Width:       540,
 		Height:      modalH,
 	}, func() {
-		ui.Column(c).Fill().Gap(12).Children(func() {
-			ui.Row(c).
+		ui.Column().Fill().Gap(12).Children(func() {
+			ui.Row().
 				FillWidth().
 				Pad(10).
 				Radius(8).
@@ -153,15 +153,15 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 				Gap(8).
 				Items(ui.Center).
 				Children(func() {
-					ui.Row(c).Size(9, 9).Radius(5).Background(dotCol)
-					ui.Text(c, t.BrowserBridgeStatus+": "+statusTxt).
+					ui.Row().Size(9, 9).Radius(5).Background(dotCol)
+					ui.Text(t.BrowserBridgeStatus + ": " + statusTxt).
 						FontSize(12).
 						Bold().
 						Color(theme.Foreground).
 						Grow(1)
 				})
 
-			ui.Tabs(c, &m.ExtGuideTab, tabIndices3, browserTabLabel).Line()
+			ui.Tabs(&m.ExtGuideTab, tabIndices3, browserTabLabel).Line()
 
 			var addr, step2, folderHint string
 			switch m.ExtGuideTab {
@@ -179,9 +179,10 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 				folderHint = m.extensionBrowserPath("chrome")
 			}
 
-			ui.Scroll(c).Scrollbars().Grow(1).FillWidth().PadSides(2, 12, 4, 2).Gap(10).Children(func() {
+			ui.Scroll().Scrollbars().Grow(1).FillWidth().PadSides(2, 12, 4, 2).Gap(10).Children(func() {
 				stepCard := func(num, title, code string) {
-					ui.Column(c.Key("ext-step-"+num)).
+					ui.Key("ext-step-" + num)
+					ui.Column().
 						FillWidth().
 						Pad(12).
 						Gap(10).
@@ -189,8 +190,8 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 						Background(theme.Card).
 						Border(1, theme.Border).
 						Children(func() {
-							ui.Row(c).FillWidth().Gap(10).Items(ui.Start).Children(func() {
-								ui.Row(c).
+							ui.Row().FillWidth().Gap(10).Items(ui.Start).Children(func() {
+								ui.Row().
 									Size(24, 24).
 									MinWidth(24).
 									Shrink(0).
@@ -198,12 +199,12 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 									Background(theme.Primary).
 									Center().
 									Children(func() {
-										ui.Text(c, num).
+										ui.Text(num).
 											FontSize(12).
 											Bold().
 											Color(theme.PrimaryForeground)
 									})
-								ui.Wrap(c, title).
+								ui.Wrap(title).
 									FontSize(12).
 									LineHeight(17).
 									Color(theme.Foreground).
@@ -211,7 +212,8 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 									PadTop(3)
 							})
 							if code != "" {
-								ui.Row(c.Key("ext-pill-"+num)).
+								ui.Key("ext-pill-" + num)
+								ui.Row().
 									FillWidth().
 									Gap(8).
 									Items(ui.Center).
@@ -220,20 +222,21 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 									Border(1, theme.Border.WithAlpha(0.65)).
 									PadSides(6, 8, 6, 10).
 									Children(func() {
-										ui.Wrap(c, code).
+										ui.Wrap(code).
 											FontSize(12).
 											Color(theme.Foreground).
 											Grow(1)
-										copyBtn := ui.Button(c.Key("ext-copy-"+num), t.ExtGuideCopy).
+										ui.Key("ext-copy-" + num)
+										copyBtn := ui.Button(t.ExtGuideCopy).
 											Icon(iconCopy).
 											Ghost().
 											Small().
 											IconOnly().
 											Shrink(0).
 											Tooltip(t.ExtGuideCopy)
-										if hoverScaleIcon(c, copyBtn, 0.12).Clicked() {
+										if hoverScaleIcon(copyBtn, 0.12).Clicked() {
 											val := code
-											c.After(func() {
+											ui.After(func() {
 												_ = copyClipboardText(val)
 												m.ShowSuccessToast(fmt.Sprintf(t.ExtGuideCopied, val))
 											})
@@ -249,16 +252,16 @@ func (m *Model) paintExtGuideModal(c ui.C) {
 			})
 		})
 	}, func() {
-		openFolderBtn := ui.Button(c, t.ExtGuideOpenFolder).Icon(iconFolder).Outline().Small()
-		if hoverScaleIcon(c, openFolderBtn, 0.12).Clicked() {
-			c.After(func() { m.openExtensionsDirectory() })
+		openFolderBtn := ui.Button(t.ExtGuideOpenFolder).Icon(iconFolder).Outline().Small()
+		if hoverScaleIcon(openFolderBtn, 0.12).Clicked() {
+			ui.After(func() { m.openExtensionsDirectory() })
 		}
-		if ui.Button(c, t.ExtGuideOpenSettings).Icon(iconSettings).Outline().Small().Clicked() {
+		if ui.Button(t.ExtGuideOpenSettings).Icon(iconSettings).Outline().Small().Clicked() {
 			m.ExtGuideOpen = false
 			m.OpenSettingsModal(2)
 		}
-		ui.Spacer(c)
-		if ui.Button(c, t.Close).ButtonRecipe(softPrimaryButtonRecipe).Small().Clicked() {
+		ui.Spacer()
+		if ui.Button(t.Close).ButtonRecipe(softPrimaryButtonRecipe).Small().Clicked() {
 			m.ExtGuideOpen = false
 		}
 	})

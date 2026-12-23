@@ -83,9 +83,9 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.CatRows = categoryRuleVMs(st.Categories)
 }
 
-func (m *Model) paintSettingsModal(c ui.C) {
+func (m *Model) paintSettingsModal() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
 	tabLabel := func(i int) string {
 		switch i {
@@ -152,32 +152,32 @@ func (m *Model) paintSettingsModal(c ui.C) {
 		return SupportedFonts[i].Label
 	}
 
-	modalH := min(float32(640), max(c.Bounds().Height-48, 340))
-	ui.Modal(c, &m.Settings.Open, t.SettingsTitle, ui.ModalSpec{
+	modalH := min(float32(680), max(ui.PageBounds().Height-36, 340))
+	ui.Modal(&m.Settings.Open, t.SettingsTitle, ui.ModalSpec{
 		Description: t.SettingsDesc,
 		Width:       580,
 		Height:      modalH,
 	}, func() {
-		ui.Column(c).Fill().Gap(10).Children(func() {
-			ui.Tabs(c, &m.Settings.Tab, tabIndices4, tabLabel).Line()
+		ui.Column().Fill().Gap(10).Children(func() {
+			ui.Tabs(&m.Settings.Tab, tabIndices4, tabLabel).Line()
 
 			if m.Settings.Error != "" {
-				ui.Text(c, m.Settings.Error).FontSize(12).Color(theme.Danger)
+				ui.Text(m.Settings.Error).FontSize(12).Color(theme.Danger)
 			}
 
-			ui.Scroll(c).
+			ui.Scroll().
 				Scrollbars().
 				Grow(1).
 				FillWidth().
-				PadSides(2, 12, 12, 2).
-				Gap(8).
+				PadSides(2, 12, 8, 2).
+				Gap(6).
 				Children(func() {
 					switch m.Settings.Tab {
 					case 0:
-						ui.Row(c).FillWidth().Gap(10).Items(ui.Center).Children(func() {
-							ui.Column(c).Grow(1).Gap(4).Children(func() {
-								ui.Text(c, t.SettingsLanguage).FontSize(12).Bold()
-								if ui.Select(c, &m.Settings.LangIdx, langIndices, langDisplayLabel).
+						ui.Row().FillWidth().Gap(10).Items(ui.Center).Children(func() {
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsLanguage).FontSize(12).Bold()
+								if ui.Select(&m.Settings.LangIdx, langIndices, langDisplayLabel).
 									Label(t.SettingsLanguage).
 									FillWidth().
 									ListMaxHeight(320).
@@ -185,9 +185,9 @@ func (m *Model) paintSettingsModal(c ui.C) {
 									m.SetLanguage(SupportedLanguages[m.Settings.LangIdx].Code)
 								}
 							})
-							ui.Column(c).Grow(1).Gap(4).Children(func() {
-								ui.Text(c, t.ThemeLabel).FontSize(12).Bold()
-								if ui.Select(c, &m.Settings.ThemeIdx, themeIndices, themeLabel).
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.ThemeLabel).FontSize(12).Bold()
+								if ui.Select(&m.Settings.ThemeIdx, themeIndices, themeLabel).
 									Label(t.ThemeLabel).
 									FillWidth().
 									ListMaxHeight(260).
@@ -195,9 +195,9 @@ func (m *Model) paintSettingsModal(c ui.C) {
 									m.ApplyTheme(SupportedThemes[m.Settings.ThemeIdx].ID)
 								}
 							})
-							ui.Column(c).Grow(1).Gap(4).Children(func() {
-								ui.Text(c, t.FontLabel).FontSize(12).Bold()
-								if ui.Select(c, &m.Settings.FontIdx, fontIndices, fontLabel).
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.FontLabel).FontSize(12).Bold()
+								if ui.Select(&m.Settings.FontIdx, fontIndices, fontLabel).
 									Label(t.FontLabel).
 									FillWidth().
 									ListMaxHeight(240).
@@ -207,9 +207,9 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							})
 						})
 
-						ui.Column(c).FillWidth().Gap(4).Children(func() {
-							ui.Text(c, t.IconLabel).FontSize(12).Bold()
-							ui.Row(c).FillWidth().Gap(6).Items(ui.Center).Children(func() {
+						ui.Column().FillWidth().Gap(4).Children(func() {
+							ui.Text(t.IconLabel).FontSize(12).Bold()
+							ui.Row().FillWidth().Gap(6).Items(ui.Center).Children(func() {
 								activeIcon := NormalizeAppIconID(m.IconID)
 								for idx, preset := range SupportedAppIcons {
 									preset := preset
@@ -221,7 +221,8 @@ func (m *Model) paintSettingsModal(c ui.C) {
 										bgCol = theme.Accent.WithAlpha(0.55)
 									}
 									lbl := iconPresetName(preset)
-									chip := ui.Row(c.Key("icon-"+preset)).
+									ui.Key("icon-" + preset)
+									chip := ui.Row().
 										Size(32, 32).
 										Radius(7).
 										Background(bgCol).
@@ -229,7 +230,7 @@ func (m *Model) paintSettingsModal(c ui.C) {
 										Center().
 										Transition().
 										Hover(ui.Look{}.Background(theme.Hover).Border(theme.Primary)).
-										HitWith(ui.ID(c), lbl, gfx.HitOptions{
+										HitWith(ui.ID(), lbl, gfx.HitOptions{
 											Role:     gfx.RoleButton,
 											Selected: chosen,
 											Cursor:   gfx.PointerCursorHand,
@@ -242,14 +243,14 @@ func (m *Model) paintSettingsModal(c ui.C) {
 										} else if preset == "dark" {
 											previewDark = true
 										}
-										ui.Image(c, AppIconBitmapForPreset(preset, previewDark)).Size(22, 22).Radius(4)
+										ui.Image(AppIconBitmapForPreset(preset, previewDark)).Size(22, 22).Radius(4)
 									})
 									if chip.Clicked() {
 										m.Settings.IconIdx = idx
 										m.ApplyAppIcon(preset)
 									}
 								}
-								ui.Text(c, iconPresetName(activeIcon)).
+								ui.Text(iconPresetName(activeIcon)).
 									FontSize(12).
 									Color(theme.Foreground.WithAlpha(0.82)).
 									PadX(6).
@@ -258,12 +259,12 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							})
 						})
 
-						ui.Text(c, t.SettingsDefaultDir).FontSize(12).Bold()
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							ui.TextField(c, &m.Settings.Dir, t.SettingsDefaultDir, "Downloads").AutoFocus().Grow(1)
-							browseBtn := ui.Button(c, t.AddBrowse).Icon(iconFolder).Outline().Small()
-							if hoverScaleIcon(c, browseBtn, 0.12).Clicked() {
-								c.After(func() {
+						ui.Text(t.SettingsDefaultDir).FontSize(12).Bold()
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.TextField(&m.Settings.Dir, t.SettingsDefaultDir, "Downloads").AutoFocus().Grow(1)
+							browseBtn := ui.Button(t.AddBrowse).Icon(iconFolder).Outline().Small()
+							if hoverScaleIcon(browseBtn, 0.12).Clicked() {
+								ui.After(func() {
 									if dir, err := app.OpenDirectory(app.OpenDirectoryOptions{Title: t.SettingsDefaultDirDlg}); err == nil && dir != "" {
 										m.Settings.Dir = dir
 									}
@@ -271,40 +272,40 @@ func (m *Model) paintSettingsModal(c ui.C) {
 							}
 						})
 
-						ui.Row(c).FillWidth().Gap(16).Items(ui.Center).Children(func() {
-							ui.Column(c).Grow(1).Gap(4).Children(func() {
-								ui.Text(c, fmt.Sprintf(t.SettingsDefaultConns, int(m.Settings.Conns.Value))).FontSize(12).Bold()
-								ui.Slider(c, &m.Settings.Conns).Range(1, 32).Step(1).Label(t.AddThreadsLabel).FillWidth()
+						ui.Row().FillWidth().Gap(16).Items(ui.Center).Children(func() {
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(fmt.Sprintf(t.SettingsDefaultConns, int(m.Settings.Conns.Value))).FontSize(12).Bold()
+								ui.Slider(&m.Settings.Conns).Range(1, 32).Step(1).Label(t.AddThreadsLabel).FillWidth()
 							})
-							ui.Column(c).Width(150).Gap(4).Children(func() {
-								ui.Text(c, t.SettingsMaxActive).FontSize(12).Bold()
-								ui.TextField(c, &m.Settings.MaxActive, t.SettingsMaxActive, "6").FillWidth()
+							ui.Column().Width(150).Gap(4).Children(func() {
+								ui.Text(t.SettingsMaxActive).FontSize(12).Bold()
+								ui.TextField(&m.Settings.MaxActive, t.SettingsMaxActive, "6").FillWidth()
 							})
 						})
 
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsKeepAwake).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.KeepAwake, "").Label(t.SettingsKeepAwake).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsKeepAwake).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.KeepAwake, "").Label(t.SettingsKeepAwake).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsTray).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.Tray, "").Label(t.SettingsTray).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsTray).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.Tray, "").Label(t.SettingsTray).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsClipMon).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.ClipMonitor, "").Label(t.SettingsClipMon).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsClipMon).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.ClipMonitor, "").Label(t.SettingsClipMon).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.UpdateAutoCheck).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.AutoUpdate, "").Label(t.UpdateAutoCheck).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.UpdateAutoCheck).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.AutoUpdate, "").Label(t.UpdateAutoCheck).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsAutostart).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.Autostart, "").Label(t.SettingsAutostart).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsAutostart).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.Autostart, "").Label(t.SettingsAutostart).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsAutoGroup).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsAutoGroup).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
 						})
 
 					case 1:
@@ -320,24 +321,24 @@ func (m *Model) paintSettingsModal(c ui.C) {
 								return ""
 							}
 						}
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsSpeedLimitOn).FontSize(12).Bold().Grow(1)
-							ui.Switch(c, &m.Settings.SpeedOn, "").Label(t.SettingsSpeedLimitOn).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsSpeedLimitOn).FontSize(12).Bold().Grow(1)
+							ui.Switch(&m.Settings.SpeedOn, "").Label(t.SettingsSpeedLimitOn).Small()
 						})
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsSpeedLimitKB).FontSize(12).Width(140)
-							ui.TextField(c, &m.Settings.SpeedKB, t.SettingsSpeedLimitKB, "1024").Width(140)
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsSpeedLimitKB).FontSize(12).Width(140)
+							ui.TextField(&m.Settings.SpeedKB, t.SettingsSpeedLimitKB, "1024").Width(140)
 						})
 
-						ui.Divider(c).MarginY(4)
-						ui.Text(c, t.SettingsProxyHeader).FontSize(12).Bold()
-						ui.Choice(c, &m.Settings.ProxyMode, tabIndices3, proxyLabel)
+						ui.Divider().MarginY(4)
+						ui.Text(t.SettingsProxyHeader).FontSize(12).Bold()
+						ui.Choice(&m.Settings.ProxyMode, tabIndices3, proxyLabel)
 
 						if m.Settings.ProxyMode == 2 {
-							ui.TextField(c, &m.Settings.ProxyURL, t.ProxyAddr, "http://127.0.0.1:8080").FillWidth()
-							ui.Row(c).FillWidth().Gap(8).Children(func() {
-								ui.TextField(c, &m.Settings.ProxyUser, t.ProxyUser, t.ProxyUser).Grow(1)
-								ui.TextField(c, &m.Settings.ProxyPass, t.ProxyPass, t.ProxyPass).Secure().Grow(1)
+							ui.TextField(&m.Settings.ProxyURL, t.ProxyAddr, "http://127.0.0.1:8080").FillWidth()
+							ui.Row().FillWidth().Gap(8).Children(func() {
+								ui.TextField(&m.Settings.ProxyUser, t.ProxyUser, t.ProxyUser).Grow(1)
+								ui.TextField(&m.Settings.ProxyPass, t.ProxyPass, t.ProxyPass).Secure().Grow(1)
 							})
 						}
 
@@ -350,58 +351,59 @@ func (m *Model) paintSettingsModal(c ui.C) {
 						case bridgeStateWarning:
 							dotCol = theme.Danger
 						}
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							ui.Row(c).Size(8, 8).Radius(4).Background(dotCol)
-							ui.Text(c, t.BrowserBridgeStatus+": "+statusTxt).FontSize(12).Bold()
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.Row().Size(8, 8).Radius(4).Background(dotCol)
+							ui.Text(t.BrowserBridgeStatus + ": " + statusTxt).FontSize(12).Bold()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.BrowserExtEnabled).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.ExtEnabled, "").Label(t.BrowserExtEnabled).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.BrowserExtEnabled).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.ExtEnabled, "").Label(t.BrowserExtEnabled).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.BrowserAutoStart).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.ExtAutoStart, "").Label(t.BrowserAutoStart).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.BrowserAutoStart).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.ExtAutoStart, "").Label(t.BrowserAutoStart).Small()
 						})
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.BrowserTakeover).FontSize(12).Grow(1)
-							ui.Switch(c, &m.Settings.ExtTakeover, "").Label(t.BrowserTakeover).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.BrowserTakeover).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.ExtTakeover, "").Label(t.BrowserTakeover).Small()
 						})
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							ui.Text(c, t.BrowserMinKB).FontSize(12).Width(185)
-							ui.TextField(c, &m.Settings.ExtMinKB, t.BrowserMinKB, "256").Width(120)
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.Text(t.BrowserMinKB).FontSize(12).Width(185)
+							ui.TextField(&m.Settings.ExtMinKB, t.BrowserMinKB, "256").Width(120)
 						})
-						ui.Paragraph(c, t.BrowserHint, 3).FontSize(11).Muted()
+						ui.Paragraph(t.BrowserHint, 3).FontSize(11).Muted()
 
 					case 3:
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsAutoGroup).FontSize(12).Bold().Grow(1)
-							ui.Switch(c, &m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsAutoGroup).FontSize(12).Bold().Grow(1)
+							ui.Switch(&m.Settings.CategoryFolders, "").Label(t.SettingsAutoGroup).Small()
 						})
-						ui.Paragraph(c, t.SettingsAutoGroupHint, 3).FontSize(11).Muted()
-						ui.Divider(c).MarginY(4)
-						ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-							ui.Text(c, t.SettingsGroupFolders).FontSize(12).Bold().Grow(1)
-							resetBtn := ui.Button(c, t.SettingsResetGroups).Icon(iconRefresh).Outline().XSmall()
-							if hoverScaleIcon(c, resetBtn, 0.14).Clicked() {
+						ui.Paragraph(t.SettingsAutoGroupHint, 3).FontSize(11).Muted()
+						ui.Divider().MarginY(4)
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsGroupFolders).FontSize(12).Bold().Grow(1)
+							resetBtn := ui.Button(t.SettingsResetGroups).Icon(iconRefresh).Outline().XSmall()
+							if hoverScaleIcon(resetBtn, 0.14).Clicked() {
 								m.Settings.CatRows = categoryRuleVMs(engine.DefaultCategories())
 							}
 						})
 						for i := range m.Settings.CatRows {
 							row := &m.Settings.CatRows[i]
-							ui.Row(c.KeyInt(i)).FillWidth().Gap(8).Items(ui.Start).Children(func() {
-								ui.TextField(c, &row.Name, fmt.Sprintf("Folder %d", i+1), "Folder").Width(140)
-								ui.TextArea(c, &row.Exts, fmt.Sprintf("Extensions %d", i+1), "zip rar 7z").Grow(1).Height(48)
+							ui.KeyInt(i)
+							ui.Row().FillWidth().Gap(8).Items(ui.Start).Children(func() {
+								ui.TextField(&row.Name, fmt.Sprintf("Folder %d", i+1), "Folder").Width(140)
+								ui.TextArea(&row.Exts, fmt.Sprintf("Extensions %d", i+1), "zip rar 7z").Grow(1).Height(48)
 							})
 						}
 					}
 				})
 		})
 	}, func() {
-		if ui.Button(c, t.Cancel).Outline().Clicked() {
+		if ui.Button(t.Cancel).Outline().Clicked() {
 			m.Settings.Open = false
 			return
 		}
-		if ui.Button(c, t.Save).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
+		if ui.Button(t.Save).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
 			m.saveSettings()
 		}
 	})

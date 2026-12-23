@@ -6,17 +6,18 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/chart"
+	"github.com/vivaui/viva/ui/desktop"
 
 	"vivazipline/internal/engine"
 )
 
-func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChartView, detached bool) {
+func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, detached bool) {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 	r, ok := m.SelectedRow()
 	if !ok {
-		ui.Column(c).Grow(1).FillHeight().Background(theme.Card).Pad(16).Center().Children(func() {
-			ui.Text(c, t.DetailSelectPrompt).FontSize(13).Muted()
+		ui.Column().Grow(1).FillHeight().Background(theme.Card).Pad(16).Center().Children(func() {
+			ui.Text(t.DetailSelectPrompt).FontSize(13).Muted()
 		})
 		return
 	}
@@ -34,59 +35,59 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 		}
 	}
 
-	ui.Column(c).Fill().Background(theme.Card).Pad(12).Gap(8).Children(func() {
-		ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).Gap(2).Children(func() {
-				ui.Text(c, r.View.Name).FontSize(14).Bold().Ellipsis()
-				ui.Text(c, fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)).
+	ui.Column().Fill().Background(theme.Card).Pad(12).Gap(8).Children(func() {
+		ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+			ui.Column().Grow(1).Gap(2).Children(func() {
+				ui.Text(r.View.Name).FontSize(14).Bold().Ellipsis()
+				ui.Text(fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)).
 					FontSize(12).
 					Color(theme.Foreground.WithAlpha(0.82)).
 					Ellipsis()
 			})
 			if !detached {
-				inWinBtn := ui.Button(c, t.DetailInWindow).Icon(iconExternal).Outline().XSmall()
-				if hoverScaleIcon(c, inWinBtn, 0.14).Clicked() {
-					c.After(func() {
+				inWinBtn := ui.Button(t.DetailInWindow).Icon(iconExternal).Outline().XSmall()
+				if hoverScaleIcon(inWinBtn, 0.14).Clicked() {
+					ui.After(func() {
 						m.OpenInspectorWindow()
 					})
 				}
-				hideBtn := ui.Button(c, t.DetailHide).Icon(iconCross).Ghost().XSmall().Tooltip(t.DetailHide + shortcutHint("I"))
-				if hoverRotateIcon(c, hideBtn, 90).Clicked() {
+				hideBtn := ui.Button(t.DetailHide).Icon(iconCross).Ghost().XSmall().Tooltip(t.DetailHide + shortcutHint("I"))
+				if hoverRotateIcon(hideBtn, 90).Clicked() {
 					m.DetailOpen = false
 				}
 			}
 		})
 
-		ui.Tabs(c, tabIdx, tabIndices3, tabLabel).Line()
+		ui.Tabs(tabIdx, tabIndices3, tabLabel).Line()
 
 		switch *tabIdx {
 		case 0:
-			ui.Column(c).Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
-				ui.Row(c).FillWidth().Gap(12).Items(ui.Center).Children(func() {
-					ui.Text(c, fmt.Sprintf("%s: %s", t.ThreadsPrefix, r.ThreadText)).FontSize(12).Bold()
-					ui.Row(c).Size(10, 10).Radius(3).Background(theme.Success)
-					ui.Text(c, t.SegDownloaded).FontSize(11).Muted()
-					ui.Row(c).Size(10, 10).Radius(3).Background(theme.Primary)
-					ui.Text(c, t.SegActive).FontSize(11).Muted()
-					ui.Row(c).Size(10, 10).Radius(3).Background(theme.Muted)
-					ui.Text(c, t.SegWaiting).FontSize(11).Muted()
-					ui.Spacer(c)
-					ui.Text(c, fmt.Sprintf(t.SegCountFmt, len(r.View.Segs))).FontSize(11).Mono().Muted()
+			ui.Column().Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
+				ui.Row().FillWidth().Gap(12).Items(ui.Center).Children(func() {
+					ui.Text(fmt.Sprintf("%s: %s", t.ThreadsPrefix, r.ThreadText)).FontSize(12).Bold()
+					ui.Row().Size(10, 10).Radius(3).Background(theme.Success)
+					ui.Text(t.SegDownloaded).FontSize(11).Muted()
+					ui.Row().Size(10, 10).Radius(3).Background(theme.Primary)
+					ui.Text(t.SegActive).FontSize(11).Muted()
+					ui.Row().Size(10, 10).Radius(3).Background(theme.Muted)
+					ui.Text(t.SegWaiting).FontSize(11).Muted()
+					ui.Spacer()
+					ui.Text(fmt.Sprintf(t.SegCountFmt, len(r.View.Segs))).FontSize(11).Mono().Muted()
 				})
 
-				ui.Slot(c).FillWidth().Height(48).Draw(func(d *ui.DrawContext) {
+				ui.Slot().FillWidth().Height(48).Draw(func(d *ui.DrawContext) {
 					paintSegmentBar(d, r)
 				})
 
-				ui.Scroll(c).Scrollbars().Grow(1).FillWidth().Gap(4).Children(func() {
+				ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(4).Children(func() {
 					if len(r.View.Segs) == 0 {
 						if r.View.Torrent != nil {
-							ui.Text(c, fmt.Sprintf(t.SegTorrentFmt,
+							ui.Text(fmt.Sprintf(t.SegTorrentFmt,
 								r.View.Torrent.Peers, r.View.Torrent.Seeds, formatSpeed(r.View.Torrent.Up, t), r.View.Torrent.Ratio)).FontSize(12)
 						} else if r.View.Kind == "hls" {
-							ui.Text(c, fmt.Sprintf(t.SegHLSFmt, r.View.PartsDone, r.View.Parts)).FontSize(12)
+							ui.Text(fmt.Sprintf(t.SegHLSFmt, r.View.PartsDone, r.View.Parts)).FontSize(12)
 						} else {
-							ui.Text(c, t.SegUnavailable).FontSize(12).Muted()
+							ui.Text(t.SegUnavailable).FontSize(12).Muted()
 						}
 						return
 					}
@@ -105,7 +106,8 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 								sState = "idle"
 							}
 						}
-						ui.Row(c.KeyInt(i)).
+						ui.KeyInt(i)
+						ui.Row().
 							FillWidth().
 							Height(24).
 							PadX(8).
@@ -114,21 +116,21 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 							Gap(10).
 							Items(ui.Center).
 							Children(func() {
-								ui.Text(c, fmt.Sprintf("#%02d", i+1)).FontSize(11).Mono().Bold().Width(34)
-								ui.Text(c, sState).FontSize(11).Mono().Width(88).Color(theme.Primary)
-								ui.Text(c, fmt.Sprintf("%s / %s", formatBytes(done, t), formatBytes(total, t))).FontSize(11).Mono().Muted().Grow(1)
-								ui.Text(c, fmt.Sprintf("%.1f%%", pct)).FontSize(11).Mono().Width(48).TextEnd()
+								ui.Text(fmt.Sprintf("#%02d", i+1)).FontSize(11).Mono().Bold().Width(34)
+								ui.Text(sState).FontSize(11).Mono().Width(88).Color(theme.Primary)
+								ui.Text(fmt.Sprintf("%s / %s", formatBytes(done, t), formatBytes(total, t))).FontSize(11).Mono().Muted().Grow(1)
+								ui.Text(fmt.Sprintf("%.1f%%", pct)).FontSize(11).Mono().Width(48).TextEnd()
 							})
 					}
 				})
 			})
 
 		case 1:
-			ui.Column(c).Grow(1).FillWidth().Gap(6).PadY(4).Children(func() {
-				ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-					ui.Text(c, t.SpeedChartTitle).FontSize(12).Bold()
-					ui.Spacer(c)
-					ui.Text(c, t.SpeedCurrent+": "+r.SpeedText).FontSize(12).Mono().Color(theme.Primary)
+			ui.Column().Grow(1).FillWidth().Gap(6).PadY(4).Children(func() {
+				ui.Row().FillWidth().Items(ui.Center).Children(func() {
+					ui.Text(t.SpeedChartTitle).FontSize(12).Bold()
+					ui.Spacer()
+					ui.Text(t.SpeedCurrent + ": " + r.SpeedText).FontSize(12).Mono().Color(theme.Primary)
 				})
 				vals := m.ChartSamples
 				if len(vals) < 2 {
@@ -139,12 +141,12 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 				chartView.Chart.Values = [][]float32{vals}
 				chartView.Chart.Label = t.SpeedChartLabel
 				chartView.Chart.Version = m.ChartVersion
-				chart.View(c, t.SpeedChartLabel, chartView).Fill().MarginY(4)
+				chart.View(t.SpeedChartLabel, chartView).Fill().MarginY(4)
 			})
 
 		case 2:
 			logs := engine.ConnLogs(r.View.ID)
-			ui.Scroll(c).
+			ui.Scroll().
 				Follow(true).
 				Scrollbars().
 				Grow(1).
@@ -156,7 +158,7 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 				Gap(3).
 				Children(func() {
 					if len(logs) == 0 {
-						ui.Text(c, t.LogsEmpty).FontSize(12).Muted()
+						ui.Text(t.LogsEmpty).FontSize(12).Muted()
 						return
 					}
 					for i, entry := range logs {
@@ -167,9 +169,10 @@ func (m *Model) paintDetailPanel(c ui.C, tabIdx *int, chartView *chart.AreaChart
 						case "error":
 							col = theme.Danger
 						}
-						ui.Row(c.KeyInt(i)).FillWidth().Gap(8).Children(func() {
-							ui.Text(c, entry.Time.Format("15:04:05")).FontSize(11).Mono().Muted()
-							ui.Text(c, entry.Message).FontSize(11).Mono().Color(col).Grow(1)
+						ui.KeyInt(i)
+						ui.Row().FillWidth().Gap(8).Children(func() {
+							ui.Text(entry.Time.Format("15:04:05")).FontSize(11).Mono().Muted()
+							ui.Text(entry.Message).FontSize(11).Mono().Color(col).Grow(1)
 						})
 					}
 				})
@@ -253,14 +256,14 @@ func toInt64(v any) int64 {
 	}
 }
 
-func (m *Model) inspectorPage(c ui.C) {
-	theme := c.Theme()
-	ui.Column(c).Fill().Background(theme.Background).Children(func() {
-		m.paintDetailPanel(c, &m.InspTab, &m.InspChartView, true)
+func (m *Model) inspectorPage() {
+	theme := ui.PageTheme()
+	ui.Column().Fill().Background(theme.Background).Children(func() {
+		m.paintDetailPanel(&m.InspTab, &m.InspChartView, true)
 	})
 }
 
-// OpenInspectorWindow opens an independent native window for the selected download using ui.OpenWindow.
+// OpenInspectorWindow opens an independent native window for the selected download using desktop.OpenWindow.
 func (m *Model) OpenInspectorWindow() {
 	if m.App == nil || m.SelectedID == "" {
 		return
@@ -281,7 +284,7 @@ func (m *Model) OpenInspectorWindow() {
 		MinHeight:   360,
 		Invalidator: m.InspInvalidator,
 	}
-	w, err := ui.OpenWindow(m.App, cfg, ui.PageConfig{
+	w, err := desktop.OpenWindow(m.App, cfg, ui.PageConfig{
 		View:        m.inspectorPage,
 		Theme:       &m.ThemeVal,
 		Invalidator: m.InspInvalidator,

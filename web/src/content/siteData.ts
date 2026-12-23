@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.21";
+export const APP_VERSION = "0.4.22";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -70,7 +70,7 @@ export interface LandingData {
 
 export const LANDING_DATA: Record<Lang, LandingData> = {
   en: {
-    badge: `Pure Go • Viva GPU v0.6.12 • Free & Open Source • v${APP_VERSION}`,
+    badge: `Pure Go • Viva GPU v0.7.1 • Free & Open Source • v${APP_VERSION}`,
     title: "Your fast, native download workspace.",
     subtitle:
       "Multi-connection HTTP(S) & FTP(S) acceleration, BitTorrent over uTP, HLS/DASH probing, browser extensions and Android — rendered straight on your GPU with zero WebView or Electron overhead.",
@@ -174,7 +174,7 @@ export const LANDING_DATA: Record<Lang, LandingData> = {
     },
   },
   ru: {
-    badge: `Pure Go • Viva GPU v0.6.12 • Открытый код MIT • v${APP_VERSION}`,
+    badge: `Pure Go • Viva GPU v0.7.1 • Открытый код MIT • v${APP_VERSION}`,
     title: "Быстрый нативный менеджер загрузок на GPU.",
     subtitle:
       "Многопоточное ускорение HTTP(S) и FTP(S), BitTorrent через uTP, захват HLS/DASH-потоков, расширения для браузеров и Android — без WebView и Electron.",
@@ -473,6 +473,24 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.22",
+    date: "2026-12-23",
+    sections: [
+      {
+        headingEn: "Viva v0.7.1 Upgrade",
+        headingRu: "Обновление Viva до v0.7.1",
+        itemsEn: [
+          "Upgraded Viva GPU UI framework to v0.7.1 and migrated the desktop UI to the new declarative page API.",
+          "Preserved signature blue Light and Dark themes (`gfx.LightThemeBlue` / `gfx.DarkThemeBlue`) and updated Settings layout spacing.",
+        ],
+        itemsRu: [
+          "Графический фреймворк Viva обновлён до v0.7.1, интерфейс ПК переведён на обновлённый декларативный API страниц.",
+          "Сохранены фирменные синие палитры Light и Dark (`gfx.LightThemeBlue` / `gfx.DarkThemeBlue`) и скорректированы отступы в окне настроек.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.21",
     date: "2026-12-23",

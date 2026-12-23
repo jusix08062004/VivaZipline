@@ -2,7 +2,7 @@ module vivazipline
 
 go 1.26.0
 
-require github.com/vivaui/viva v0.6.12
+require github.com/vivaui/viva v0.7.1
 
 require (
 	github.com/dsnet/compress v0.0.0-20171208185109-cc9eb1d7ad76 // indirect

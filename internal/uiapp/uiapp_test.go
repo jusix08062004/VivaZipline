@@ -149,7 +149,7 @@ func TestHeadlessThemeCategoryDetailAndModals(t *testing.T) {
 
 	m := NewModel(mgr, nil)
 	m.SetLanguage("ru")
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -255,7 +255,7 @@ func TestHeadlessVirtualizedListWithManyDownloads(t *testing.T) {
 	}
 	m.RefreshFromSnapshot(snap)
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -289,7 +289,7 @@ func TestHeadlessFileDropAndThreadSafePost(t *testing.T) {
 
 	m := NewModel(mgr, nil)
 	m.SetLanguage("ru")
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -382,7 +382,7 @@ func TestMultilingual24LanguagesIncludingUzbekTurkmenTatar(t *testing.T) {
 
 	m := NewModel(nil, nil)
 	m.SetLanguage("ru")
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -463,7 +463,7 @@ func TestHeadlessLayoutCleanAcrossSizesAndLanguages(t *testing.T) {
 	engine.AppendConnLog(d1.ID, "info", "Connected 16 streams to CDN")
 
 	m := NewModel(mgr, nil)
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -550,7 +550,7 @@ func TestHeadlessKeyboardShortcuts(t *testing.T) {
 	m.syncTheme()
 	m.SelectedID = d1.ID
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -636,7 +636,7 @@ func TestHeadlessRightClickContextMenuAndEmptyAreas(t *testing.T) {
 	}, 8)
 
 	m := NewModel(mgr, nil)
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -701,7 +701,7 @@ func TestHeadlessRightClickContextMenuAndEmptyAreas(t *testing.T) {
 
 func TestTitlebarNoOverlapWithWindowControls(t *testing.T) {
 	m := NewModel(nil, nil)
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -824,7 +824,7 @@ func TestSettingsScrollLayoutRussianLocalizationAndDisabledStates(t *testing.T) 
 	m.BridgeStatus = "Not connected"
 	m.RefreshFromSnapshot(mgr.Snapshot(nil))
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -953,7 +953,7 @@ func TestAutoUpdateUIStatesAndSidebarBadge(t *testing.T) {
 	m := NewModel(nil, nil)
 	m.SetLanguage("ru")
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -1112,7 +1112,7 @@ func TestETAExactMathSearchWidthThemesIconsAndPairing(t *testing.T) {
 		}
 	}
 	m.ApplyTheme("ocean")
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -1152,7 +1152,7 @@ func TestHeaderThemeButtonIconPickerExtGuideAndSafeAuthorLink(t *testing.T) {
 	m.BridgeStatus = "Not connected"
 	m.RefreshFromSnapshot(mgr.Snapshot(nil))
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -1303,7 +1303,7 @@ func TestFontSwitcherAndExtensionGuideUX(t *testing.T) {
 		}
 	}
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -1459,7 +1459,7 @@ func TestAutostartSettingAndTrayToggle(t *testing.T) {
 		t.Fatal("expected autostart disabled by default")
 	}
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
@@ -1520,7 +1520,7 @@ func TestExtGuideAboutLinksAndSidebarAlignment(t *testing.T) {
 	m.SetLanguage("ru")
 	m.BridgeStatus = "ok"
 
-	var canvas ui.Canvas
+	var canvas gfx.Canvas
 	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)

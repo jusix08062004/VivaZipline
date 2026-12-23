@@ -12,7 +12,7 @@ import (
 
 const (
 	// AppVersion follows Zero-based SemVer (0.Y.Z) and stays synced with viva.toml.
-	AppVersion = "0.4.21"
+	AppVersion = "0.4.22"
 
 	titlebarHeight   float32 = 44
 	dlRowHeight      float32 = 72
@@ -83,8 +83,8 @@ const (
 // softPrimaryButtonRecipe renders primary action buttons with a calmer teal-slate tone,
 // subtle elevation shadow, and smooth hover transition.
 var softPrimaryButtonRecipe = func(palette gfx.Theme, variant components.ButtonVariant, state gfx.State) components.ButtonLook {
-	defLight := ui.LightTheme().Primary
-	defDark := ui.DarkTheme().Primary
+	defLight := gfx.LightThemeBlue().Primary
+	defDark := gfx.DarkThemeBlue().Primary
 	if palette.Primary == defLight || palette.Primary == defDark {
 		if palette.Background.Red < 0.5 {
 			palette.Primary = gfx.RGB(38, 128, 146)
@@ -105,8 +105,8 @@ var softPrimaryButtonRecipe = func(palette gfx.Theme, variant components.ButtonV
 	return look
 }
 
-func hoverAnim(c ui.C, b ui.Box, slot uint8) float32 {
-	canvas := c.Canvas()
+func hoverAnim(b ui.Box, slot uint8) float32 {
+	canvas := ui.Canvas()
 	if canvas == nil || !b.Valid() || b.N().ID == (gfx.ID{}) {
 		return 0
 	}
@@ -117,8 +117,8 @@ func hoverAnim(c ui.C, b ui.Box, slot uint8) float32 {
 	return canvas.Animate(b.N().ID, slot, target, motionSnap)
 }
 
-func hoverRotateIcon(c ui.C, b ui.Box, deg float32) ui.Box {
-	t := hoverAnim(c, b, animSlotHover)
+func hoverRotateIcon(b ui.Box, deg float32) ui.Box {
+	t := hoverAnim(b, animSlotHover)
 	if t == 0 {
 		return b
 	}
@@ -128,8 +128,8 @@ func hoverRotateIcon(c ui.C, b ui.Box, deg float32) ui.Box {
 	})
 }
 
-func hoverScaleIcon(c ui.C, b ui.Box, scaleAdd float32) ui.Box {
-	t := hoverAnim(c, b, animSlotHover)
+func hoverScaleIcon(b ui.Box, scaleAdd float32) ui.Box {
+	t := hoverAnim(b, animSlotHover)
 	if t == 0 {
 		return b
 	}

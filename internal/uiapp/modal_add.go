@@ -121,9 +121,9 @@ func (m *Model) startProbe(rawURL string) {
 	}(rawURL)
 }
 
-func (m *Model) paintAddModal(c ui.C) {
+func (m *Model) paintAddModal() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
 	varLabelFn := func(i int) string {
 		if i < 0 || i >= len(m.Add.VarLabels) {
@@ -138,44 +138,44 @@ func (m *Model) paintAddModal(c ui.C) {
 		return m.Add.QueueNames[i]
 	}
 
-	ui.Modal(c, &m.Add.Open, t.AddTitle, ui.ModalSpec{
+	ui.Modal(&m.Add.Open, t.AddTitle, ui.ModalSpec{
 		Description: t.AddDesc,
 		Width:       540,
 	}, func() {
-		ui.Column(c).FillWidth().Gap(10).Children(func() {
-			ui.Text(c, t.AddURLLabel).FontSize(12).Bold()
-			ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-				urlField := ui.TextField(c, &m.Add.URL, t.AddURLLabel, t.AddURLPlaceholder).
+		ui.Column().FillWidth().Gap(10).Children(func() {
+			ui.Text(t.AddURLLabel).FontSize(12).Bold()
+			ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				urlField := ui.TextField(&m.Add.URL, t.AddURLLabel, t.AddURLPlaceholder).
 					AutoFocus().
 					Grow(1)
 				if urlField.Submitted() {
 					m.startProbe(m.Add.URL)
 				}
-				if ui.Button(c, t.AddProbe).Outline().Small().Loading(m.Add.Probing).Disabled(m.Add.Probing).Clicked() {
+				if ui.Button(t.AddProbe).Outline().Small().Loading(m.Add.Probing).Disabled(m.Add.Probing).Clicked() {
 					m.startProbe(m.Add.URL)
 				}
 			})
 
 			if m.Add.Probing {
-				ui.Row(c).Gap(8).Items(ui.Center).Children(func() {
-					ui.Spinner(c)
-					ui.Text(c, t.AddProbing).FontSize(12).Muted()
+				ui.Row().Gap(8).Items(ui.Center).Children(func() {
+					ui.Spinner()
+					ui.Text(t.AddProbing).FontSize(12).Muted()
 				})
 			} else if m.Add.ProbeErr != "" {
-				ui.Text(c, m.Add.ProbeErr).FontSize(12).Color(theme.Danger)
+				ui.Text(m.Add.ProbeErr).FontSize(12).Color(theme.Danger)
 			} else if m.Add.StatusNote != "" {
-				ui.Text(c, m.Add.StatusNote).FontSize(12).Color(theme.Primary)
+				ui.Text(m.Add.StatusNote).FontSize(12).Color(theme.Primary)
 			}
 
-			ui.Text(c, t.AddNameLabel).FontSize(12).Bold()
-			ui.TextField(c, &m.Add.Name, t.AddNameLabel, t.AddNameHolder).FillWidth()
+			ui.Text(t.AddNameLabel).FontSize(12).Bold()
+			ui.TextField(&m.Add.Name, t.AddNameLabel, t.AddNameHolder).FillWidth()
 
-			ui.Text(c, t.AddDirLabel).FontSize(12).Bold()
-			ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-				ui.TextField(c, &m.Add.Dir, t.AddDirLabel, "Downloads").Grow(1)
-				browseBtn := ui.Button(c, t.AddBrowse).Icon(iconFolder).Outline().Small()
-				if hoverScaleIcon(c, browseBtn, 0.12).Clicked() {
-					c.After(func() {
+			ui.Text(t.AddDirLabel).FontSize(12).Bold()
+			ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				ui.TextField(&m.Add.Dir, t.AddDirLabel, "Downloads").Grow(1)
+				browseBtn := ui.Button(t.AddBrowse).Icon(iconFolder).Outline().Small()
+				if hoverScaleIcon(browseBtn, 0.12).Clicked() {
+					ui.After(func() {
 						if dir, err := app.OpenDirectory(app.OpenDirectoryOptions{Title: t.AddDirTitle}); err == nil && dir != "" {
 							m.Add.Dir = dir
 						}
@@ -184,39 +184,39 @@ func (m *Model) paintAddModal(c ui.C) {
 			})
 
 			if len(m.Add.VarIndices) > 0 {
-				ui.Text(c, t.AddQualityLabel).FontSize(12).Bold()
-				ui.Select(c, &m.Add.QualityIdx, m.Add.VarIndices, varLabelFn).
+				ui.Text(t.AddQualityLabel).FontSize(12).Bold()
+				ui.Select(&m.Add.QualityIdx, m.Add.VarIndices, varLabelFn).
 					Placeholder(t.AddQualityAuto).
 					Label(t.AddQualityLabel).
 					FillWidth().
 					ListMaxHeight(260)
 			}
 
-			ui.Row(c).FillWidth().Gap(14).Items(ui.Center).Children(func() {
-				ui.Column(c).Grow(1).Gap(4).Children(func() {
-					ui.Text(c, t.AddQueueLabel).FontSize(12).Bold()
-					ui.Select(c, &m.Add.QueueIdx, m.Add.QueueIndices, queueLabelFn).
+			ui.Row().FillWidth().Gap(14).Items(ui.Center).Children(func() {
+				ui.Column().Grow(1).Gap(4).Children(func() {
+					ui.Text(t.AddQueueLabel).FontSize(12).Bold()
+					ui.Select(&m.Add.QueueIdx, m.Add.QueueIndices, queueLabelFn).
 						Label(t.AddQueueLabel).
 						FillWidth().
 						ListMaxHeight(220)
 				})
-				ui.Column(c).Width(196).Gap(4).Children(func() {
-					ui.Text(c, fmt.Sprintf(t.AddThreadsFmt, int(m.Add.Conns.Value))).FontSize(12).Bold()
-					ui.Slider(c, &m.Add.Conns).Range(1, 32).Step(1).Label(t.AddThreadsLabel).FillWidth()
+				ui.Column().Width(196).Gap(4).Children(func() {
+					ui.Text(fmt.Sprintf(t.AddThreadsFmt, int(m.Add.Conns.Value))).FontSize(12).Bold()
+					ui.Slider(&m.Add.Conns).Range(1, 32).Step(1).Label(t.AddThreadsLabel).FillWidth()
 				})
 			})
 		})
 	}, func() {
-		if ui.Button(c, t.Cancel).Outline().Clicked() {
+		if ui.Button(t.Cancel).Outline().Clicked() {
 			m.Add.Open = false
 			return
 		}
-		if ui.Button(c, t.AddToQueue).Outline().Clicked() {
+		if ui.Button(t.AddToQueue).Outline().Clicked() {
 			m.submitAddModal(false)
 			return
 		}
-		dlNowBtn := ui.Button(c, t.DownloadNow).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Transition()
-		if hoverScaleIcon(c, dlNowBtn, 0.12).Clicked() {
+		dlNowBtn := ui.Button(t.DownloadNow).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Transition()
+		if hoverScaleIcon(dlNowBtn, 0.12).Clicked() {
 			m.submitAddModal(true)
 			return
 		}

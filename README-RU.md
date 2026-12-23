@@ -11,13 +11,13 @@
     <img src="https://img.shields.io/badge/Website-VivaZipline-1447e6?style=flat-square" alt="Сайт проекта" />
   </a>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/release-v0.4.21-0ea5e9?style=flat-square" alt="Релиз v0.4.21" />
+    <img src="https://img.shields.io/badge/release-v0.4.22-0ea5e9?style=flat-square" alt="Релиз v0.4.22" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
   </a>
   <img src="https://img.shields.io/badge/Go-1.26.0-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.26.0" />
-  <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.6.12-6366f1?style=flat-square" alt="Viva GPU v0.6.12" />
+  <img src="https://img.shields.io/badge/UI-Viva%20GPU%20v0.7.1-6366f1?style=flat-square" alt="Viva GPU v0.7.1" />
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-475569?style=flat-square" alt="Платформы" />
   <a href="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml">
     <img src="https://github.com/jusix08062004/VivaZipline/actions/workflows/ci.yml/badge.svg" alt="Статус CI" />
@@ -68,7 +68,7 @@
 | Компонент | Стек и назначение |
 | :--- | :--- |
 | **Сетевое ядро** | Go `1.26.0` (`internal/engine`): сегментация HTTP/FTP, BitTorrent/DHT/PEX/`uTP`, HLS/DASH, очереди, очистка MOTW |
-| **Интерфейс ПК** | [Viva v0.6.12](https://github.com/vivaui/viva) (`internal/uiapp`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux |
+| **Интерфейс ПК** | [Viva v0.7.1](https://github.com/vivaui/viva) (`internal/uiapp`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux |
 | **Мост браузеров** | `extension/` + `internal/bridge`: Chrome/Edge MV3, Firefox XPI, Native Messaging + защищённый локальный HTTP API |
 | **Android-клиент** | Kotlin Jetpack Compose (`android/`) поверх Go C-shared JNI ядра (`mobile/core`, `mobile/androidbridge`) |
 | **Веб-сайт** | TypeScript + React + Vite + Tailwind CSS (`web/`), публикация на [GitHub Pages](https://jusix08062004.github.io/VivaZipline/) |

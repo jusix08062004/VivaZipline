@@ -16,26 +16,26 @@ const (
 	changelogURL = "https://jusix08062004.github.io/VivaZipline/#/changelog"
 )
 
-func (m *Model) paintAboutModal(c ui.C) {
+func (m *Model) paintAboutModal() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 	upd := m.Snap.Update
 	isChecking := upd != nil && upd.Checking
 	isBusy := isChecking || (upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing"))
 
-	modalH := min(float32(650), max(c.Bounds().Height-36, 320))
-	ui.Modal(c, &m.AboutOpen, t.AboutTitle, ui.ModalSpec{
+	modalH := min(float32(650), max(ui.PageBounds().Height-36, 320))
+	ui.Modal(&m.AboutOpen, t.AboutTitle, ui.ModalSpec{
 		Width:  560,
 		Height: modalH,
 	}, func() {
-		ui.Scroll(c).Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
-			ui.Column(c).FillWidth().Gap(10).PadY(2).Children(func() {
-				ui.Row(c).FillWidth().Gap(14).Items(ui.Center).Children(func() {
-					ui.Image(c, m.AppIconBitmap()).Size(56, 56)
-					ui.Column(c).Grow(1).Gap(4).Items(ui.Start).Children(func() {
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							ui.Text(c, "VivaZipline").FontSize(20).Bold().Color(theme.Foreground)
-							ui.Text(c, AppVersion).
+		ui.Scroll().Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
+			ui.Column().FillWidth().Gap(10).PadY(2).Children(func() {
+				ui.Row().FillWidth().Gap(14).Items(ui.Center).Children(func() {
+					ui.Image(m.AppIconBitmap()).Size(56, 56)
+					ui.Column().Grow(1).Gap(4).Items(ui.Start).Children(func() {
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							ui.Text("VivaZipline").FontSize(20).Bold().Color(theme.Foreground)
+							ui.Text(AppVersion).
 								FontSize(11).
 								Bold().
 								Mono().
@@ -45,17 +45,17 @@ func (m *Model) paintAboutModal(c ui.C) {
 								PadX(8).
 								PadY(3)
 						})
-						ui.Text(c, engine.VersionText()).FontSize(11).Mono().Muted()
-						ui.Paragraph(c, t.AboutDesc, 3).
+						ui.Text(engine.VersionText()).FontSize(11).Mono().Muted()
+						ui.Paragraph(t.AboutDesc, 3).
 							FontSize(12).
 							Color(theme.Foreground.WithAlpha(0.86)).
 							FillWidth()
 					})
 				})
 
-				m.paintUpdateCard(c, upd)
+				m.paintUpdateCard(upd)
 
-				ui.Column(c).
+				ui.Column().
 					FillWidth().
 					Items(ui.Start).
 					Pad(14).
@@ -64,59 +64,59 @@ func (m *Model) paintAboutModal(c ui.C) {
 					Background(theme.Muted.WithAlpha(0.45)).
 					Border(1, theme.Border).
 					Children(func() {
-						ui.Text(c, t.AboutLinksHeader).FontSize(12).Bold().Color(theme.Foreground).FillWidth()
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							repoBtn := ui.Button(c, t.AboutRepo).
+						ui.Text(t.AboutLinksHeader).FontSize(12).Bold().Color(theme.Foreground).FillWidth()
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							repoBtn := ui.Button(t.AboutRepo).
 								Icon(iconGitHub).
 								Outline().
 								Height(32).
 								Basis(0).
 								Grow(1).
 								Tooltip(repoURL)
-							if hoverScaleIcon(c, repoBtn, 0.12).Clicked() {
-								c.After(func() { m.openExternalURL(repoURL) })
+							if hoverScaleIcon(repoBtn, 0.12).Clicked() {
+								ui.After(func() { m.openExternalURL(repoURL) })
 							}
-							authorBtn := ui.Button(c, t.AboutAuthor+": jusix08062004").
+							authorBtn := ui.Button(t.AboutAuthor + ": jusix08062004").
 								Icon(iconExternal).
 								Outline().
 								Height(32).
 								Basis(0).
 								Grow(1).
 								Tooltip(authorURL)
-							if hoverScaleIcon(c, authorBtn, 0.12).Clicked() {
-								c.After(func() { m.openExternalURL(authorURL) })
+							if hoverScaleIcon(authorBtn, 0.12).Clicked() {
+								ui.After(func() { m.openExternalURL(authorURL) })
 							}
 						})
-						ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-							vivaBtn := ui.Button(c, "Viva").
+						ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+							vivaBtn := ui.Button("Viva").
 								Icon(iconExternal).
 								Outline().
 								Height(32).
 								Basis(0).
 								Grow(1).
 								Tooltip(vivaRepoURL)
-							if hoverScaleIcon(c, vivaBtn, 0.12).Clicked() {
-								c.After(func() { m.openExternalURL(vivaRepoURL) })
+							if hoverScaleIcon(vivaBtn, 0.12).Clicked() {
+								ui.After(func() { m.openExternalURL(vivaRepoURL) })
 							}
-							licBtn := ui.Button(c, t.AboutLicense+": MIT").
+							licBtn := ui.Button(t.AboutLicense + ": MIT").
 								Icon(iconExternal).
 								Outline().
 								Height(32).
 								Basis(0).
 								Grow(1).
 								Tooltip(licenseURL)
-							if hoverScaleIcon(c, licBtn, 0.12).Clicked() {
-								c.After(func() { m.openExternalURL(licenseURL) })
+							if hoverScaleIcon(licBtn, 0.12).Clicked() {
+								ui.After(func() { m.openExternalURL(licenseURL) })
 							}
 						})
 					})
 
-				m.paintAboutChangelogCard(c)
+				m.paintAboutChangelogCard()
 			})
 		})
 	}, func() {
 		chkBtn := applyActionButtonState(
-			ui.Button(c, t.CheckUpdates).Icon(iconRefresh).Outline(),
+			ui.Button(t.CheckUpdates).Icon(iconRefresh).Outline(),
 			t.CheckUpdates,
 			isBusy,
 		)
@@ -126,17 +126,17 @@ func (m *Model) paintAboutModal(c ui.C) {
 		if chkBtn.Clicked() && !isBusy && m.Manager != nil {
 			m.TriggerUpdateCheck()
 		}
-		if ui.Button(c, t.Close).Outline().Clicked() {
+		if ui.Button(t.Close).Outline().Clicked() {
 			m.AboutOpen = false
 		}
 	})
 }
 
-func (m *Model) paintUpdateCard(c ui.C, upd *engine.UpdateView) {
+func (m *Model) paintUpdateCard(upd *engine.UpdateView) {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 
-	ui.Column(c).
+	ui.Column().
 		FillWidth().
 		Pad(12).
 		Gap(8).
@@ -146,87 +146,87 @@ func (m *Model) paintUpdateCard(c ui.C, upd *engine.UpdateView) {
 		Children(func() {
 			switch {
 			case upd != nil && upd.Checking:
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Spinner(c).Size(14, 14)
-					ui.Text(c, t.CheckingUpdates).FontSize(12).Bold().Color(theme.Foreground)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Spinner().Size(14, 14)
+					ui.Text(t.CheckingUpdates).FontSize(12).Bold().Color(theme.Foreground)
 				})
 
 			case upd != nil && (upd.State == "downloading" || upd.State == "verifying"):
-				ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-					ui.Text(c, fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
-					ui.Text(c, fmt.Sprintf("%d%%", upd.Pct)).FontSize(12).Mono().Color(theme.Foreground.WithAlpha(0.86))
+				ui.Row().FillWidth().Items(ui.Center).Children(func() {
+					ui.Text(fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+					ui.Text(fmt.Sprintf("%d%%", upd.Pct)).FontSize(12).Mono().Color(theme.Foreground.WithAlpha(0.86))
 				})
-				ui.Progress(c, min(max(float32(upd.Pct)/100, 0), 1)).FillWidth().Height(8)
+				ui.Progress(min(max(float32(upd.Pct)/100, 0), 1)).FillWidth().Height(8)
 
 			case upd != nil && upd.State == "installing":
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Spinner(c).Size(14, 14)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Spinner().Size(14, 14)
 					label := t.UpdateInstalling
 					if upd.Step != "" {
 						label += " (" + upd.Step + ")"
 					}
-					ui.Text(c, label).FontSize(12).Bold().Color(theme.Primary).Grow(1).Ellipsis()
+					ui.Text(label).FontSize(12).Bold().Color(theme.Primary).Grow(1).Ellipsis()
 				})
 
 			case upd != nil && upd.Error != "":
-				ui.Paragraph(c, upd.Error, 3).FontSize(12).Color(theme.Danger).FillWidth()
+				ui.Paragraph(upd.Error, 3).FontSize(12).Color(theme.Danger).FillWidth()
 				if upd.Page != "" {
-					if ui.Button(c, t.UpdateOpenRelease).Icon(iconExternal).Outline().Small().Clicked() {
+					if ui.Button(t.UpdateOpenRelease).Icon(iconExternal).Outline().Small().Clicked() {
 						m.OpenUpdateReleasePage()
 					}
 				}
 
 			case upd != nil && upd.Version != "":
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Icon(c, iconDownload).Size(15, 15).Color(theme.Primary)
-					ui.Text(c, fmt.Sprintf(t.UpdateAvailableFmt, upd.Version)).FontSize(13).Bold().Color(theme.Primary).Grow(1)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Icon(iconDownload).Size(15, 15).Color(theme.Primary)
+					ui.Text(fmt.Sprintf(t.UpdateAvailableFmt, upd.Version)).FontSize(13).Bold().Color(theme.Primary).Grow(1)
 				})
 				for i, note := range upd.Notes {
 					if i >= 4 {
 						break
 					}
-					ui.Paragraph(c, "• "+note, 2).FontSize(11).Muted().FillWidth()
+					ui.Paragraph("• "+note, 2).FontSize(11).Muted().FillWidth()
 				}
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
 					if upd.Install {
-						btn := ui.Button(c, t.UpdateNow).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Small().Transition()
-						if hoverScaleIcon(c, btn, 0.12).Clicked() {
+						btn := ui.Button(t.UpdateNow).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Small().Transition()
+						if hoverScaleIcon(btn, 0.12).Clicked() {
 							m.BeginUpdateInModal()
 						}
 					} else if upd.URL != "" {
-						btn := ui.Button(c, t.UpdateDownloadPkg).Icon(iconDownload).Outline().Small()
-						if hoverScaleIcon(c, btn, 0.12).Clicked() {
+						btn := ui.Button(t.UpdateDownloadPkg).Icon(iconDownload).Outline().Small()
+						if hoverScaleIcon(btn, 0.12).Clicked() {
 							m.TriggerUpdateDownload()
 						}
 					}
 					if upd.Page != "" {
-						if ui.Button(c, t.UpdateOpenRelease).Icon(iconExternal).Ghost().Small().Clicked() {
+						if ui.Button(t.UpdateOpenRelease).Icon(iconExternal).Ghost().Small().Clicked() {
 							m.OpenUpdateReleasePage()
 						}
 					}
 				})
 
 			case upd != nil && upd.Checked > 0:
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Icon(c, iconCheckCircle).Size(15, 15).Color(theme.Success)
-					ui.Text(c, t.UpToDate).FontSize(12).Bold().Color(theme.Success)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Icon(iconCheckCircle).Size(15, 15).Color(theme.Success)
+					ui.Text(t.UpToDate).FontSize(12).Bold().Color(theme.Success)
 				})
 
 			default:
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Icon(c, iconInfo).Size(14, 14).Color(theme.MutedForeground)
-					ui.Text(c, t.CheckUpdates).FontSize(12).Muted().Grow(1)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Icon(iconInfo).Size(14, 14).Color(theme.MutedForeground)
+					ui.Text(t.CheckUpdates).FontSize(12).Muted().Grow(1)
 				})
 			}
 		})
 }
 
-func (m *Model) paintUpdateModal(c ui.C) {
+func (m *Model) paintUpdateModal() {
 	if !m.UpdateModalOpen {
 		return
 	}
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 	upd := m.Snap.Update
 	if m.Manager != nil {
 		if latest := m.Manager.UpdateStateSnapshot(); latest != nil {
@@ -234,23 +234,23 @@ func (m *Model) paintUpdateModal(c ui.C) {
 		}
 	}
 
-	ui.Modal(c, &m.UpdateModalOpen, t.UpdateModalTitle, ui.ModalSpec{
+	ui.Modal(&m.UpdateModalOpen, t.UpdateModalTitle, ui.ModalSpec{
 		Width: 480,
 	}, func() {
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
+		ui.Column().FillWidth().Gap(12).Children(func() {
 			if upd == nil || upd.Checking {
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Spinner(c).Size(16, 16)
-					ui.Text(c, t.CheckingUpdates).FontSize(13).Bold().Color(theme.Foreground)
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Spinner().Size(16, 16)
+					ui.Text(t.CheckingUpdates).FontSize(13).Bold().Color(theme.Foreground)
 				})
 				return
 			}
 
 			if upd.Version != "" {
-				ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-					ui.Icon(c, iconDownload).Size(16, 16).Color(theme.Primary)
-					ui.Text(c, fmt.Sprintf(t.UpdateAvailableFmt, upd.Version)).FontSize(14).Bold().Color(theme.Primary).Grow(1)
-					ui.Text(c, "v"+AppVersion+" -> v"+upd.Version).
+				ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+					ui.Icon(iconDownload).Size(16, 16).Color(theme.Primary)
+					ui.Text(fmt.Sprintf(t.UpdateAvailableFmt, upd.Version)).FontSize(14).Bold().Color(theme.Primary).Grow(1)
+					ui.Text("v" + AppVersion + " -> v" + upd.Version).
 						FontSize(11).
 						Mono().
 						Color(theme.Foreground.WithAlpha(0.85)).
@@ -263,58 +263,58 @@ func (m *Model) paintUpdateModal(c ui.C) {
 
 			switch upd.State {
 			case "downloading":
-				ui.Column(c).FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Children(func() {
-					ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-						ui.Text(c, fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
-						ui.Text(c, fmt.Sprintf("%d%%", upd.Pct)).FontSize(12).Mono().Color(theme.Primary)
+				ui.Column().FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Children(func() {
+					ui.Row().FillWidth().Items(ui.Center).Children(func() {
+						ui.Text(fmt.Sprintf(t.UpdateDownloading, upd.Pct)).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+						ui.Text(fmt.Sprintf("%d%%", upd.Pct)).FontSize(12).Mono().Color(theme.Primary)
 					})
-					ui.Progress(c, min(max(float32(upd.Pct)/100, 0), 1)).FillWidth().Height(8)
+					ui.Progress(min(max(float32(upd.Pct)/100, 0), 1)).FillWidth().Height(8)
 				})
 
 			case "verifying":
-				ui.Column(c).FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Children(func() {
-					ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-						ui.Spinner(c).Size(14, 14)
-						ui.Text(c, t.UpdateVerifying).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+				ui.Column().FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Children(func() {
+					ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+						ui.Spinner().Size(14, 14)
+						ui.Text(t.UpdateVerifying).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
 					})
-					ui.Progress(c, 1).FillWidth().Height(8).Status(ui.StatusSuccess)
+					ui.Progress(1).FillWidth().Height(8).Status(ui.StatusSuccess)
 				})
 
 			case "installing":
-				ui.Row(c).FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Items(ui.Center).Children(func() {
-					ui.Spinner(c).Size(14, 14)
+				ui.Row().FillWidth().Pad(12).Gap(8).Radius(10).Background(theme.Muted.WithAlpha(0.5)).Border(1, theme.Border).Items(ui.Center).Children(func() {
+					ui.Spinner().Size(14, 14)
 					label := t.UpdateInstalling
 					if upd.Step != "" {
 						label += " (" + upd.Step + ")"
 					}
-					ui.Text(c, label).FontSize(12).Bold().Color(theme.Primary).Grow(1).Ellipsis()
+					ui.Text(label).FontSize(12).Bold().Color(theme.Primary).Grow(1).Ellipsis()
 				})
 
 			default:
 				if upd.Error != "" {
-					ui.Paragraph(c, upd.Error, 3).FontSize(12).Color(theme.Danger).FillWidth()
+					ui.Paragraph(upd.Error, 3).FontSize(12).Color(theme.Danger).FillWidth()
 				} else if upd.Version == "" && upd.Checked > 0 {
-					ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
-						ui.Icon(c, iconCheckCircle).Size(16, 16).Color(theme.Success)
-						ui.Text(c, t.UpToDate).FontSize(13).Bold().Color(theme.Success)
+					ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+						ui.Icon(iconCheckCircle).Size(16, 16).Color(theme.Success)
+						ui.Text(t.UpToDate).FontSize(13).Bold().Color(theme.Success)
 					})
 				}
 			}
 
 			if len(upd.Notes) > 0 {
-				ui.Column(c).FillWidth().Pad(10).Gap(4).Radius(8).Background(theme.Muted.WithAlpha(0.35)).Border(1, theme.Border).Children(func() {
+				ui.Column().FillWidth().Pad(10).Gap(4).Radius(8).Background(theme.Muted.WithAlpha(0.35)).Border(1, theme.Border).Children(func() {
 					for i, note := range upd.Notes {
 						if i >= 5 {
 							break
 						}
-						ui.Paragraph(c, "• "+note, 2).FontSize(11).Muted().FillWidth()
+						ui.Paragraph("• "+note, 2).FontSize(11).Muted().FillWidth()
 					}
 				})
 			}
 		})
 	}, func() {
 		if upd != nil && upd.Page != "" {
-			if ui.Button(c, t.UpdateOpenRelease).Icon(iconExternal).Outline().Clicked() {
+			if ui.Button(t.UpdateOpenRelease).Icon(iconExternal).Outline().Clicked() {
 				m.OpenUpdateReleasePage()
 			}
 		}
@@ -324,11 +324,11 @@ func (m *Model) paintUpdateModal(c ui.C) {
 				btnLbl = t.UpdateRetry
 			}
 			if upd.Install {
-				if ui.Button(c, btnLbl).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
+				if ui.Button(btnLbl).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
 					m.TriggerUpdateInstall()
 				}
 			} else if upd.URL != "" {
-				if ui.Button(c, t.UpdateDownloadPkg).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Clicked() {
+				if ui.Button(t.UpdateDownloadPkg).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Clicked() {
 					m.TriggerUpdateDownload()
 					m.UpdateModalOpen = false
 				}
@@ -338,7 +338,7 @@ func (m *Model) paintUpdateModal(c ui.C) {
 		if upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing") {
 			closeLbl = t.UpdateHide
 		}
-		if ui.Button(c, closeLbl).Outline().Clicked() {
+		if ui.Button(closeLbl).Outline().Clicked() {
 			m.UpdateModalOpen = false
 		}
 	})
@@ -353,6 +353,13 @@ type aboutChangelogEntry struct {
 func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
+			{
+				Version: "v0.4.22",
+				Date:    "2026-12-23",
+				Items: []string{
+					"Графический движок Viva обновлён до v0.7.1: декларативный UI без ui.C, обновлённые элементы управления и сохранение фирменной палитры.",
+				},
+			},
 			{
 				Version: "v0.4.21",
 				Date:    "2026-12-23",
@@ -389,6 +396,13 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	}
 	return []aboutChangelogEntry{
 		{
+			Version: "v0.4.22",
+			Date:    "2026-12-23",
+			Items: []string{
+				"Upgraded Viva GPU UI framework to v0.7.1 with declarative no-ui.C pages, updated controls, and preserved theme palettes.",
+			},
+		},
+		{
 			Version: "v0.4.21",
 			Date:    "2026-12-23",
 			Items: []string{
@@ -423,12 +437,12 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	}
 }
 
-func (m *Model) paintAboutChangelogCard(c ui.C) {
+func (m *Model) paintAboutChangelogCard() {
 	t := m.T()
-	theme := c.Theme()
+	theme := ui.PageTheme()
 	entries := aboutChangelogEntries(m.Lang)
 
-	ui.Column(c).
+	ui.Column().
 		FillWidth().
 		Items(ui.Start).
 		Pad(14).
@@ -437,31 +451,31 @@ func (m *Model) paintAboutChangelogCard(c ui.C) {
 		Background(theme.Muted.WithAlpha(0.45)).
 		Border(1, theme.Border).
 		Children(func() {
-			ui.Row(c).FillWidth().Items(ui.Center).Children(func() {
-				ui.Text(c, t.AboutChangelogHeader).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
-				webBtn := ui.Button(c, t.UpdateOpenRelease).
+			ui.Row().FillWidth().Items(ui.Center).Children(func() {
+				ui.Text(t.AboutChangelogHeader).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+				webBtn := ui.Button(t.UpdateOpenRelease).
 					Icon(iconExternal).
 					Ghost().
 					XSmall().
 					Tooltip(changelogURL)
-				if hoverScaleIcon(c, webBtn, 0.12).Clicked() {
-					c.After(func() { m.openExternalURL(changelogURL) })
+				if hoverScaleIcon(webBtn, 0.12).Clicked() {
+					ui.After(func() { m.openExternalURL(changelogURL) })
 				}
 			})
 
 			for idx, entry := range entries {
 				if idx > 0 {
-					ui.Divider(c)
+					ui.Divider()
 				}
-				ui.Column(c).FillWidth().Gap(4).Children(func() {
-					ui.Row(c).FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				ui.Column().FillWidth().Gap(4).Children(func() {
+					ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
 						verBg := theme.Muted
 						verFg := theme.Foreground
 						if idx == 0 {
 							verBg = theme.Primary.WithAlpha(0.16)
 							verFg = theme.Primary
 						}
-						ui.Text(c, entry.Version).
+						ui.Text(entry.Version).
 							FontSize(11).
 							Bold().
 							Mono().
@@ -470,10 +484,10 @@ func (m *Model) paintAboutChangelogCard(c ui.C) {
 							Radius(5).
 							PadX(7).
 							PadY(2)
-						ui.Text(c, entry.Date).FontSize(11).Muted()
+						ui.Text(entry.Date).FontSize(11).Muted()
 					})
 					for _, note := range entry.Items {
-						ui.Paragraph(c, "• "+note, 3).
+						ui.Paragraph("• "+note, 3).
 							FontSize(11).
 							Color(theme.Foreground.WithAlpha(0.84)).
 							FillWidth()
