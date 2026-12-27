@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.23";
+export const APP_VERSION = "0.4.24";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,24 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.24",
+    date: "2026-12-27",
+    sections: [
+      {
+        headingEn: "Torrent UI, Engine Shutdown & Release Automation",
+        headingRu: "Торрент-интерфейс, завершение работы и релизы",
+        itemsEn: [
+          "Stopped `Manager.loop` cleanly on `Manager.Shutdown` so background persistence waits properly and never races cleanup.",
+          "Includes all v0.4.23 torrent Add dialog, 5-tab Inspector, context menu, and Torrents Settings improvements.",
+        ],
+        itemsRu: [
+          "Исправлено корректное завершение фонового цикла `Manager.loop` при вызове `Manager.Shutdown` без гонок записи на диск.",
+          "Включает все улучшения v0.4.23: обновлённое меню добавления торрентов, 5-вкладочный инспектор, контекстное меню и вкладку настроек «Торренты».",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.23",
     date: "2026-12-27",

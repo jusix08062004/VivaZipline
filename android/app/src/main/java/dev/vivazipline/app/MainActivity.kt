@@ -1534,7 +1534,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.23" }}",
+                            text = "v${version.ifBlank { "0.4.24" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1658,6 +1658,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.24",
+                            "2026-12-27",
+                            listOf(
+                                "Исправлено корректное завершение фонового цикла сохранения движка и стабилизирована сборка релизов.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.23",
                             "2026-12-27",
                             listOf(
@@ -1704,6 +1711,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.24",
+                            "2026-12-27",
+                            listOf(
+                                "Fixed clean background engine loop shutdown and stabilized automated release builds.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.23",
                             "2026-12-27",

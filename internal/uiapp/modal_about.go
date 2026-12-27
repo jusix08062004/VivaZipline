@@ -354,6 +354,14 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.24",
+				Date:    "2026-12-27",
+				Items: []string{
+					"Устранена утечка фонового цикла Manager.loop после завершения работы движка (стабильная очистка временных директорий в тестах Linux).",
+					"Расширены правила автоматического выпуска релизов в AGENTS.md.",
+				},
+			},
+			{
 				Version: "v0.4.23",
 				Date:    "2026-12-27",
 				Items: []string{
@@ -403,6 +411,14 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.24",
+			Date:    "2026-12-27",
+			Items: []string{
+				"Stopped Manager.loop cleanly on Manager.Shutdown so background saves cannot outlive test/process shutdown on Linux.",
+				"Added automated release & concise bilingual release-notes workflow rule to AGENTS.md.",
+			},
+		},
 		{
 			Version: "v0.4.23",
 			Date:    "2026-12-27",

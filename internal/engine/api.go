@@ -253,6 +253,9 @@ func (m *Manager) Shutdown() {
 	m.Pause(m.AllRunningIDs())
 	m.closeTorrentNet()
 	time.Sleep(300 * time.Millisecond)
+	for m.saving.Load() {
+		time.Sleep(10 * time.Millisecond)
+	}
 	m.save()
 	m.closeClean()
 }

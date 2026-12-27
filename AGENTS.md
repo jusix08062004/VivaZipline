@@ -11,6 +11,33 @@ viva build          # a release program in build/
 viva help           # every command
 ```
 
+## Release & Response Workflow (Mandatory)
+
+After completing any task (code, UI, Android, web, docs, or config fix):
+
+1. **Do NOT write detailed reports, changelogs in chat, or next-step suggestions.** Immediately release a new version (`0.Y.Z`, tag `v0.Y.Z`) yourself.
+2. **Update version strings & changelogs across all project files:**
+   - `viva.toml` (`version`)
+   - `internal/engine/version.go` (`appVersion`)
+   - `internal/uiapp/ids.go` (`AppVersion`)
+   - `internal/uiapp/modal_about.go` (`aboutChangelogEntries` — `ru` and `en`)
+   - `README.md` and `README-RU.md` (release badge)
+   - `web/package.json` (`version`), `web/src/components/AppFrames.tsx` (`VERSION`), `web/src/content/siteData.ts` (`APP_VERSION` & `CHANGELOG_RELEASES`)
+   - `android/app/src/main/java/dev/vivazipline/app/MainActivity.kt` (fallback version & `changelogEntries` for `ru` and `en`)
+3. **Run local pre-release checks matching `.github/workflows/ci.yml` and `.github/workflows/deploy-web.yml`:**
+   - `gofmt -w .` and verify `gofmt -l .` is empty
+   - `go vet ./...`, `GOOS=linux GOARCH=amd64 go vet ./...`, `GOOS=android GOARCH=arm64 go vet ./internal/engine ./internal/bridge ./mobile/core`, and `go tool viva vet`
+   - `go run tools/build_extensions.go`
+   - `go test -count=1 ./...` and `go test -tags vivahead -count=1 . ./internal/uiapp`
+   - `npm --prefix web run build`
+4. **Commit, tag, and push:**
+   - Commit all changes on `main`, create annotated tag `v0.Y.Z`, and run `git push origin main v0.Y.Z`.
+   - This triggers `CI` (`.github/workflows/ci.yml`), `Deploy Website to GitHub Pages` (`.github/workflows/deploy-web.yml`), and `Release` (`.github/workflows/release.yml`: Windows, Linux, macOS, Browser Extensions, signed Android APKs/AAR, `SHA256SUMS.txt`).
+5. **Wait for GitHub Actions & publish concise bilingual Release Notes via GitHub CLI (`gh`):**
+   - Wait for the triggered runs to finish (`gh run list` / `gh run watch <run-id> --exit-status`) and confirm `Release`, `CI`, and `Deploy Website to GitHub Pages` succeed (if any workflow fails, inspect `gh run view <id> --log-failed`, fix it, and release cleanly).
+   - Once `v0.Y.Z` is published on GitHub Releases, update the release description via `gh release edit v0.Y.Z --notes-file <file>` using **English and Russian ONLY** (`## English` and `## Русский` concise summary of changes, keeping `SHA256SUMS.txt` / assets intact).
+6. **Final reply to the user:** state briefly and simply that release `v0.Y.Z` is published and all builds/checks passed.
+
 ## Start here
 
 Read this file out of order: find your task in the table below, then read that section.

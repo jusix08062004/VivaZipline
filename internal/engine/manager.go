@@ -1288,7 +1288,12 @@ func (m *Manager) loop() {
 	defer tick.Stop()
 	lastSave := time.Now()
 	planEvery := 0
-	for range tick.C {
+	for {
+		select {
+		case <-m.quit:
+			return
+		case <-tick.C:
+		}
 		m.dropStaleEarly()
 		if planEvery++; planEvery%4 == 0 { // every 2 s
 			m.planTick(time.Now())
