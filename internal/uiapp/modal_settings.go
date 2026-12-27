@@ -81,6 +81,24 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.ExtMinKB = strconv.Itoa(st.Browser.MinKB)
 	s.CategoryFolders = st.CategoryFolders
 	s.CatRows = categoryRuleVMs(st.Categories)
+
+	s.TorPort = strconv.Itoa(max(st.Torrent.Port, 0))
+	s.TorMaxPeers = strconv.Itoa(max(st.Torrent.MaxPeers, 1))
+	s.TorUpKB = strconv.Itoa(max(st.Torrent.UpKB, 0))
+	s.TorSeedRatio = fmt.Sprintf("%.2f", max(st.Torrent.SeedRatio, 0))
+	s.TorSeedMins = strconv.Itoa(max(st.Torrent.SeedMins, 0))
+	switch st.Torrent.Enc {
+	case "require":
+		s.TorEncIdx = 1
+	case "plain":
+		s.TorEncIdx = 2
+	default:
+		s.TorEncIdx = 0
+	}
+	s.TorDHT = !st.Torrent.NoDHT
+	s.TorPortMap = !st.Torrent.NoPortMap
+	s.TorCheckDone = st.Torrent.CheckDone
+	s.TorAssocSupport, s.TorAssoc = engine.TorrentAssociation()
 }
 
 func (m *Model) paintSettingsModal() {
@@ -97,6 +115,8 @@ func (m *Model) paintSettingsModal() {
 			return t.SettingsTabBrowser
 		case 3:
 			return t.SettingsTabGroups
+		case 4:
+			return t.SettingsTabTorrents
 		default:
 			return ""
 		}
@@ -153,13 +173,14 @@ func (m *Model) paintSettingsModal() {
 	}
 
 	modalH := min(float32(680), max(ui.PageBounds().Height-36, 340))
+	modalW := min(float32(740), max(ui.PageBounds().Width-32, 360))
 	ui.Modal(&m.Settings.Open, t.SettingsTitle, ui.ModalSpec{
 		Description: t.SettingsDesc,
-		Width:       580,
+		Width:       modalW,
 		Height:      modalH,
 	}, func() {
 		ui.Column().Fill().Gap(10).Children(func() {
-			ui.Tabs(&m.Settings.Tab, tabIndices4, tabLabel).Line()
+			ui.Tabs(&m.Settings.Tab, tabIndices5, tabLabel).Line()
 
 			if m.Settings.Error != "" {
 				ui.Text(m.Settings.Error).FontSize(12).Color(theme.Danger)
@@ -395,6 +416,63 @@ func (m *Model) paintSettingsModal() {
 								ui.TextArea(&row.Exts, fmt.Sprintf("Extensions %d", i+1), "zip rar 7z").Grow(1).Height(48)
 							})
 						}
+
+					case 4:
+						encLabel := func(i int) string {
+							switch i {
+							case 1:
+								return t.SettingsTorEncReq
+							case 2:
+								return t.SettingsTorEncPlain
+							default:
+								return t.SettingsTorEncPref
+							}
+						}
+						ui.Row().FillWidth().Gap(10).Items(ui.Center).Children(func() {
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsTorPort).FontSize(12).Bold()
+								ui.TextField(&m.Settings.TorPort, t.SettingsTorPort, "0").FillWidth()
+							})
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsTorMaxPeers).FontSize(12).Bold()
+								ui.TextField(&m.Settings.TorMaxPeers, t.SettingsTorMaxPeers, "60").FillWidth()
+							})
+						})
+						ui.Row().FillWidth().Gap(10).Items(ui.Center).Children(func() {
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsTorUpLimit).FontSize(12).Bold()
+								ui.TextField(&m.Settings.TorUpKB, t.SettingsTorUpLimit, "0").FillWidth()
+							})
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsTorSeedRat).FontSize(12).Bold()
+								ui.TextField(&m.Settings.TorSeedRatio, t.SettingsTorSeedRat, "1.0").FillWidth()
+							})
+							ui.Column().Grow(1).Gap(4).Children(func() {
+								ui.Text(t.SettingsTorSeedMin).FontSize(12).Bold()
+								ui.TextField(&m.Settings.TorSeedMins, t.SettingsTorSeedMin, "120").FillWidth()
+							})
+						})
+						ui.Text(t.SettingsTorEnc).FontSize(12).Bold()
+						ui.Choice(&m.Settings.TorEncIdx, tabIndices3, encLabel)
+						ui.Divider().MarginY(4)
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsTorDHT).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.TorDHT, "").Label(t.SettingsTorDHT).Small()
+						})
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsTorPortMap).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.TorPortMap, "").Label(t.SettingsTorPortMap).Small()
+						})
+						ui.Row().FillWidth().Items(ui.Center).Children(func() {
+							ui.Text(t.SettingsTorChkDone).FontSize(12).Grow(1)
+							ui.Switch(&m.Settings.TorCheckDone, "").Label(t.SettingsTorChkDone).Small()
+						})
+						if m.Settings.TorAssocSupport {
+							ui.Row().FillWidth().Items(ui.Center).Children(func() {
+								ui.Text(t.SettingsTorAssoc).FontSize(12).Grow(1)
+								ui.Switch(&m.Settings.TorAssoc, "").Label(t.SettingsTorAssoc).Small()
+							})
+						}
 					}
 				})
 		})
@@ -489,6 +567,42 @@ func (m *Model) saveSettings() {
 	st.Browser.Takeover = m.Settings.ExtTakeover
 	if kb, err := strconv.Atoi(strings.TrimSpace(m.Settings.ExtMinKB)); err == nil && kb >= 0 {
 		st.Browser.MinKB = kb
+	}
+
+	if port, err := strconv.Atoi(strings.TrimSpace(m.Settings.TorPort)); err == nil && port >= 0 && port <= 65535 {
+		st.Torrent.Port = port
+	}
+	if mp, err := strconv.Atoi(strings.TrimSpace(m.Settings.TorMaxPeers)); err == nil && mp > 0 {
+		st.Torrent.MaxPeers = mp
+	}
+	if up, err := strconv.Atoi(strings.TrimSpace(m.Settings.TorUpKB)); err == nil && up >= 0 {
+		st.Torrent.UpKB = up
+	}
+	if rat, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(m.Settings.TorSeedRatio), ",", "."), 64); err == nil && rat >= 0 {
+		st.Torrent.SeedRatio = rat
+	}
+	if mins, err := strconv.Atoi(strings.TrimSpace(m.Settings.TorSeedMins)); err == nil && mins >= 0 {
+		st.Torrent.SeedMins = mins
+	}
+	switch m.Settings.TorEncIdx {
+	case 1:
+		st.Torrent.Enc = "require"
+	case 2:
+		st.Torrent.Enc = "plain"
+	default:
+		st.Torrent.Enc = ""
+	}
+	st.Torrent.NoDHT = !m.Settings.TorDHT
+	st.Torrent.NoPortMap = !m.Settings.TorPortMap
+	st.Torrent.CheckDone = m.Settings.TorCheckDone
+	if m.Settings.TorAssocSupport {
+		_, prevAssoc := engine.TorrentAssociation()
+		if m.Settings.TorAssoc != prevAssoc {
+			if err := engine.SetTorrentAssociation(m.Settings.TorAssoc); err != nil {
+				m.Settings.Error = err.Error()
+				return
+			}
+		}
 	}
 
 	if err := m.Manager.ApplySettings(st); err != nil {

@@ -2,8 +2,10 @@ package uiapp
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/vivaui/viva/app"
+	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/chart"
 	"github.com/vivaui/viva/ui/desktop"
@@ -22,7 +24,39 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 		return
 	}
 
+	isTor := r.View.Torrent != nil || r.View.Kind == "torrent"
+	var tv *engine.TorrentView
+	if isTor {
+		if m.DetailTorrent != nil && r.View.Torrent != nil && m.DetailTorrent.Hash == r.View.Torrent.Hash {
+			tv = m.DetailTorrent
+		} else {
+			tv = r.View.Torrent
+		}
+	}
+
 	tabLabel := func(i int) string {
+		if isTor {
+			switch i {
+			case 0:
+				return t.TabTorOverview
+			case 1:
+				if tv != nil && len(tv.Files) > 0 {
+					return fmt.Sprintf("%s (%d)", t.TabTorFiles, len(tv.Files))
+				}
+				return t.TabTorFiles
+			case 2:
+				if tv != nil {
+					return fmt.Sprintf("%s (%d)", t.TabTorPeers, tv.Peers)
+				}
+				return t.TabTorPeers
+			case 3:
+				return t.TabSpeedChart
+			case 4:
+				return t.TabConnLogs
+			default:
+				return ""
+			}
+		}
 		switch i {
 		case 0:
 			return t.TabSegments
@@ -35,11 +69,23 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 		}
 	}
 
+	tabs := tabIndices3
+	if isTor {
+		tabs = tabIndices5
+	} else if *tabIdx >= len(tabs) {
+		*tabIdx = 0
+	}
+
 	ui.Column().Fill().Background(theme.Card).Pad(12).Gap(8).Children(func() {
 		ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
 			ui.Column().Grow(1).Gap(2).Children(func() {
 				ui.Text(r.View.Name).FontSize(14).Bold().Ellipsis()
-				ui.Text(fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)).
+				metaLine := fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)
+				if isTor && tv != nil {
+					metaLine = fmt.Sprintf("%s • %s • ↓ %s • ↑ %s • %s %.2f",
+						r.StatusText, r.SizeText, r.SpeedText, formatSpeed(tv.Up, t), t.TorRatioLabel, tv.Ratio)
+				}
+				ui.Text(metaLine).
 					FontSize(12).
 					Color(theme.Foreground.WithAlpha(0.82)).
 					Ellipsis()
@@ -58,9 +104,28 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 			}
 		})
 
-		ui.Tabs(tabIdx, tabIndices3, tabLabel).Line()
+		ui.Tabs(tabIdx, tabs, tabLabel).Line()
 
-		switch *tabIdx {
+		effectiveTab := *tabIdx
+		if isTor {
+			switch effectiveTab {
+			case 0:
+				m.paintTorrentOverviewTab(r, tv)
+				return
+			case 1:
+				m.paintTorrentFilesTab(r, tv)
+				return
+			case 2:
+				m.paintTorrentPeersTab(tv)
+				return
+			case 3:
+				effectiveTab = 1
+			case 4:
+				effectiveTab = 2
+			}
+		}
+
+		switch effectiveTab {
 		case 0:
 			ui.Column().Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
 				ui.Row().FillWidth().Gap(12).Items(ui.Center).Children(func() {
@@ -76,15 +141,12 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 				})
 
 				ui.Slot().FillWidth().Height(48).Draw(func(d *ui.DrawContext) {
-					paintSegmentBar(d, r)
+					paintSegmentBar(d, r, tv)
 				})
 
 				ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(4).Children(func() {
 					if len(r.View.Segs) == 0 {
-						if r.View.Torrent != nil {
-							ui.Text(fmt.Sprintf(t.SegTorrentFmt,
-								r.View.Torrent.Peers, r.View.Torrent.Seeds, formatSpeed(r.View.Torrent.Up, t), r.View.Torrent.Ratio)).FontSize(12)
-						} else if r.View.Kind == "hls" {
+						if r.View.Kind == "hls" {
 							ui.Text(fmt.Sprintf(t.SegHLSFmt, r.View.PartsDone, r.View.Parts)).FontSize(12)
 						} else {
 							ui.Text(t.SegUnavailable).FontSize(12).Muted()
@@ -180,7 +242,299 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 	})
 }
 
-func paintSegmentBar(d *ui.DrawContext, r RowVM) {
+func (m *Model) paintTorrentOverviewTab(r RowVM, tv *engine.TorrentView) {
+	t := m.T()
+	theme := ui.PageTheme()
+	dlID := r.View.ID
+
+	ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
+		ui.Row().FillWidth().Gap(12).Items(ui.Center).Children(func() {
+			if tv != nil {
+				ui.Text(fmt.Sprintf(t.TorPeersSeedsFmt, tv.Peers, tv.Seeds, tv.Known)).FontSize(12).Bold()
+			} else {
+				ui.Text(r.ThreadText).FontSize(12).Bold()
+			}
+			ui.Row().Size(10, 10).Radius(3).Background(theme.Success)
+			ui.Text(t.SegDownloaded).FontSize(11).Muted()
+			ui.Row().Size(10, 10).Radius(3).Background(theme.Primary)
+			ui.Text(t.SegActive).FontSize(11).Muted()
+			ui.Row().Size(10, 10).Radius(3).Background(theme.Muted)
+			ui.Text(t.SegWaiting).FontSize(11).Muted()
+			ui.Spacer()
+			if tv != nil && tv.Private {
+				ui.Text(t.TorPrivate).FontSize(10).Bold().Color(theme.Primary).
+					Background(theme.Primary.WithAlpha(0.14)).Radius(5).PadX(6).PadY(2)
+			}
+		})
+
+		ui.Slot().FillWidth().Height(40).Draw(func(d *ui.DrawContext) {
+			paintSegmentBar(d, r, tv)
+		})
+
+		if tv != nil {
+			ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				metricCard := func(label, val string, accent gfx.Color) {
+					ui.Column().Grow(1).Basis(0).PadX(10).PadY(6).Gap(2).Radius(8).
+						Background(theme.Background).Border(1, theme.Border).Children(func() {
+						ui.Text(label).FontSize(10).Muted().Ellipsis()
+						ui.Text(val).FontSize(12).Bold().Mono().Color(accent).Ellipsis()
+					})
+				}
+				upStr := "—"
+				if tv.Up > 0 {
+					upStr = formatSpeed(tv.Up, t)
+				}
+				ratioStr := fmt.Sprintf("%.2f", tv.Ratio)
+				if tv.StopRatio > 0 {
+					ratioStr = fmt.Sprintf("%.2f / %.2f", tv.Ratio, tv.StopRatio)
+				}
+				shortHash := tv.Hash
+				if len(shortHash) > 16 {
+					shortHash = shortHash[:16] + "…"
+				}
+				metricCard(t.TorUploadLabel, upStr, theme.Primary)
+				metricCard(t.TorUploadedLabel, formatBytes(tv.Uploaded, t), theme.Foreground)
+				metricCard(t.TorRatioLabel, ratioStr, theme.Success)
+				metricCard(t.TorHashLabel, shortHash, theme.MutedForeground)
+			})
+
+			ui.Flow().FillWidth().Gap(12).Children(func() {
+				seq := tv.Seq
+				if ui.Checkbox(&seq, t.TorSequential).Changed() && m.Manager != nil {
+					nextSeq := seq
+					ui.After(func() {
+						_ = m.Manager.SetTorrentPick(dlID, nil, &nextSeq, nil)
+						m.refreshDetailTorrent()
+					})
+				}
+				ends := tv.Ends
+				if ui.Checkbox(&ends, t.TorFirstLast).Changed() && m.Manager != nil {
+					nextEnds := ends
+					ui.After(func() {
+						_ = m.Manager.SetTorrentPick(dlID, nil, nil, &nextEnds)
+						m.refreshDetailTorrent()
+					})
+				}
+			})
+
+			ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+				if tv.Magnet != "" {
+					if ui.Button(t.TorCopyMagnet).Icon(iconLink).Outline().XSmall().Clicked() {
+						mag := tv.Magnet
+						ui.After(func() {
+							_ = copyClipboardText(mag)
+							m.ShowToast(t.TorCopiedMagnet)
+						})
+					}
+				}
+				if ui.Button(t.TorRecheck).Icon(iconRefresh).Outline().XSmall().Disabled(tv.Checking || m.Manager == nil).Clicked() {
+					if m.Manager != nil {
+						go m.Manager.CheckTorrents([]string{dlID})
+					}
+				}
+			})
+		}
+	})
+}
+
+func (m *Model) paintTorrentFilesTab(r RowVM, tv *engine.TorrentView) {
+	t := m.T()
+	theme := ui.PageTheme()
+	dlID := r.View.ID
+
+	if tv == nil || tv.NeedMeta || len(tv.Files) == 0 {
+		msg := t.SegUnavailable
+		if tv != nil && tv.NeedMeta {
+			msg = t.TorNeedMetaWait
+		}
+		ui.Column().Grow(1).FillWidth().Center().Children(func() {
+			ui.Text(msg).FontSize(12).Muted()
+		})
+		return
+	}
+
+	selCount := 0
+	var selBytes int64
+	for _, f := range tv.Files {
+		if !f.Skip {
+			selCount++
+			selBytes += f.Size
+		}
+	}
+
+	ui.Column().Grow(1).FillWidth().Gap(6).PadY(4).Children(func() {
+		ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
+			ui.Text(fmt.Sprintf(t.TorFilesSummaryFmt, selCount, len(tv.Files), formatBytes(selBytes, t))).
+				FontSize(12).Bold().Grow(1)
+		})
+
+		ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(3).Children(func() {
+			totalLen := max(tv.Count, len(tv.Files))
+			for _, f := range tv.Files {
+				if f.Index+1 > totalLen {
+					totalLen = f.Index + 1
+				}
+			}
+			for _, f := range tv.Files {
+				f := f
+				checked := !f.Skip
+				ui.KeyInt(f.Index)
+				ui.Row().
+					FillWidth().
+					Height(28).
+					PadX(8).
+					Gap(8).
+					Radius(5).
+					Background(theme.Background).
+					Items(ui.Center).
+					Children(func() {
+						if ui.Checkbox(&checked, "").Label(f.Path).Changed() && m.Manager != nil {
+							nextSkip := make([]bool, totalLen)
+							for _, item := range tv.Files {
+								if item.Index < totalLen {
+									nextSkip[item.Index] = item.Skip
+								}
+							}
+							if f.Index < totalLen {
+								nextSkip[f.Index] = !checked
+							}
+							// Ensure at least one file stays selected.
+							anyWant := false
+							for _, item := range tv.Files {
+								if item.Index < totalLen && !nextSkip[item.Index] {
+									anyWant = true
+									break
+								}
+							}
+							if anyWant {
+								ui.After(func() {
+									_ = m.Manager.SetTorrentFiles(dlID, nextSkip)
+									m.refreshDetailTorrent()
+								})
+							}
+						}
+
+						nameCol := theme.Foreground
+						if f.Skip {
+							nameCol = theme.MutedForeground
+						}
+						ui.Text(f.Path).FontSize(12).Color(nameCol).Grow(1).Ellipsis()
+
+						if !f.Skip {
+							pBtn := ui.Button(torrentPrioLabel(t, f.Prio)).Ghost().XSmall()
+							if pBtn.Clicked() && m.Manager != nil {
+								nextPrio := make([]int8, totalLen)
+								for _, item := range tv.Files {
+									if item.Index < totalLen {
+										nextPrio[item.Index] = item.Prio
+									}
+								}
+								if f.Index < totalLen {
+									nextPrio[f.Index] = cycleTorrentPrio(f.Prio)
+								}
+								ui.After(func() {
+									_ = m.Manager.SetTorrentPick(dlID, nextPrio, nil, nil)
+									m.refreshDetailTorrent()
+								})
+							}
+						} else {
+							ui.Text(t.TorSkip).FontSize(10).Muted().PadX(6)
+						}
+
+						prog := ui.Progress(float32(min(max(f.Done, 0), 1))).Width(64).Height(5)
+						if f.Done >= 0.999 && !f.Skip {
+							prog.Status(ui.StatusSuccess)
+						}
+						ui.Text(fmt.Sprintf("%.0f%%", f.Done*100)).FontSize(11).Mono().Muted().Width(36).TextEnd()
+						ui.Text(formatBytes(f.Size, t)).FontSize(11).Mono().Muted().Width(68).TextEnd()
+					})
+			}
+		})
+	})
+}
+
+func (m *Model) paintTorrentPeersTab(tv *engine.TorrentView) {
+	t := m.T()
+	theme := ui.PageTheme()
+
+	ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
+		peerCount := 0
+		if tv != nil {
+			peerCount = len(tv.PeerList)
+		}
+		ui.Text(fmt.Sprintf("%s (%d)", t.TorPeersHeader, peerCount)).FontSize(12).Bold()
+		if tv == nil || len(tv.PeerList) == 0 {
+			ui.Text(t.TorNoPeers).FontSize(11).Muted()
+		} else {
+			for i, p := range tv.PeerList {
+				client := p.Client
+				if client == "" {
+					client = "BitTorrent"
+				}
+				ui.KeyInt(i)
+				ui.Row().
+					FillWidth().
+					Height(24).
+					PadX(8).
+					Gap(8).
+					Radius(4).
+					Background(theme.Background).
+					Items(ui.Center).
+					Children(func() {
+						ui.Text(p.Addr).FontSize(11).Mono().Width(155).Ellipsis()
+						ui.Text(client).FontSize(11).Grow(1).Ellipsis()
+						if p.Marks != "" {
+							ui.Text(strings.ToUpper(p.Marks)).FontSize(10).Mono().Color(theme.Primary)
+						}
+						ui.Text(fmt.Sprintf("%.0f%%", p.Have*100)).FontSize(11).Mono().Muted().Width(36).TextEnd()
+						ui.Text("↓ " + formatSpeed(p.Down, t)).FontSize(11).Mono().Color(theme.Success).Width(84).TextEnd()
+						ui.Text("↑ " + formatSpeed(p.Up, t)).FontSize(11).Mono().Color(theme.Primary).Width(84).TextEnd()
+					})
+			}
+		}
+
+		ui.Divider().MarginY(2)
+		trCount := 0
+		if tv != nil {
+			trCount = len(tv.Trackers)
+		}
+		ui.Text(fmt.Sprintf("%s (%d)", t.TorTrackersHeader, trCount)).FontSize(12).Bold()
+		if tv == nil || len(tv.Trackers) == 0 {
+			ui.Text(t.TorNoTrackers).FontSize(11).Muted()
+		} else {
+			for i, tr := range tv.Trackers {
+				statusText := tr.Status
+				if tr.Warning != "" {
+					statusText += " — " + tr.Warning
+				}
+				statusCol := theme.MutedForeground
+				if tr.Peers > 0 || tr.Seeders > 0 {
+					statusCol = theme.Success
+				} else if tr.Fails > 0 {
+					statusCol = theme.Danger
+				}
+				ui.KeyInt(1000 + i)
+				ui.Row().
+					FillWidth().
+					Height(24).
+					PadX(8).
+					Gap(8).
+					Radius(4).
+					Background(theme.Background).
+					Items(ui.Center).
+					Children(func() {
+						ui.Text(fmt.Sprintf("T%d", tr.Tier+1)).FontSize(10).Bold().Mono().
+							Color(theme.Primary).Background(theme.Primary.WithAlpha(0.14)).Radius(4).PadX(5).PadY(1)
+						ui.Text(tr.URL).FontSize(11).Mono().Grow(1).Ellipsis()
+						ui.Text(fmt.Sprintf("%d/%d", tr.Seeders, tr.Peers)).FontSize(11).Mono().Muted().Width(48).TextEnd()
+						ui.Text(statusText).FontSize(11).Color(statusCol).MaxWidth(210).Ellipsis()
+					})
+			}
+		}
+	})
+}
+
+func paintSegmentBar(d *ui.DrawContext, r RowVM, tv *engine.TorrentView) {
 	theme := *d.Theme
 	rect := d.Rect
 	canvas := d.Canvas
@@ -189,6 +543,32 @@ func paintSegmentBar(d *ui.DrawContext, r RowVM) {
 	}
 	canvas.RoundedBorder(rect, 8, 1, d.Fade(theme.Border), d.Fade(theme.Background))
 	inner := ui.Rect{X: rect.X + 4, Y: rect.Y + 4, Width: max(rect.Width-8, 1), Height: max(rect.Height-8, 1)}
+
+	if tv != nil && len(tv.Map) > 0 {
+		n := len(tv.Map)
+		bw := inner.Width / float32(n)
+		gap := float32(0)
+		if bw > 3 {
+			gap = 0.8
+		}
+		for i, pct := range tv.Map {
+			x := inner.X + float32(i)*bw
+			w := max(bw-gap, 1)
+			var col gfx.Color
+			switch {
+			case pct == 255:
+				col = theme.Muted.WithAlpha(0.35)
+			case pct >= 100:
+				col = theme.Success
+			case pct > 0:
+				col = theme.Muted.Mix(theme.Primary, max(float32(pct)/100, 0.25))
+			default:
+				col = theme.Muted
+			}
+			canvas.Fill(ui.Rect{X: x, Y: inner.Y, Width: w, Height: inner.Height}, d.Fade(col))
+		}
+		return
+	}
 
 	totalSize := r.View.Size
 	if totalSize <= 0 || len(r.View.Segs) == 0 {

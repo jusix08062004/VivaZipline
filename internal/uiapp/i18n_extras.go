@@ -21,6 +21,57 @@ func registerDesktopEnhancementPacks() {
 		SettingsResetGroups   string
 		SettingsTabGroups     string
 		AboutChangelogHeader  string
+
+		// Enhanced Torrent UI
+		AddPickTorrent      string
+		AddPickTorrentDlg   string
+		TorMetaTitle        string
+		TorPiecesFmt        string
+		TorTrackersFmt      string
+		TorPrivate          string
+		TorFilesSummaryFmt  string
+		TorSelectAll        string
+		TorSelectNone       string
+		TorSequential       string
+		TorFirstLast        string
+		TorNeedMetaWait     string
+		TorAlreadyExistsFmt string
+		TorPrioLow          string
+		TorPrioNormal       string
+		TorPrioHigh         string
+		TorSkip             string
+		TabTorOverview      string
+		TabTorFiles         string
+		TabTorPeers         string
+		TorSeeding          string
+		TorCheckingFmt      string
+		TorFetchingMetaFmt  string
+		TorUploadLabel      string
+		TorUploadedLabel    string
+		TorRatioLabel       string
+		TorPeersSeedsFmt    string
+		TorHashLabel        string
+		TorRecheck          string
+		TorCopyMagnet       string
+		TorCopiedMagnet     string
+		TorPeersHeader      string
+		TorTrackersHeader   string
+		TorNoPeers          string
+		TorNoTrackers       string
+		SettingsTabTorrents string
+		SettingsTorPort     string
+		SettingsTorMaxPeers string
+		SettingsTorUpLimit  string
+		SettingsTorSeedRat  string
+		SettingsTorSeedMin  string
+		SettingsTorDHT      string
+		SettingsTorPortMap  string
+		SettingsTorChkDone  string
+		SettingsTorEnc      string
+		SettingsTorEncPref  string
+		SettingsTorEncReq   string
+		SettingsTorEncPlain string
+		SettingsTorAssoc    string
 	}
 
 	en := extraStrings{
@@ -43,6 +94,56 @@ func registerDesktopEnhancementPacks() {
 		SettingsResetGroups:   "Reset defaults",
 		SettingsTabGroups:     "Grouping",
 		AboutChangelogHeader:  "Changelog",
+
+		AddPickTorrent:      "Open .torrent",
+		AddPickTorrentDlg:   "Choose a .torrent file",
+		TorMetaTitle:        "Torrent metadata",
+		TorPiecesFmt:        "%d pieces × %s",
+		TorTrackersFmt:      "%d trackers",
+		TorPrivate:          "Private",
+		TorFilesSummaryFmt:  "Selected files: %d of %d (%s)",
+		TorSelectAll:        "All",
+		TorSelectNone:       "None",
+		TorSequential:       "Sequential download (stream-friendly)",
+		TorFirstLast:        "Prioritize first & last pieces",
+		TorNeedMetaWait:     "Magnet link — file list will be retrieved from peers after starting.",
+		TorAlreadyExistsFmt: "Already in list: %s",
+		TorPrioLow:          "Low",
+		TorPrioNormal:       "Normal",
+		TorPrioHigh:         "High",
+		TorSkip:             "Skip",
+		TabTorOverview:      "Overview & Pieces",
+		TabTorFiles:         "Files",
+		TabTorPeers:         "Peers & Trackers",
+		TorSeeding:          "Seeding",
+		TorCheckingFmt:      "Checking %d%%",
+		TorFetchingMetaFmt:  "Metadata %d%%",
+		TorUploadLabel:      "Upload",
+		TorUploadedLabel:    "Uploaded",
+		TorRatioLabel:       "Ratio",
+		TorPeersSeedsFmt:    "Peers: %d (seeds: %d, known: %d)",
+		TorHashLabel:        "Info hash",
+		TorRecheck:          "Recheck files",
+		TorCopyMagnet:       "Copy Magnet",
+		TorCopiedMagnet:     "Magnet link copied",
+		TorPeersHeader:      "Connected peers",
+		TorTrackersHeader:   "Trackers",
+		TorNoPeers:          "No connected peers",
+		TorNoTrackers:       "No trackers configured (using DHT / PEX)",
+		SettingsTabTorrents: "Torrents",
+		SettingsTorPort:     "Listening port (0 = auto)",
+		SettingsTorMaxPeers: "Max peers per torrent",
+		SettingsTorUpLimit:  "Upload limit (KB/s, 0 = unlimited)",
+		SettingsTorSeedRat:  "Seed until ratio (0 = stop when done)",
+		SettingsTorSeedMin:  "Max seed duration (minutes)",
+		SettingsTorDHT:      "Enable DHT peer discovery",
+		SettingsTorPortMap:  "Automatic port mapping (UPnP / NAT-PMP)",
+		SettingsTorChkDone:  "Verify piece integrity after completion",
+		SettingsTorEnc:      "Protocol encryption",
+		SettingsTorEncPref:  "Prefer",
+		SettingsTorEncReq:   "Require",
+		SettingsTorEncPlain: "Off",
+		SettingsTorAssoc:    "Associate .torrent files and magnet links",
 	}
 
 	ru := extraStrings{
@@ -65,6 +166,56 @@ func registerDesktopEnhancementPacks() {
 		SettingsResetGroups:   "Сбросить",
 		SettingsTabGroups:     "Группировка",
 		AboutChangelogHeader:  "История версий",
+
+		AddPickTorrent:      "Выбрать .torrent",
+		AddPickTorrentDlg:   "Выберите .torrent файл",
+		TorMetaTitle:        "Сводка торрента",
+		TorPiecesFmt:        "%d кусков по %s",
+		TorTrackersFmt:      "%d трекеров",
+		TorPrivate:          "Приватный",
+		TorFilesSummaryFmt:  "Выбрано файлов: %d из %d (%s)",
+		TorSelectAll:        "Все",
+		TorSelectNone:       "Снять",
+		TorSequential:       "Последовательная загрузка (для видео)",
+		TorFirstLast:        "Сначала первые и последние куски",
+		TorNeedMetaWait:     "Magnet-ссылка — список файлов загрузится от пиров после запуска.",
+		TorAlreadyExistsFmt: "Уже в списке: %s",
+		TorPrioLow:          "Низкий",
+		TorPrioNormal:       "Обычный",
+		TorPrioHigh:         "Высокий",
+		TorSkip:             "Пропуск",
+		TabTorOverview:      "Обзор и куски",
+		TabTorFiles:         "Файлы",
+		TabTorPeers:         "Пиры и трекеры",
+		TorSeeding:          "Раздача",
+		TorCheckingFmt:      "Проверка %d%%",
+		TorFetchingMetaFmt:  "Метаданные %d%%",
+		TorUploadLabel:      "Отдача",
+		TorUploadedLabel:    "Отдано",
+		TorRatioLabel:       "Рейтинг",
+		TorPeersSeedsFmt:    "Пиры: %d (сидов: %d, известно: %d)",
+		TorHashLabel:        "Инфо-хеш",
+		TorRecheck:          "Проверить целостность",
+		TorCopyMagnet:       "Копировать Magnet",
+		TorCopiedMagnet:     "Magnet-ссылка скопирована",
+		TorPeersHeader:      "Подключённые пиры",
+		TorTrackersHeader:   "Трекеры",
+		TorNoPeers:          "Нет подключённых пиров",
+		TorNoTrackers:       "Трекеры не заданы (работает DHT / PEX)",
+		SettingsTabTorrents: "Торренты",
+		SettingsTorPort:     "Порт входящих подключений (0 = авто)",
+		SettingsTorMaxPeers: "Максимум пиров на торрент",
+		SettingsTorUpLimit:  "Лимит отдачи (КБ/с, 0 = без лимита)",
+		SettingsTorSeedRat:  "Раздавать до рейтинга (0 = не раздавать)",
+		SettingsTorSeedMin:  "Макс. время раздачи (минут)",
+		SettingsTorDHT:      "Поиск пиров без трекера (DHT)",
+		SettingsTorPortMap:  "Автопроброс порта на роутере (UPnP / NAT-PMP)",
+		SettingsTorChkDone:  "Проверять хэши кусков после завершения",
+		SettingsTorEnc:      "Шифрование протокола",
+		SettingsTorEncPref:  "Предпочитать",
+		SettingsTorEncReq:   "Требовать",
+		SettingsTorEncPlain: "Откл.",
+		SettingsTorAssoc:    "Ассоциировать .torrent файлы и magnet-ссылки",
 	}
 
 	packs := map[string]extraStrings{
@@ -204,5 +355,62 @@ func registerDesktopEnhancementPacks() {
 		} else {
 			p.AboutChangelogHeader = en.AboutChangelogHeader
 		}
+
+		// Populate torrent UI strings with fallback to English for languages that only override subset.
+		pick := func(v, fallback string) string {
+			if v != "" {
+				return v
+			}
+			return fallback
+		}
+		p.AddPickTorrent = pick(ex.AddPickTorrent, en.AddPickTorrent)
+		p.AddPickTorrentDlg = pick(ex.AddPickTorrentDlg, en.AddPickTorrentDlg)
+		p.TorMetaTitle = pick(ex.TorMetaTitle, en.TorMetaTitle)
+		p.TorPiecesFmt = pick(ex.TorPiecesFmt, en.TorPiecesFmt)
+		p.TorTrackersFmt = pick(ex.TorTrackersFmt, en.TorTrackersFmt)
+		p.TorPrivate = pick(ex.TorPrivate, en.TorPrivate)
+		p.TorFilesSummaryFmt = pick(ex.TorFilesSummaryFmt, en.TorFilesSummaryFmt)
+		p.TorSelectAll = pick(ex.TorSelectAll, en.TorSelectAll)
+		p.TorSelectNone = pick(ex.TorSelectNone, en.TorSelectNone)
+		p.TorSequential = pick(ex.TorSequential, en.TorSequential)
+		p.TorFirstLast = pick(ex.TorFirstLast, en.TorFirstLast)
+		p.TorNeedMetaWait = pick(ex.TorNeedMetaWait, en.TorNeedMetaWait)
+		p.TorAlreadyExistsFmt = pick(ex.TorAlreadyExistsFmt, en.TorAlreadyExistsFmt)
+		p.TorPrioLow = pick(ex.TorPrioLow, en.TorPrioLow)
+		p.TorPrioNormal = pick(ex.TorPrioNormal, en.TorPrioNormal)
+		p.TorPrioHigh = pick(ex.TorPrioHigh, en.TorPrioHigh)
+		p.TorSkip = pick(ex.TorSkip, en.TorSkip)
+		p.TabTorOverview = pick(ex.TabTorOverview, en.TabTorOverview)
+		p.TabTorFiles = pick(ex.TabTorFiles, en.TabTorFiles)
+		p.TabTorPeers = pick(ex.TabTorPeers, en.TabTorPeers)
+		p.TorSeeding = pick(ex.TorSeeding, en.TorSeeding)
+		p.TorCheckingFmt = pick(ex.TorCheckingFmt, en.TorCheckingFmt)
+		p.TorFetchingMetaFmt = pick(ex.TorFetchingMetaFmt, en.TorFetchingMetaFmt)
+		p.TorUploadLabel = pick(ex.TorUploadLabel, en.TorUploadLabel)
+		p.TorUploadedLabel = pick(ex.TorUploadedLabel, en.TorUploadedLabel)
+		p.TorRatioLabel = pick(ex.TorRatioLabel, en.TorRatioLabel)
+		p.TorPeersSeedsFmt = pick(ex.TorPeersSeedsFmt, en.TorPeersSeedsFmt)
+		p.TorHashLabel = pick(ex.TorHashLabel, en.TorHashLabel)
+		p.TorRecheck = pick(ex.TorRecheck, en.TorRecheck)
+		p.TorCopyMagnet = pick(ex.TorCopyMagnet, en.TorCopyMagnet)
+		p.TorCopiedMagnet = pick(ex.TorCopiedMagnet, en.TorCopiedMagnet)
+		p.TorPeersHeader = pick(ex.TorPeersHeader, en.TorPeersHeader)
+		p.TorTrackersHeader = pick(ex.TorTrackersHeader, en.TorTrackersHeader)
+		p.TorNoPeers = pick(ex.TorNoPeers, en.TorNoPeers)
+		p.TorNoTrackers = pick(ex.TorNoTrackers, en.TorNoTrackers)
+		p.SettingsTabTorrents = pick(ex.SettingsTabTorrents, en.SettingsTabTorrents)
+		p.SettingsTorPort = pick(ex.SettingsTorPort, en.SettingsTorPort)
+		p.SettingsTorMaxPeers = pick(ex.SettingsTorMaxPeers, en.SettingsTorMaxPeers)
+		p.SettingsTorUpLimit = pick(ex.SettingsTorUpLimit, en.SettingsTorUpLimit)
+		p.SettingsTorSeedRat = pick(ex.SettingsTorSeedRat, en.SettingsTorSeedRat)
+		p.SettingsTorSeedMin = pick(ex.SettingsTorSeedMin, en.SettingsTorSeedMin)
+		p.SettingsTorDHT = pick(ex.SettingsTorDHT, en.SettingsTorDHT)
+		p.SettingsTorPortMap = pick(ex.SettingsTorPortMap, en.SettingsTorPortMap)
+		p.SettingsTorChkDone = pick(ex.SettingsTorChkDone, en.SettingsTorChkDone)
+		p.SettingsTorEnc = pick(ex.SettingsTorEnc, en.SettingsTorEnc)
+		p.SettingsTorEncPref = pick(ex.SettingsTorEncPref, en.SettingsTorEncPref)
+		p.SettingsTorEncReq = pick(ex.SettingsTorEncReq, en.SettingsTorEncReq)
+		p.SettingsTorEncPlain = pick(ex.SettingsTorEncPlain, en.SettingsTorEncPlain)
+		p.SettingsTorAssoc = pick(ex.SettingsTorAssoc, en.SettingsTorAssoc)
 	}
 }

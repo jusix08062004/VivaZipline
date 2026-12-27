@@ -26,6 +26,12 @@ func assocDesktopPath() string {
 	return filepath.Join(dir, "applications", assocDesktop)
 }
 
+// SetTorrentAssociation enables or disables .torrent and magnet OS file associations.
+func SetTorrentAssociation(on bool) error { return setTorrentAssociation(on) }
+
+// TorrentAssociation reports whether .torrent/magnet associations are supported and enabled.
+func TorrentAssociation() (supported, on bool) { return torrentAssociation() }
+
 func torrentAssociation() (supported, on bool) {
 	if _, err := exec.LookPath("xdg-mime"); err != nil {
 		return false, false

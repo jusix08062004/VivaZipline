@@ -240,6 +240,57 @@ type Strings struct {
 	ExtStatusDisconnected string
 	BrowserExtEnabled     string
 	BrowserAutoStart      string
+
+	// Enhanced Torrent UI
+	AddPickTorrent      string
+	AddPickTorrentDlg   string
+	TorMetaTitle        string
+	TorPiecesFmt        string
+	TorTrackersFmt      string
+	TorPrivate          string
+	TorFilesSummaryFmt  string
+	TorSelectAll        string
+	TorSelectNone       string
+	TorSequential       string
+	TorFirstLast        string
+	TorNeedMetaWait     string
+	TorAlreadyExistsFmt string
+	TorPrioLow          string
+	TorPrioNormal       string
+	TorPrioHigh         string
+	TorSkip             string
+	TabTorOverview      string
+	TabTorFiles         string
+	TabTorPeers         string
+	TorSeeding          string
+	TorCheckingFmt      string
+	TorFetchingMetaFmt  string
+	TorUploadLabel      string
+	TorUploadedLabel    string
+	TorRatioLabel       string
+	TorPeersSeedsFmt    string
+	TorHashLabel        string
+	TorRecheck          string
+	TorCopyMagnet       string
+	TorCopiedMagnet     string
+	TorPeersHeader      string
+	TorTrackersHeader   string
+	TorNoPeers          string
+	TorNoTrackers       string
+	SettingsTabTorrents string
+	SettingsTorPort     string
+	SettingsTorMaxPeers string
+	SettingsTorUpLimit  string
+	SettingsTorSeedRat  string
+	SettingsTorSeedMin  string
+	SettingsTorDHT      string
+	SettingsTorPortMap  string
+	SettingsTorChkDone  string
+	SettingsTorEnc      string
+	SettingsTorEncPref  string
+	SettingsTorEncReq   string
+	SettingsTorEncPlain string
+	SettingsTorAssoc    string
 }
 
 // SupportedLanguages lists all 24 built-in UI languages.

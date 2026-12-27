@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.22";
+export const APP_VERSION = "0.4.23";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,26 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.23",
+    date: "2026-12-27",
+    sections: [
+      {
+        headingEn: "Torrent Menu & Inspector Upgrade",
+        headingRu: "Обновление меню и инспектора торрентов",
+        itemsEn: [
+          "Enhanced the Add modal with a `.torrent` picker, metadata summary card (pieces, trackers, private badge), per-file selection & priority cycler, and sequential / first-last options.",
+          "Upgraded the Torrent Inspector with 5 dedicated tabs: Overview & live piece map, interactive Files manager, connected Peers & Trackers, Speed Chart, and Logs.",
+          "Added torrent context menu actions (Copy Magnet, Recheck integrity, Sequential & First/Last toggles) and a dedicated Torrents tab inside Settings.",
+        ],
+        itemsRu: [
+          "Расширен диалог добавления: кнопка «Выбрать .torrent», карточка сводки торрента (куски, трекеры, приватный флаг), выбор файлов с приоритетами и опции последовательной загрузки.",
+          "Инспектор торрентов получил 5 вкладок: Обзор с картой кусков, интерактивный список файлов, Пиры и трекеры, График скорости и Логи подключений.",
+          "Добавлены торрент-команды в контекстное меню и отдельная вкладка «Торренты» в настройках.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.22",
     date: "2026-12-23",

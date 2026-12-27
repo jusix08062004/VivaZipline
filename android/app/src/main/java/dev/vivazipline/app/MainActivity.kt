@@ -1534,7 +1534,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.22" }}",
+                            text = "v${version.ifBlank { "0.4.23" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1658,6 +1658,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.23",
+                            "2026-12-27",
+                            listOf(
+                                "Расширен интерфейс добавления торрентов, 5-вкладочный инспектор и вкладка настроек «Торренты» на ПК.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.22",
                             "2026-12-23",
                             listOf(
@@ -1697,6 +1704,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.23",
+                            "2026-12-27",
+                            listOf(
+                                "Upgraded desktop torrent Add dialog, 5-tab Torrent Inspector, and Torrents settings tab.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.22",
                             "2026-12-23",

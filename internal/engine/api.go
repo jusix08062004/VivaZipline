@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
@@ -87,6 +86,7 @@ type ProbeResult struct {
 	Format      string
 	IsTorrent   bool
 	TorrentHash string
+	Torrent     *TorrentProbeInfo
 	Variants    []ProbeVariant
 	Audios      []*streamTrack
 	Error       string
@@ -100,29 +100,22 @@ func (m *Manager) ProbeURL(ctx context.Context, rawURL, title string, headers ma
 		return &ProbeResult{Error: "URL is empty"}
 	}
 	if isMagnet(rawURL) || strings.HasPrefix(rawURL, "torrent:") {
-		info := m.ProbeTorrent(rawURL)
+		tinfo := m.ProbeTorrentInfo(rawURL)
 		res := &ProbeResult{
 			URL:       rawURL,
 			Kind:      "torrent",
 			IsTorrent: true,
-			Category:  "General",
+			Category:  tinfo.Category,
+			Torrent:   tinfo,
 		}
-		if errStr, _ := info["error"].(string); errStr != "" {
-			res.Error = errStr
+		if tinfo.Error != "" {
+			res.Error = tinfo.Error
 			return res
 		}
-		if name, _ := info["name"].(string); name != "" {
-			res.Name = name
-		}
-		if hash, _ := info["hash"].(string); hash != "" {
-			res.TorrentHash = hash
-		}
-		if sz, ok := info["size"].(int64); ok {
-			res.Size = sz
-		}
-		m.mu.Lock()
-		res.Dir = m.dirFor("General")
-		m.mu.Unlock()
+		res.Name = tinfo.Name
+		res.TorrentHash = tinfo.Hash
+		res.Size = tinfo.Size
+		res.Dir = tinfo.Dir
 		return res
 	}
 
@@ -156,18 +149,18 @@ func (m *Manager) ProbeURL(ctx context.Context, rawURL, title string, headers ma
 		if terr != nil {
 			return &ProbeResult{URL: rawURL, Error: "invalid torrent: " + terr.Error()}
 		}
-		m.mu.Lock()
-		dir := m.dirFor("General")
-		m.mu.Unlock()
+		tinfo := m.buildTorrentProbeInfo(mi.InfoHash, mi.Name, mi, nil, len(mi.AllTrackers()))
+		tinfo.URL = torrentRef(mi.InfoHash)
 		return &ProbeResult{
-			URL:         torrentRef(mi.InfoHash),
+			URL:         tinfo.URL,
 			Name:        mi.Name,
-			Dir:         dir,
-			Category:    "General",
+			Dir:         tinfo.Dir,
+			Category:    tinfo.Category,
 			Size:        mi.Total,
 			IsTorrent:   true,
 			Kind:        "torrent",
-			TorrentHash: hex.EncodeToString(mi.InfoHash[:]),
+			TorrentHash: tinfo.Hash,
+			Torrent:     tinfo,
 		}
 	}
 	pr.body.Close()

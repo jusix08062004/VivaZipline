@@ -69,6 +69,11 @@ type AddDialogState struct {
 	URL          string
 	Dir          string
 	Name         string
+	Torrent      *engine.TorrentProbeInfo
+	TorSkip      []bool
+	TorPrio      []int8
+	TorSeq       bool
+	TorEnds      bool
 }
 
 // CategoryRuleVM represents one editable category folder rule in Settings.
@@ -106,6 +111,17 @@ type SettingsDialogState struct {
 	ThemeIdx        int
 	IconIdx         int
 	FontIdx         int
+	TorPort         string
+	TorMaxPeers     string
+	TorUpKB         string
+	TorSeedRatio    string
+	TorSeedMins     string
+	TorEncIdx       int
+	TorDHT          bool
+	TorPortMap      bool
+	TorCheckDone    bool
+	TorAssoc        bool
+	TorAssocSupport bool
 }
 
 // Model owns all Viva UI state, read strictly on the window thread during page paint.
@@ -151,12 +167,13 @@ type Model struct {
 	DetailTab        int // 0=Segments, 1=Speed Chart, 2=Logs
 	InspTab          int
 
-	// Charts (owned cleanly by Model across paints)
+	// Charts & rich torrent detail (owned cleanly by Model across paints)
 	ChartView     chart.AreaChartView
 	InspChartView chart.AreaChartView
 	ChartSamples  []float32
 	ChartVersion  uint32
 	ChartLabels   []string
+	DetailTorrent *engine.TorrentView
 
 	// Cached snapshot & filtered rows
 	Snap          engine.Snapshot
@@ -684,13 +701,28 @@ func (m *Model) RefreshFromSnapshot(snap engine.Snapshot) {
 		}
 	}
 
-	// Refresh chart data for selected download (or global speed if none).
+	// Refresh chart data and live torrent details for selected download.
 	samples := engine.SpeedHistory(m.SelectedID)
 	m.ChartSamples = make([]float32, max(len(samples), 2))
 	for i, s := range samples {
 		m.ChartSamples[i] = s / (1024 * 1024) // MB/s
 	}
 	m.ChartVersion++
+	m.refreshDetailTorrent()
+}
+
+func (m *Model) refreshDetailTorrent() {
+	if m.Manager == nil || m.SelectedID == "" || (!m.DetailOpen && (m.InspectorWindow == nil || m.InspectorWindow.Closed())) {
+		if m.SelectedID == "" {
+			m.DetailTorrent = nil
+		}
+		return
+	}
+	if tv, err := m.Manager.TorrentDetail(m.SelectedID); err == nil {
+		m.DetailTorrent = tv
+	} else {
+		m.DetailTorrent = nil
+	}
 }
 
 // ApplyFilter updates FilteredRows from Category and SearchQuery and preserves row selection.
@@ -740,6 +772,8 @@ func buildRowVM(dl engine.DLView, t *Strings) RowVM {
 	var frac float32
 	var indet bool
 	switch {
+	case dl.Torrent != nil && dl.Torrent.Checking:
+		frac = float32(min(max(dl.Torrent.CheckPct, 0), 100)) / 100
 	case dl.Status == engine.StCompleted:
 		frac = 1
 	case dl.Kind == "hls" && dl.Prog > 0:
@@ -786,6 +820,18 @@ func buildRowVM(dl engine.DLView, t *Strings) RowVM {
 		threadStr = fmt.Sprintf(t.ThreadsShortFmt, threads, max(dl.Conns, 1))
 	}
 
+	statusTxt := statusLabel(dl.Status, t)
+	if dl.Torrent != nil {
+		switch {
+		case dl.Torrent.Checking:
+			statusTxt = fmt.Sprintf(t.TorCheckingFmt, dl.Torrent.CheckPct)
+		case dl.Torrent.NeedMeta && (dl.Status == engine.StDownloading || dl.Status == engine.StConnecting):
+			statusTxt = fmt.Sprintf(t.TorFetchingMetaFmt, dl.Torrent.MetaPct)
+		case dl.Torrent.Seeding && dl.Status == engine.StCompleted:
+			statusTxt = t.TorSeeding
+		}
+	}
+
 	return RowVM{
 		View:       dl,
 		IconTag:    iconTagFor(dl),
@@ -796,7 +842,7 @@ func buildRowVM(dl engine.DLView, t *Strings) RowVM {
 		SpeedText:  spdStr,
 		ETAText:    etaStr,
 		ThreadText: threadStr,
-		StatusText: statusLabel(dl.Status, t),
+		StatusText: statusTxt,
 	}
 }
 

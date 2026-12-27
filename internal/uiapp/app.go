@@ -188,14 +188,10 @@ func (m *Model) handleDroppedFiles(paths []string) {
 	for _, p := range paths {
 		low := strings.ToLower(p)
 		if strings.HasSuffix(low, ".torrent") && m.Manager != nil {
-			res, err := m.Manager.OpenTorrentFile(p)
-			if err != nil {
+			if err := m.OpenLocalTorrentFile(p); err != nil {
 				m.ShowErrorToast(".torrent: " + err.Error())
 				continue
 			}
-			u, _ := res["url"].(string)
-			name, _ := res["name"].(string)
-			m.OpenAddModal(u, name, "")
 			return
 		}
 		if strings.HasSuffix(low, ".txt") || strings.HasSuffix(low, ".url") || strings.HasSuffix(low, ".lst") {

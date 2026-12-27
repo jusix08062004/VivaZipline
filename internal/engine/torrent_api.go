@@ -31,13 +31,84 @@ func parseTorrentRef(s string) ([20]byte, bool) {
 	return ih, true
 }
 
-type tfileView struct {
+// TFileView describes one file inside a torrent for UI dialogs and file-selection views.
+type TFileView struct {
 	Index int     `json:"i"` // position in the torrent (padding files aren't listed)
 	Path  string  `json:"path"`
 	Size  int64   `json:"size"`
 	Skip  bool    `json:"skip,omitempty"`
 	Done  float64 `json:"done,omitempty"` // 0…1
 	Prio  int8    `json:"prio,omitempty"` // -1 low, 0 normal, 1 high
+}
+
+type tfileView = TFileView
+
+// TorrentProbeInfo summarizes parsed metadata for a .torrent file or magnet link.
+type TorrentProbeInfo struct {
+	URL        string
+	Hash       string
+	Name       string
+	Dir        string
+	Category   string
+	Size       int64
+	NeedMeta   bool
+	Private    bool
+	Comment    string
+	Trackers   int
+	WebSeeds   int
+	Pieces     int
+	PieceLen   int64
+	FileCount  int
+	ExistsName string
+	Files      []TFileView
+	Error      string
+}
+
+func (m *Manager) buildTorrentProbeInfo(ih [20]byte, name string, mi *Metainfo, select_ []int, trackerCount int) *TorrentProbeInfo {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	hashHex := hex.EncodeToString(ih[:])
+	info := &TorrentProbeInfo{
+		Hash:     hashHex,
+		Name:     name,
+		Size:     -1,
+		NeedMeta: mi == nil,
+		Trackers: trackerCount,
+	}
+	if mi != nil {
+		var total int64
+		for i, f := range mi.Files {
+			if f.Pad {
+				continue
+			}
+			fv := TFileView{Index: i, Path: strings.Join(f.Path, "/"), Size: f.Length}
+			if len(select_) > 0 {
+				fv.Skip = !containsInt(select_, i)
+			}
+			info.Files = append(info.Files, fv)
+			total += f.Length
+		}
+		info.Name = mi.Name
+		info.Size = total
+		info.Private = mi.Private
+		info.Trackers = len(mi.AllTrackers())
+		info.WebSeeds = len(mi.WebSeeds)
+		info.Pieces = mi.NumPieces()
+		info.PieceLen = mi.PieceLen
+		info.FileCount = len(mi.Files)
+		info.Comment = mi.Comment
+		name = mi.Name
+	}
+	cat := m.categoryFor(torrentMainFile(mi, name))
+	info.Category = cat
+	info.Dir = m.dirFor(cat)
+	for _, d := range m.list {
+		if d.Torrent != nil && strings.EqualFold(d.Torrent.InfoHash, hashHex) {
+			info.ExistsName = d.FileName
+			break
+		}
+	}
+	return info
 }
 
 // torrentInfo describes a torrent for the Add dialog.
@@ -101,6 +172,49 @@ func (m *Manager) OpenTorrentFile(filePath string) (map[string]any, error) {
 	res := m.torrentInfo(mi.InfoHash, mi.Name, mi, nil)
 	res["url"] = torrentRef(mi.InfoHash)
 	return res, nil
+}
+
+// OpenTorrentFileInfo reads a .torrent file from disk, caches it, and returns typed probe metadata.
+func (m *Manager) OpenTorrentFileInfo(filePath string) (*TorrentProbeInfo, error) {
+	b, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, errors.New("couldn't read the file")
+	}
+	mi, err := parseTorrent(b)
+	if err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	m.rememberTorrent(mi, b)
+	m.mu.Unlock()
+	info := m.buildTorrentProbeInfo(mi.InfoHash, mi.Name, mi, nil, len(mi.AllTrackers()))
+	info.URL = torrentRef(mi.InfoHash)
+	return info, nil
+}
+
+// ProbeTorrentInfo inspects a magnet link or "torrent:<hash>" reference and returns typed metadata.
+func (m *Manager) ProbeTorrentInfo(raw string) *TorrentProbeInfo {
+	if ih, ok := parseTorrentRef(raw); ok {
+		m.mu.Lock()
+		mi := m.loadTorrent(ih)
+		m.mu.Unlock()
+		if mi == nil {
+			return &TorrentProbeInfo{URL: raw, Error: "the torrent file is gone; open it again"}
+		}
+		info := m.buildTorrentProbeInfo(ih, mi.Name, mi, nil, len(mi.AllTrackers()))
+		info.URL = raw
+		return info
+	}
+	mg, err := parseMagnet(raw)
+	if err != nil {
+		return &TorrentProbeInfo{URL: raw, Error: err.Error()}
+	}
+	m.mu.Lock()
+	mi := m.loadTorrent(mg.InfoHash)
+	m.mu.Unlock()
+	info := m.buildTorrentProbeInfo(mg.InfoHash, mg.Name, mi, mg.Select, len(mg.Trackers))
+	info.URL = raw
+	return info
 }
 
 // ProbeTorrent describes a magnet link or "torrent:<hash>" reference.

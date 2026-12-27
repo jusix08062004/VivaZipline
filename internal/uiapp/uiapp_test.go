@@ -1599,3 +1599,83 @@ func hasLabelTextContaining(driver *app.Driver, needle string) bool {
 	return strings.Contains(strings.Join(parts, " "), needle) ||
 		strings.Contains(strings.Join(parts, ""), needle)
 }
+
+func TestTorrentAddModalInspectorTabsAndSettings(t *testing.T) {
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+
+	var canvas gfx.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	// 1. Open multi-file .torrent and verify file list, summary, checkboxes & clean modal layout.
+	multiPath := filepath.Join(dir, "bundle.torrent")
+	multiData := []byte("d8:announce25:http://127.0.0.1/announce4:infod5:filesld6:lengthi4096e4:pathl9:movie.mkveed6:lengthi512e4:pathl10:readme.txteee4:name6:Bundle12:piece lengthi16384e6:pieces20:12345678901234567890ee")
+	if err := os.WriteFile(multiPath, multiData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.OpenLocalTorrentFile(multiPath); err != nil {
+		t.Fatal(err)
+	}
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+
+	if !m.Add.Open || m.Add.Torrent == nil || len(m.Add.Torrent.Files) != 2 {
+		t.Fatalf("expected open Add modal with 2 torrent files, got open=%v torrent=%+v", m.Add.Open, m.Add.Torrent)
+	}
+	assertLayoutClean(t, driver, "add-torrent-multifile")
+
+	// Toggle sequential mode & skip second file, then add via Queue button (no network swarm needed).
+	m.Add.TorSeq = true
+	m.Add.TorSkip[1] = true
+	m.Add.TorPrio[0] = 1
+	clickLabel(t, driver, m.T().AddToQueue)
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+
+	if m.Add.Open {
+		t.Fatal("expected Add modal to close after adding torrent")
+	}
+	if m.Counts[CatTorrents] != 1 {
+		t.Fatalf("expected 1 torrent in CatTorrents, got %d", m.Counts[CatTorrents])
+	}
+	if !m.DetailOpen || m.DetailTorrent == nil || !m.DetailTorrent.Seq {
+		t.Fatalf("expected torrent selected with DetailOpen=true and Seq=true, got detail=%v tv=%+v", m.DetailOpen, m.DetailTorrent)
+	}
+
+	// 2. Verify all 5 Torrent Inspector tabs render cleanly without overlap/clipping.
+	for tabIdx, name := range []string{"overview", "files", "peers", "chart", "logs"} {
+		m.DetailTab = tabIdx
+		m.Invalidator.Invalidate()
+		_ = driver.Pump()
+		assertLayoutClean(t, driver, "torrent-detail-"+name)
+	}
+
+	// 3. Verify Settings Tab 4 (Torrents) renders cleanly and saves configuration.
+	m.DetailOpen = false
+	m.OpenSettingsModal(4)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+	assertLayoutClean(t, driver, "settings-torrents-desktop")
+
+	m.Settings.TorMaxPeers = "88"
+	m.Settings.TorUpKB = "512"
+	m.Settings.TorSeedRatio = "2.50"
+	m.Settings.TorDHT = false
+	clickLabel(t, driver, m.T().Save)
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
+
+	st := mgr.SettingsSnapshot()
+	if st.Torrent.MaxPeers != 88 || st.Torrent.UpKB != 512 || !st.Torrent.NoDHT {
+		t.Fatalf("unexpected persisted torrent settings: %+v", st.Torrent)
+	}
+}

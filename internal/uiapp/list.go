@@ -80,11 +80,13 @@ func (m *Model) paintDownloadWorkspace() {
 			if idx := m.List.Selected(); idx >= 0 && idx < len(m.FilteredRows) {
 				m.SelectedID = m.FilteredRows[idx].View.ID
 				m.DetailOpen = true
+				m.refreshDetailTorrent()
 			}
 		}
 		if idx, ok := m.List.Submitted(); ok && idx >= 0 && idx < len(m.FilteredRows) {
 			m.SelectedID = m.FilteredRows[idx].View.ID
 			m.DetailOpen = true
+			m.refreshDetailTorrent()
 			if m.Manager != nil && m.FilteredRows[idx].View.Status == engine.StCompleted {
 				m.openDownloadFileAsync(m.SelectedID)
 			}
@@ -166,14 +168,20 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 
 					statusCol := theme.MutedForeground
 					statusBg := theme.Muted
-					switch r.View.Status {
-					case engine.StDownloading, engine.StConnecting:
+					switch {
+					case r.View.Torrent != nil && r.View.Torrent.Checking:
 						statusCol = theme.PrimaryForeground
 						statusBg = theme.Primary
-					case engine.StCompleted:
+					case r.View.Torrent != nil && r.View.Torrent.Seeding && r.View.Status == engine.StCompleted:
 						statusCol = theme.PrimaryForeground
 						statusBg = theme.Success
-					case engine.StError:
+					case r.View.Status == engine.StDownloading, r.View.Status == engine.StConnecting:
+						statusCol = theme.PrimaryForeground
+						statusBg = theme.Primary
+					case r.View.Status == engine.StCompleted:
+						statusCol = theme.PrimaryForeground
+						statusBg = theme.Success
+					case r.View.Status == engine.StError:
 						statusCol = theme.DangerForeground
 						statusBg = theme.Danger
 					}
@@ -212,10 +220,16 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 					ui.Text(r.SizeText).FontSize(12).Color(metaCol).Mono()
 					ui.Text("•").FontSize(12).Color(dotCol)
 					ui.Text(r.SpeedText).FontSize(12).Mono().Color(theme.Foreground)
+					if r.View.Torrent != nil && (r.View.Torrent.Up > 0 || r.View.Torrent.Seeding) {
+						ui.Text("↑ " + formatSpeed(r.View.Torrent.Up, t)).FontSize(12).Mono().Color(theme.Primary)
+					}
 					ui.Text("•").FontSize(12).Color(dotCol)
 					ui.Text(t.ETALabel + " " + r.ETAText).FontSize(12).Color(metaCol).Mono()
 					ui.Text("•").FontSize(12).Color(dotCol)
 					ui.Text(r.ThreadText).FontSize(12).Color(metaCol).Ellipsis()
+					if r.View.Torrent != nil && (r.View.Torrent.Uploaded > 0 || r.View.Torrent.Ratio > 0) {
+						ui.Text(fmt.Sprintf("• %s %.2f", t.TorRatioLabel, r.View.Torrent.Ratio)).FontSize(12).Mono().Color(metaCol)
+					}
 					ui.Spacer()
 					if r.View.Error != "" {
 						ui.Text(r.View.Error).FontSize(12).Color(theme.Danger).MaxWidth(240).Ellipsis()
@@ -280,13 +294,46 @@ func (m *Model) fillRowMenuItems(menu *ui.MenuItems, dl engine.DLView) {
 			} else {
 				m.DetailOpen = !m.DetailOpen
 			}
+			m.refreshDetailTorrent()
 		})
 	}
 	if menu.Item(t.CtxOpenWindow).Icon(iconExternal).Clicked() {
 		m.SelectedID = dl.ID
 		ui.After(func() {
+			m.refreshDetailTorrent()
 			m.OpenInspectorWindow()
 		})
+	}
+	if dl.Torrent != nil {
+		if dl.Torrent.Magnet != "" {
+			if menu.Item(t.TorCopyMagnet).Icon(iconLink).Clicked() {
+				mag := dl.Torrent.Magnet
+				ui.After(func() {
+					_ = copyClipboardText(mag)
+					m.ShowToast(t.TorCopiedMagnet)
+				})
+			}
+		}
+		if menu.Item(t.TorRecheck).Icon(iconRefresh).Disabled(dl.Torrent.Checking || m.Manager == nil).Clicked() {
+			id := dl.ID
+			go m.Manager.CheckTorrents([]string{id})
+		}
+		if menu.Item(t.TorSequential).Checked(dl.Torrent.Seq).Disabled(m.Manager == nil).Clicked() {
+			id := dl.ID
+			nextSeq := !dl.Torrent.Seq
+			ui.After(func() {
+				_ = m.Manager.SetTorrentPick(id, nil, &nextSeq, nil)
+				m.refreshDetailTorrent()
+			})
+		}
+		if menu.Item(t.TorFirstLast).Checked(dl.Torrent.Ends).Disabled(m.Manager == nil).Clicked() {
+			id := dl.ID
+			nextEnds := !dl.Torrent.Ends
+			ui.After(func() {
+				_ = m.Manager.SetTorrentPick(id, nil, nil, &nextEnds)
+				m.refreshDetailTorrent()
+			})
+		}
 	}
 	if menu.Item(t.CtxCopyURL).Icon(iconLink).Clicked() && m.Manager != nil {
 		if u := m.Manager.DownloadURL(dl.ID); u != "" {
@@ -337,6 +384,11 @@ func (m *Model) fillWorkspaceMenuItems(menu *ui.MenuItems) {
 	if menu.Item(t.AddLink).Icon(iconPlus).Keys(ui.Primary, "n").Clicked() {
 		ui.After(func() {
 			m.OpenAddModal("", "", "")
+		})
+	}
+	if menu.Item(t.AddPickTorrent).Icon(iconFolder).Disabled(m.Manager == nil).Clicked() {
+		ui.After(func() {
+			m.pickTorrentFile()
 		})
 	}
 	m.appendGlobalHistoryMenuItems(menu)

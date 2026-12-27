@@ -354,6 +354,14 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.23",
+				Date:    "2026-12-27",
+				Items: []string{
+					"Расширен интерфейс добавления торрентов: выбор .torrent-файлов, список файлов с приоритетами, сводка метаданных и последовательная загрузка.",
+					"Обновлён 5-вкладочный инспектор торрентов (карта кусков, файлы, пиры и трекеры), контекстное меню и вкладка настроек «Торренты».",
+				},
+			},
+			{
 				Version: "v0.4.22",
 				Date:    "2026-12-23",
 				Items: []string{
@@ -395,6 +403,14 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.23",
+			Date:    "2026-12-27",
+			Items: []string{
+				"Enhanced torrent Add dialog with .torrent picker, metadata summary card, per-file selection & priorities, and sequential options.",
+				"Added 5-tab Torrent Inspector (piece map, live files, peers & trackers), torrent context menu actions, and a Torrents settings tab.",
+			},
+		},
 		{
 			Version: "v0.4.22",
 			Date:    "2026-12-23",
