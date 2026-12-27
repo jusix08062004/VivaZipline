@@ -1537,7 +1537,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.25" }}",
+                            text = "v${version.ifBlank { "0.4.26" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1661,6 +1661,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.26",
+                            "2026-12-27",
+                            listOf(
+                                "Исправлен автоматический показ окна ПК-версии при открытии .torrent-файлов.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.25",
                             "2026-12-27",
                             listOf(
@@ -1722,6 +1729,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.26",
+                            "2026-12-27",
+                            listOf(
+                                "Fixed automatic desktop window reveal when opening .torrent files.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.25",
                             "2026-12-27",

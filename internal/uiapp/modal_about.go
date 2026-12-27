@@ -396,6 +396,13 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.26",
+				Date:    "2026-12-27",
+				Items: []string{
+					"Исправлено открытие .torrent-файлов: окно приложения теперь сразу появляется из трея (или при холодном запуске) вместе с меню торрента.",
+				},
+			},
+			{
 				Version: "v0.4.25",
 				Date:    "2026-12-27",
 				Items: []string{
@@ -462,6 +469,13 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.26",
+			Date:    "2026-12-27",
+			Items: []string{
+				"Fixed opening .torrent files so the main window immediately shows from the tray (or on cold launch) with the Add Torrent dialog.",
+			},
+		},
 		{
 			Version: "v0.4.25",
 			Date:    "2026-12-27",

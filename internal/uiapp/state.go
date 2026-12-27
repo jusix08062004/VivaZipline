@@ -614,15 +614,22 @@ func (m *Model) OnWake() {
 		}
 		m.RefreshFromSnapshot(m.Manager.Snapshot(segs))
 		if prompts := m.Manager.TakePrompts(); len(prompts) > 0 {
+			showWin := false
 			for _, p := range prompts {
 				switch {
 				case p.Kind == "pair":
+					showWin = true
 					m.OpenPairModal(p.JobID, p.Title, p.Name, p.URL)
 				case p.Kind == "ui:add" || (p.URL != "" && p.Kind == ""):
+					showWin = true
 					m.OpenAddModal(p.URL, p.Name, p.Dir)
 				case p.Kind == "ui:browser":
+					showWin = true
 					m.OpenSettingsModal(2)
 				}
+			}
+			if showWin && m.MainWindow != nil && !m.MainWindow.Closed() && m.MainWindow.Hidden() {
+				m.MainWindow.Show()
 			}
 		}
 	}

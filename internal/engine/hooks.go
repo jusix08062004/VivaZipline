@@ -21,15 +21,23 @@ type UIHooks struct {
 }
 
 var (
-	uiHooksMu sync.RWMutex
-	uiHooks   UIHooks
+	uiHooksMu           sync.RWMutex
+	uiHooks             UIHooks
+	pendingBringToFront bool
 )
 
 // SetUIHooks installs the callbacks used by the engine to wake or notify the native UI.
 func SetUIHooks(h UIHooks) {
 	uiHooksMu.Lock()
 	uiHooks = h
+	replayBring := pendingBringToFront && h.BringToFront != nil
+	if replayBring {
+		pendingBringToFront = false
+	}
 	uiHooksMu.Unlock()
+	if replayBring {
+		go h.BringToFront()
+	}
 }
 
 func currentHooks() UIHooks {
@@ -40,8 +48,14 @@ func currentHooks() UIHooks {
 }
 
 func bringToFront() {
-	if h := currentHooks(); h.BringToFront != nil {
-		h.BringToFront()
+	uiHooksMu.Lock()
+	fn := uiHooks.BringToFront
+	if fn == nil {
+		pendingBringToFront = true
+	}
+	uiHooksMu.Unlock()
+	if fn != nil {
+		fn()
 	}
 }
 

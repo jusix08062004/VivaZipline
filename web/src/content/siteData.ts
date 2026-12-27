@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.25";
+export const APP_VERSION = "0.4.26";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,22 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.26",
+    date: "2026-12-27",
+    sections: [
+      {
+        headingEn: "Automatic Window Activation for .torrent Files",
+        headingRu: "Автооткрытие окна при запуске .torrent-файлов",
+        itemsEn: [
+          "Fixed opening .torrent files from Explorer or browsers so the main window immediately restores from the system tray (or launches visibly) with the Add Torrent dialog shown.",
+        ],
+        itemsRu: [
+          "Исправлено открытие .torrent-файлов: окно приложения теперь сразу разворачивается из трея (или открывается при холодном запуске) и показывает меню добавления торрента.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.25",
     date: "2026-12-27",

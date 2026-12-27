@@ -147,3 +147,42 @@ func TestReplaceDownloadURLUpdatesAndResumes(t *testing.T) {
 	snap := mgr.Snapshot(nil)
 	t.Fatalf("download did not complete after ReplaceDownloadURL: %+v", snap.Downloads)
 }
+
+func TestPendingBringToFrontReplaysAfterSetUIHooks(t *testing.T) {
+	SetUIHooks(UIHooks{})
+	t.Cleanup(func() { SetUIHooks(UIHooks{}) })
+
+	dir := t.TempDir()
+	mgr := NewManager(dir)
+	defer mgr.Shutdown()
+
+	torPath := filepath.Join(dir, "sample.torrent")
+	torData := []byte("d8:announce25:http://127.0.0.1/announce4:infod6:lengthi1024e4:name10:sample.bin12:piece lengthi16384e6:pieces20:12345678901234567890ee")
+	if err := os.WriteFile(torPath, torData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	req, err := ParseCLI([]string{torPath}, true)
+	if err != nil {
+		t.Fatalf("ParseCLI: %v", err)
+	}
+	if _, err := mgr.ApplyCLI(req); err != nil {
+		t.Fatalf("ApplyCLI: %v", err)
+	}
+	time.Sleep(30 * time.Millisecond)
+
+	shown := make(chan struct{}, 2)
+	SetUIHooks(UIHooks{
+		BringToFront: func() {
+			shown <- struct{}{}
+		},
+	})
+	select {
+	case <-shown:
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected buffered BringToFront hook to replay when SetUIHooks installs")
+	}
+	if prompts := mgr.TakePrompts(); len(prompts) != 1 || !strings.HasPrefix(prompts[0].URL, "torrent:") {
+		t.Fatalf("expected queued torrent prompt, got %+v", prompts)
+	}
+}

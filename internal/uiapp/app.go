@@ -361,6 +361,7 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 
 		engine.SetUIHooks(engine.UIHooks{
 			BringToFront: func() {
+				win.Show()
 				model.Post(func() {
 					win.Show()
 				})
@@ -398,6 +399,9 @@ func Run(mgr *engine.Manager, br *bridge.Server, startHidden bool) error {
 				})
 			},
 		})
+		if model.Invalidator != nil {
+			model.Invalidator.Invalidate()
+		}
 
 		return nil
 	})

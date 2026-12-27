@@ -194,7 +194,11 @@ func RunWithoutApp(req *CLIRequest) int {
 		cliMessage("VivaZipline: "+err.Error(), true)
 		return 1
 	}
-	cmd := exec.Command(exe, "--nowindow")
+	var args []string
+	if req.Silent || req.NoWindow || len(req.URLs) == 0 {
+		args = []string{"--nowindow"}
+	}
+	cmd := exec.Command(exe, args...)
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
 		cliMessage("VivaZipline: couldn't start: "+err.Error(), true)
