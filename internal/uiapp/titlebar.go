@@ -55,7 +55,7 @@ func (m *Model) paintTitlebar() {
 							ui.Text("VivaZipline").FontSize(13).Bold().Color(theme.Foreground).Shrink(0)
 						})
 						if brand.Clicked() {
-							m.AboutOpen = true
+							m.OpenAboutModal()
 						}
 
 						ui.Divider().Height(20).MarginX(2)

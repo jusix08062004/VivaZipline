@@ -15,6 +15,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/headless"
 	"github.com/vivaui/viva/ui"
+	"github.com/vivaui/viva/ui/desktop"
 
 	"vivazipline/internal/engine"
 )
@@ -1083,7 +1084,7 @@ func TestETAExactMathSearchWidthThemesIconsAndPairing(t *testing.T) {
 		Speed:  spdBps,
 		Status: engine.StDownloading,
 		Conns:  16,
-	}, m.T())
+	}, m.Lang, m.T())
 	if vm.ETAText != "26:17" {
 		t.Fatalf("expected ETA 26:17 for 3.82 GiB at 2.48 MiB/s, got %q", vm.ETAText)
 	}
@@ -1678,4 +1679,97 @@ func TestTorrentAddModalInspectorTabsAndSettings(t *testing.T) {
 	if st.Torrent.MaxPeers != 88 || st.Torrent.UpKB != 512 || !st.Torrent.NoDHT {
 		t.Fatalf("unexpected persisted torrent settings: %+v", st.Torrent)
 	}
+}
+
+func TestClearCompletedClosesDetailsRefreshLinkAndPeerGrammar(t *testing.T) {
+	dir := t.TempDir()
+	mgr := engine.NewManager(dir)
+	defer mgr.Shutdown()
+
+	m := NewModel(mgr, nil)
+	m.SetLanguage("ru")
+
+	// 1. Russian peer pluralization: 1 пир, 24 пира, 46 пиров, 11 пиров.
+	for _, tc := range []struct {
+		n    int
+		want string
+	}{
+		{1, "1 пир"},
+		{24, "24 пира"},
+		{46, "46 пиров"},
+		{11, "11 пиров"},
+	} {
+		if got := formatPeersCount(tc.n, m.Lang, m.T()); got != tc.want {
+			t.Fatalf("formatPeersCount(%d) = %q, want %q", tc.n, got, tc.want)
+		}
+	}
+
+	// 2. RefreshFromSnapshot closes empty Detail panel when SelectedID is cleared by ClearCompleted().
+	dl := mgr.AddWithConns(engine.AddReq{
+		URL:  "https://example.com/archive.zip",
+		Name: "archive.zip",
+		Dir:  dir,
+	}, 4)
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	m.SelectedID = dl.ID
+	m.DetailOpen = true
+
+	mgr.Remove([]string{dl.ID}, false)
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	if m.SelectedID != "" || m.DetailOpen {
+		t.Fatalf("expected SelectedID=\"\" and DetailOpen=false after removal, got id=%q open=%v", m.SelectedID, m.DetailOpen)
+	}
+
+	// 3. Refresh Link modal opens cleanly for unfinished HTTP downloads & passes layout check.
+	dl2 := mgr.AddWithConns(engine.AddReq{
+		URL:  "https://example.com/expired.zip",
+		Name: "expired.zip",
+		Dir:  dir,
+	}, 4)
+	m.RefreshFromSnapshot(mgr.Snapshot(nil))
+	m.SelectedID = dl2.ID
+	m.DetailOpen = true
+
+	var canvas gfx.Canvas
+	driver, err := app.NewDriver(NewMainConfig(m), &canvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer driver.Close()
+
+	clickLabel(t, driver, m.T().CtxUpdateLink)
+	if !m.RefreshLink.Open || m.RefreshLink.DLID != dl2.ID {
+		t.Fatalf("expected RefreshLink modal open for %s, got %+v", dl2.ID, m.RefreshLink)
+	}
+	assertLayoutClean(t, driver, "refresh-link-modal")
+	clickLabel(t, driver, m.T().Cancel)
+
+	// 4. Detached Inspector tab labels stay unclipped even at compact 560x380 and default 820x520 sizes.
+	m.DetailTorrent = &engine.TorrentView{
+		Peers: 32,
+		Count: 3,
+		Trackers: []engine.TrackerView{
+			{Tier: 0, URL: "https://tracker.example/announce", Status: "ok", Seeders: 10, Peers: 32},
+		},
+	}
+	var inspCanvas gfx.Canvas
+	inspPage := ui.NewPage(ui.PageConfig{
+		View:  m.inspectorPage,
+		Theme: &m.ThemeVal,
+	})
+	inspDriver, err := app.NewDriver(desktop.Configure(inspPage, app.Config{
+		Title:  m.T().InspectorTitle,
+		Width:  560,
+		Height: 380,
+	}), &inspCanvas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inspDriver.Close()
+	assertLayoutClean(t, inspDriver, "inspector-compact-560")
+
+	if err := inspDriver.Resize(820, 520); err != nil {
+		t.Fatal(err)
+	}
+	assertLayoutClean(t, inspDriver, "inspector-default-820")
 }

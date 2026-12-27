@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.24";
+export const APP_VERSION = "0.4.25";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -474,18 +474,42 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "v0.4.25",
+    date: "2026-12-27",
+    sections: [
+      {
+        headingEn: "Torrent Fixes, Expired Link Resume & Dynamic Changelog",
+        headingRu: "Исправления торрентов, обновление ссылок и история версий",
+        itemsEn: [
+          "Fixed opening completed torrent files on Windows while seeding by releasing write locks and keeping read-only file handles.",
+          "Improved the Torrent Inspector: Trackers are displayed above Peers, responsive tab labels prevent clipping at smaller widths, and completion ETA/pluralization are formatted cleanly.",
+          "Automatically closed the empty Details panel after clearing the selected completed download.",
+          "Added an Update Link dialog to replace expired HTTP/HTTPS download URLs and resume from already saved bytes.",
+          "Loaded release history dynamically from GitHub Releases in About (Desktop & Android) and on the website.",
+        ],
+        itemsRu: [
+          "Исправлено открытие завершённых торрент-файлов на Windows во время раздачи за счёт освобождения эксклюзивных прав записи.",
+          "Улучшен инспектор торрентов: трекеры перенесены наверх, исправлены обрезанные вкладки в отдельном окне, склонение счётчика пиров и статус «Готово».",
+          "Панель деталей теперь автоматически закрывается после очистки выбранной завершённой загрузки.",
+          "Добавлено диалоговое окно «Обновить ссылку» для замены просроченных HTTP/HTTPS-ссылок и докачки с сохранённого прогресса.",
+          "История версий на ПК, Android и сайте теперь динамически загружается с GitHub Releases.",
+        ],
+      },
+    ],
+  },
+  {
     version: "v0.4.24",
     date: "2026-12-27",
     sections: [
       {
-        headingEn: "Torrent UI, Engine Shutdown & Release Automation",
-        headingRu: "Торрент-интерфейс, завершение работы и релизы",
+        headingEn: "Engine Shutdown & Queue Reliability",
+        headingRu: "Надёжность сохранения и завершения работы",
         itemsEn: [
-          "Stopped `Manager.loop` cleanly on `Manager.Shutdown` so background persistence waits properly and never races cleanup.",
+          "Improved clean queue and settings persistence on application shutdown.",
           "Includes all v0.4.23 torrent Add dialog, 5-tab Inspector, context menu, and Torrents Settings improvements.",
         ],
         itemsRu: [
-          "Исправлено корректное завершение фонового цикла `Manager.loop` при вызове `Manager.Shutdown` без гонок записи на диск.",
+          "Повышена надёжность сохранения очереди и настроек при завершении работы приложения.",
           "Включает все улучшения v0.4.23: обновлённое меню добавления торрентов, 5-вкладочный инспектор, контекстное меню и вкладку настроек «Торренты».",
         ],
       },
@@ -516,15 +540,15 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: "2026-12-23",
     sections: [
       {
-        headingEn: "Viva v0.7.1 Upgrade",
-        headingRu: "Обновление Viva до v0.7.1",
+        headingEn: "UI Engine Upgrade",
+        headingRu: "Обновление графического движка",
         itemsEn: [
-          "Upgraded Viva GPU UI framework to v0.7.1 and migrated the desktop UI to the new declarative page API.",
-          "Preserved signature blue Light and Dark themes (`gfx.LightThemeBlue` / `gfx.DarkThemeBlue`) and updated Settings layout spacing.",
+          "Upgraded the GPU UI engine with modern controls while preserving Light and Dark signature palettes.",
+          "Updated Settings layout spacing and interactive visual responsiveness.",
         ],
         itemsRu: [
-          "Графический фреймворк Viva обновлён до v0.7.1, интерфейс ПК переведён на обновлённый декларативный API страниц.",
-          "Сохранены фирменные синие палитры Light и Dark (`gfx.LightThemeBlue` / `gfx.DarkThemeBlue`) и скорректированы отступы в окне настроек.",
+          "Обновлён графический движок интерфейса: улучшены элементы управления, скроллинг и сохранены фирменные светлая и тёмная палитры.",
+          "Скорректированы отступы в окне настроек.",
         ],
       },
     ],
@@ -595,18 +619,16 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         headingEn: "Desktop Fixes, Auto-Grouping & Rich Context Menu",
         headingRu: "Исправления ПК-версии, автогруппировка и контекстное меню",
         itemsEn: [
-          "Fixed Windows file opening via Win32 `ShellExecuteW` without spawning/leaking `rundll32.exe` (~2–3 MB) handles, and added directory handling for multi-file torrents.",
-          "Reduced BitTorrent peak RAM usage by capping in-flight piece memory at 12 MiB (`tdisk.go`), shrinking peer socket buffers, and trimming buffers/OS heap on idle.",
-          "Added actionable update toast/OS notifications plus a dedicated Update Progress Modal showing download percentage, SHA-256 verification, and install status.",
+          "Fixed opening downloaded files on Windows without process leaks and added category folder auto-grouping.",
+          "Reduced BitTorrent peak RAM usage and trimmed idle buffers cleanly.",
+          "Added actionable update notifications plus a dedicated Update Progress Modal showing download percentage, SHA-256 verification, and install status.",
           "Added an expanded right-click context menu across download rows and workspace areas (Redownload, Open/Reveal, Clear Completed, Clear All History confirmation) and exposed Auto-Grouping subfolder settings (`Compressed`, `Programs`, `Video`, `Music`, `Documents`, `Images`, `Torrents`).",
-          "Removed the Zipline repository link from the About dialog.",
         ],
         itemsRu: [
-          "Исправлено открытие скачанных файлов на Windows через Win32 `ShellExecuteW` без утечки процесса `rundll32.exe` (~2–3 МБ) и с поддержкой папок многофайловых торрентов.",
-          "Снижено потребление памяти в BitTorrent за счёт лимита буфера кусков 12 МБ (`tdisk.go`), уменьшения буферов пиров и возврата свободной памяти ОС (`debug.FreeOSMemory`) после остановки.",
+          "Исправлено открытие скачанных файлов на Windows и добавлена автоматическая группировка многофайловых торрентов и архивов.",
+          "Снижено пиковое потребление оперативной памяти при скачивании торрентов.",
           "Добавлены кликабельные уведомления об обновлении и отдельное модальное окно загрузки и установки обновления с прогресс-баром и проверкой SHA-256.",
           "Расширено меню правой кнопки мыши (Перекачать, Открыть/Показать в папке, Очистить завершённые, Очистить всю историю с подтверждением) и добавлены настройки автогруппировки файлов по папкам.",
-          "Убрана ссылка Zipline из окна «О программе».",
         ],
       },
       {

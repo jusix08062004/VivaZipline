@@ -14,13 +14,14 @@ import (
 // piece can still be checked and shared. Padding files (BEP 47) are all zeros and never written.
 
 type tstorage struct {
-	mi    *Metainfo
-	root  string // folder the files go in (the torrent's own folder for multi-file torrents)
-	skip  []bool
-	parts string
-	mu    sync.Mutex
-	open  map[int]*os.File
-	pf    *os.File
+	mi       *Metainfo
+	root     string // folder the files go in (the torrent's own folder for multi-file torrents)
+	skip     []bool
+	parts    string
+	readOnly bool
+	mu       sync.Mutex
+	open     map[int]*os.File
+	pf       *os.File
 }
 
 func newStorage(mi *Metainfo, dir string, skip []bool, ihHex string) *tstorage {
@@ -58,6 +59,21 @@ func (s *tstorage) file(i int) (*os.File, error) {
 		return f, nil
 	}
 	p := s.filePath(i)
+	if s.readOnly {
+		f, err := os.Open(p)
+		if err != nil {
+			return nil, err
+		}
+		if len(s.open) >= 16 {
+			for k, of := range s.open {
+				of.Close()
+				delete(s.open, k)
+				break
+			}
+		}
+		s.open[i] = f
+		return f, nil
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return nil, err
 	}
@@ -109,6 +125,10 @@ func (s *tstorage) span(off int64, n int, fn func(i int, fileOff int64, a, b int
 func (s *tstorage) WriteAt(p []byte, off int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.readOnly {
+		s.closeHandlesLocked()
+		s.readOnly = false
+	}
 	return s.span(off, len(p), func(i int, fo int64, a, b int) error {
 		if s.mi.Files[i].Pad {
 			return nil
@@ -156,7 +176,8 @@ func (s *tstorage) ReadAt(p []byte, off int64) error {
 
 // setSkip changes which files are wanted (new files are created when first written).
 // finished runs when every chosen file is complete: Windows' sparse flag comes off (so an ISO or
-// VHD mounts) and each file is marked as coming from the internet, like a browser download.
+// VHD mounts), files are marked safely, and writable handles are closed so external programs (Explorer,
+// archivers, installers) can open completed files immediately even while the torrent continues seeding.
 func (s *tstorage) finished(src, ref string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -165,21 +186,16 @@ func (s *tstorage) finished(src, ref string) {
 			continue
 		}
 		if f, err := s.file(i); err == nil {
-			finishAllocation(f)
+			_ = f.Sync()
+			_ = finishAllocation(f)
 		}
 		markFromInternet(s.filePath(i), src, ref)
 	}
+	s.closeHandlesLocked()
+	s.readOnly = true
 }
 
-func (s *tstorage) setSkip(skip []bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.skip = skip
-}
-
-func (s *tstorage) Close() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *tstorage) closeHandlesLocked() {
 	for k, f := range s.open {
 		f.Close()
 		delete(s.open, k)
@@ -188,6 +204,32 @@ func (s *tstorage) Close() {
 		s.pf.Close()
 		s.pf = nil
 	}
+}
+
+func (s *tstorage) setReadOnly(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.readOnly == on {
+		return
+	}
+	s.closeHandlesLocked()
+	s.readOnly = on
+}
+
+func (s *tstorage) setSkip(skip []bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.readOnly {
+		s.closeHandlesLocked()
+		s.readOnly = false
+	}
+	s.skip = skip
+}
+
+func (s *tstorage) Close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closeHandlesLocked()
 }
 
 // removeParts deletes the hidden file for bytes of files that weren't chosen.

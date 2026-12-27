@@ -42,7 +42,7 @@ func (m *Model) page() {
 		m.ToggleSelectedStartPause()
 	}
 	if ui.Shortcut(0, "f1") {
-		m.AboutOpen = true
+		m.OpenAboutModal()
 	}
 
 	// Drain any dropped files routed through ui.FileDropState.
@@ -103,7 +103,7 @@ func (m *Model) page() {
 				})
 		}
 
-		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.UpdateModalOpen || m.ClearConfirmOpen || m.Pair.Open || m.ExtGuideOpen {
+		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.UpdateModalOpen || m.ClearConfirmOpen || m.Pair.Open || m.ExtGuideOpen || m.RefreshLink.Open {
 			scrimCol := gfx.RGBA(15, 23, 42, 0.44)
 			if m.Dark {
 				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
@@ -123,6 +123,7 @@ func (m *Model) page() {
 		m.paintClearHistoryModal()
 		m.paintPairModal()
 		m.paintExtGuideModal()
+		m.paintRefreshLinkModal()
 
 		ui.Toasts(&m.Toaster)
 		if id, ok := m.Toaster.Acted(); ok && id == m.updateToastID {

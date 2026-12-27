@@ -193,6 +193,11 @@ type Model struct {
 	Add             AddDialogState
 	Settings        SettingsDialogState
 	Pair            PairDialogState
+	RefreshLink     RefreshLinkDialogState
+	RemoteReleases  []engine.ReleaseNoteEntry
+	ReleasesLoading bool
+	ReleasesLoaded  bool
+	ReleasesErr     string
 	announcedUpdVer string
 	updateToastID   ui.ToastID
 
@@ -668,9 +673,13 @@ func (m *Model) RefreshFromSnapshot(snap engine.Snapshot) {
 	m.Counts = [6]int{}
 	m.Counts[CatAll] = len(snap.Downloads)
 
+	selectedExists := false
 	for i := range snap.Downloads {
 		dl := snap.Downloads[i]
-		vm := buildRowVM(dl, t)
+		if m.SelectedID != "" && dl.ID == m.SelectedID {
+			selectedExists = true
+		}
+		vm := buildRowVM(dl, m.Lang, t)
 		m.AllRows[i] = vm
 		if dl.Status == engine.StDownloading || dl.Status == engine.StConnecting {
 			m.Counts[CatActive]++
@@ -686,6 +695,14 @@ func (m *Model) RefreshFromSnapshot(snap engine.Snapshot) {
 		}
 		if dl.Kind == "hls" || dl.Category == "Video" {
 			m.Counts[CatVideo]++
+		}
+	}
+	if m.SelectedID != "" && !selectedExists {
+		m.SelectedID = ""
+		m.DetailOpen = false
+		m.DetailTorrent = nil
+		if m.InspectorWindow != nil && !m.InspectorWindow.Closed() {
+			m.InspectorWindow.Close()
 		}
 	}
 	m.ApplyFilter()
@@ -768,7 +785,22 @@ func matchesCategory(dl engine.DLView, cat NavCategory) bool {
 	}
 }
 
-func buildRowVM(dl engine.DLView, t *Strings) RowVM {
+func formatPeersCount(n int, lang string, t *Strings) string {
+	if lang == "ru" {
+		mod10, mod100 := n%10, n%100
+		word := "пиров"
+		switch {
+		case mod10 == 1 && mod100 != 11:
+			word = "пир"
+		case mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20):
+			word = "пира"
+		}
+		return fmt.Sprintf("%d %s", n, word)
+	}
+	return fmt.Sprintf(t.PeersFmt, n)
+}
+
+func buildRowVM(dl engine.DLView, lang string, t *Strings) RowVM {
 	var frac float32
 	var indet bool
 	switch {
@@ -815,7 +847,7 @@ func buildRowVM(dl engine.DLView, t *Strings) RowVM {
 	}
 	threadStr := fmt.Sprintf("%d %s", dl.Conns, t.ThreadsWord)
 	if dl.Torrent != nil {
-		threadStr = fmt.Sprintf(t.PeersFmt, dl.Torrent.Peers)
+		threadStr = formatPeersCount(dl.Torrent.Peers, lang, t)
 	} else if dl.Status == engine.StDownloading || dl.Status == engine.StConnecting {
 		threadStr = fmt.Sprintf(t.ThreadsShortFmt, threads, max(dl.Conns, 1))
 	}

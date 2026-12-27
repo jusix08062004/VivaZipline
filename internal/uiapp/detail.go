@@ -46,7 +46,14 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 				return t.TabTorFiles
 			case 2:
 				if tv != nil {
-					return fmt.Sprintf("%s (%d)", t.TabTorPeers, tv.Peers)
+					label := t.TabTorPeers
+					if !ui.AtLeast(ui.Width(760)) && t.TabTorPeersShort != "" {
+						label = t.TabTorPeersShort
+					}
+					return fmt.Sprintf("%s (%d)", label, tv.Peers)
+				}
+				if !ui.AtLeast(ui.Width(760)) && t.TabTorPeersShort != "" {
+					return t.TabTorPeersShort
 				}
 				return t.TabTorPeers
 			case 3:
@@ -82,14 +89,27 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 				ui.Text(r.View.Name).FontSize(14).Bold().Ellipsis()
 				metaLine := fmt.Sprintf("%s • %s • %s • %s", r.StatusText, r.SizeText, r.SpeedText, r.ThreadText)
 				if isTor && tv != nil {
+					upText := "—"
+					if tv.Up > 0 {
+						upText = formatSpeed(tv.Up, t)
+					}
 					metaLine = fmt.Sprintf("%s • %s • ↓ %s • ↑ %s • %s %.2f",
-						r.StatusText, r.SizeText, r.SpeedText, formatSpeed(tv.Up, t), t.TorRatioLabel, tv.Ratio)
+						r.StatusText, r.SizeText, r.SpeedText, upText, t.TorRatioLabel, tv.Ratio)
 				}
 				ui.Text(metaLine).
 					FontSize(12).
 					Color(theme.Foreground.WithAlpha(0.82)).
 					Ellipsis()
 			})
+			if !isTor && r.View.Status != engine.StCompleted {
+				refreshBtn := ui.Button(t.CtxUpdateLink).Icon(iconRefresh).Outline().XSmall()
+				if hoverRotateIcon(refreshBtn, 180).Clicked() {
+					dl := r.View
+					ui.After(func() {
+						m.OpenRefreshLinkModal(dl)
+					})
+				}
+			}
 			if !detached {
 				inWinBtn := ui.Button(t.DetailInWindow).Icon(iconExternal).Outline().XSmall()
 				if hoverScaleIcon(inWinBtn, 0.14).Clicked() {
@@ -458,42 +478,6 @@ func (m *Model) paintTorrentPeersTab(tv *engine.TorrentView) {
 	theme := ui.PageTheme()
 
 	ui.Scroll().Scrollbars().Grow(1).FillWidth().Gap(8).PadY(4).Children(func() {
-		peerCount := 0
-		if tv != nil {
-			peerCount = len(tv.PeerList)
-		}
-		ui.Text(fmt.Sprintf("%s (%d)", t.TorPeersHeader, peerCount)).FontSize(12).Bold()
-		if tv == nil || len(tv.PeerList) == 0 {
-			ui.Text(t.TorNoPeers).FontSize(11).Muted()
-		} else {
-			for i, p := range tv.PeerList {
-				client := p.Client
-				if client == "" {
-					client = "BitTorrent"
-				}
-				ui.KeyInt(i)
-				ui.Row().
-					FillWidth().
-					Height(24).
-					PadX(8).
-					Gap(8).
-					Radius(4).
-					Background(theme.Background).
-					Items(ui.Center).
-					Children(func() {
-						ui.Text(p.Addr).FontSize(11).Mono().Width(155).Ellipsis()
-						ui.Text(client).FontSize(11).Grow(1).Ellipsis()
-						if p.Marks != "" {
-							ui.Text(strings.ToUpper(p.Marks)).FontSize(10).Mono().Color(theme.Primary)
-						}
-						ui.Text(fmt.Sprintf("%.0f%%", p.Have*100)).FontSize(11).Mono().Muted().Width(36).TextEnd()
-						ui.Text("↓ " + formatSpeed(p.Down, t)).FontSize(11).Mono().Color(theme.Success).Width(84).TextEnd()
-						ui.Text("↑ " + formatSpeed(p.Up, t)).FontSize(11).Mono().Color(theme.Primary).Width(84).TextEnd()
-					})
-			}
-		}
-
-		ui.Divider().MarginY(2)
 		trCount := 0
 		if tv != nil {
 			trCount = len(tv.Trackers)
@@ -528,6 +512,42 @@ func (m *Model) paintTorrentPeersTab(tv *engine.TorrentView) {
 						ui.Text(tr.URL).FontSize(11).Mono().Grow(1).Ellipsis()
 						ui.Text(fmt.Sprintf("%d/%d", tr.Seeders, tr.Peers)).FontSize(11).Mono().Muted().Width(48).TextEnd()
 						ui.Text(statusText).FontSize(11).Color(statusCol).MaxWidth(210).Ellipsis()
+					})
+			}
+		}
+
+		ui.Divider().MarginY(2)
+		peerCount := 0
+		if tv != nil {
+			peerCount = len(tv.PeerList)
+		}
+		ui.Text(fmt.Sprintf("%s (%d)", t.TorPeersHeader, peerCount)).FontSize(12).Bold()
+		if tv == nil || len(tv.PeerList) == 0 {
+			ui.Text(t.TorNoPeers).FontSize(11).Muted()
+		} else {
+			for i, p := range tv.PeerList {
+				client := p.Client
+				if client == "" {
+					client = "BitTorrent"
+				}
+				ui.KeyInt(i)
+				ui.Row().
+					FillWidth().
+					Height(24).
+					PadX(8).
+					Gap(8).
+					Radius(4).
+					Background(theme.Background).
+					Items(ui.Center).
+					Children(func() {
+						ui.Text(p.Addr).FontSize(11).Mono().Width(155).Ellipsis()
+						ui.Text(client).FontSize(11).Grow(1).Ellipsis()
+						if p.Marks != "" {
+							ui.Text(strings.ToUpper(p.Marks)).FontSize(10).Mono().Color(theme.Primary)
+						}
+						ui.Text(fmt.Sprintf("%.0f%%", p.Have*100)).FontSize(11).Mono().Muted().Width(36).TextEnd()
+						ui.Text("↓ " + formatSpeed(p.Down, t)).FontSize(11).Mono().Color(theme.Success).Width(84).TextEnd()
+						ui.Text("↑ " + formatSpeed(p.Up, t)).FontSize(11).Mono().Color(theme.Primary).Width(84).TextEnd()
 					})
 			}
 		}
@@ -658,10 +678,10 @@ func (m *Model) OpenInspectorWindow() {
 	cfg := app.Config{
 		Title:       m.T().InspectorTitle,
 		Icon:        m.AppWindowIcon(),
-		Width:       700,
-		Height:      480,
-		MinWidth:    500,
-		MinHeight:   360,
+		Width:       820,
+		Height:      520,
+		MinWidth:    560,
+		MinHeight:   380,
 		Invalidator: m.InspInvalidator,
 	}
 	w, err := desktop.OpenWindow(m.App, cfg, ui.PageConfig{

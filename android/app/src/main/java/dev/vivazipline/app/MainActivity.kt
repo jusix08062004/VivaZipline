@@ -139,8 +139,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -1534,7 +1537,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.24" }}",
+                            text = "v${version.ifBlank { "0.4.25" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1654,14 +1657,22 @@ private fun SettingsTabContent(
 
         if (changelogSheetOpen) {
             val isRu = settings.lang == "ru"
-            val changelogEntries = remember(isRu) {
+            val fallbackEntries = remember(isRu) {
                 if (isRu) {
                     listOf(
+                        Triple(
+                            "v0.4.25",
+                            "2026-12-27",
+                            listOf(
+                                "Исправлено открытие завершённых торрент-файлов на Windows во время раздачи.",
+                                "Добавлено обновление просроченных HTTP-ссылок для возобновления загрузок и динамическая история версий.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.24",
                             "2026-12-27",
                             listOf(
-                                "Исправлено корректное завершение фонового цикла сохранения движка и стабилизирована сборка релизов.",
+                                "Повышена надёжность сохранения очереди и настроек при закрытии приложения.",
                             ),
                         ),
                         Triple(
@@ -1675,7 +1686,7 @@ private fun SettingsTabContent(
                             "v0.4.22",
                             "2026-12-23",
                             listOf(
-                                "Движок десктопного интерфейса Viva обновлён до v0.7.1.",
+                                "Обновлён графический движок интерфейса на ПК и сохранены фирменные цветовые палитры.",
                             ),
                         ),
                         Triple(
@@ -1712,10 +1723,18 @@ private fun SettingsTabContent(
                 } else {
                     listOf(
                         Triple(
+                            "v0.4.25",
+                            "2026-12-27",
+                            listOf(
+                                "Fixed opening completed torrent files on Windows while seeding.",
+                                "Added HTTP URL refresh for expired download links and dynamic GitHub release history.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.24",
                             "2026-12-27",
                             listOf(
-                                "Fixed clean background engine loop shutdown and stabilized automated release builds.",
+                                "Improved clean queue and settings persistence on application shutdown.",
                             ),
                         ),
                         Triple(
@@ -1729,7 +1748,7 @@ private fun SettingsTabContent(
                             "v0.4.22",
                             "2026-12-23",
                             listOf(
-                                "Upgraded the desktop Viva UI engine to v0.7.1.",
+                                "Upgraded the desktop UI engine with modern controls while preserving Light and Dark palettes.",
                             ),
                         ),
                         Triple(
@@ -1765,6 +1784,23 @@ private fun SettingsTabContent(
                     )
                 }
             }
+            var remoteReleases by remember(isRu) { mutableStateOf<List<Triple<String, String, List<String>>>>(emptyList()) }
+            var loadingChangelog by remember { mutableStateOf(false) }
+
+            LaunchedEffect(changelogSheetOpen, isRu) {
+                if (!changelogSheetOpen) return@LaunchedEffect
+                loadingChangelog = true
+                val fetched = withContext(Dispatchers.IO) {
+                    fetchRemoteChangelogEntries(isRu)
+                }
+                if (fetched.isNotEmpty()) {
+                    remoteReleases = fetched
+                }
+                loadingChangelog = false
+            }
+
+            val changelogEntries = if (remoteReleases.isNotEmpty()) remoteReleases else fallbackEntries
+
             ModalBottomSheet(
                 onDismissRequest = { changelogSheetOpen = false },
                 containerColor = spec.scheme.surface,
@@ -1772,11 +1808,30 @@ private fun SettingsTabContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
                         .padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(str.changelogTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            str.changelogTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (loadingChangelog) {
+                            Text(
+                                text = "...",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                     changelogEntries.forEachIndexed { idx, (ver, date, items) ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
@@ -2297,3 +2352,79 @@ private fun formatDuration(secs: Long): String {
     val s = secs % 60
     return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%02d:%02d", m, s)
 }
+
+private fun isInternalChangelogText(line: String): Boolean {
+    val low = line.lowercase(Locale.ROOT)
+    return low.contains("agents.md") ||
+        low.contains("manager.loop") ||
+        low.contains("ci.yml") ||
+        low.contains("release.yml") ||
+        low.contains("shellexecutew") ||
+        low.contains("gfx.") ||
+        low.contains("ui.c")
+}
+
+private fun parseReleaseNotesForLang(body: String, fallbackName: String, isRu: Boolean): List<String> {
+    val en = mutableListOf<String>()
+    val ru = mutableListOf<String>()
+    var mode = ""
+    for (raw in body.split("\n")) {
+        val line = raw.trim()
+        if (line.isBlank()) continue
+        val low = line.lowercase(Locale.ROOT)
+        if (low.startsWith("## ") || low.startsWith("### ")) {
+            mode = when {
+                low.contains("english") -> "en"
+                low.contains("русский") || low.contains("russian") -> "ru"
+                else -> ""
+            }
+            continue
+        }
+        if (mode.isEmpty()) continue
+        val item = line.removePrefix("-").removePrefix("*").removePrefix("•").trim()
+        if (item.isBlank() || isInternalChangelogText(item) || item.lowercase(Locale.ROOT).contains("full changelog")) {
+            continue
+        }
+        if (mode == "en") en.add(item) else ru.add(item)
+    }
+    val chosen = if (isRu) {
+        if (ru.isNotEmpty()) ru else en
+    } else {
+        if (en.isNotEmpty()) en else ru
+    }
+    if (chosen.isEmpty() && fallbackName.isNotBlank() && !fallbackName.startsWith("v")) {
+        return listOf(fallbackName)
+    }
+    return chosen
+}
+
+private fun fetchRemoteChangelogEntries(isRu: Boolean): List<Triple<String, String, List<String>>> = runCatching {
+    val conn = (URL("https://api.github.com/repos/jusix08062004/VivaZipline/releases?per_page=30").openConnection() as HttpURLConnection).apply {
+        connectTimeout = 8000
+        readTimeout = 8000
+        setRequestProperty("Accept", "application/vnd.github+json")
+        setRequestProperty("User-Agent", "VivaZipline-Android")
+    }
+    try {
+        if (conn.responseCode !in 200..299) return emptyList()
+        val bodyText = conn.inputStream.bufferedReader().use { it.readText() }
+        val arr = JSONArray(bodyText)
+        val out = mutableListOf<Triple<String, String, List<String>>>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optBoolean("draft") || obj.optBoolean("prerelease")) continue
+            val tag = obj.optString("tag_name").trim()
+            if (tag.isBlank()) continue
+            val date = obj.optString("published_at").take(10)
+            val name = obj.optString("name").trim()
+            val body = obj.optString("body")
+            val items = parseReleaseNotesForLang(body, name, isRu)
+            if (items.isNotEmpty()) {
+                out.add(Triple(tag, date, items))
+            }
+        }
+        out
+    } finally {
+        conn.disconnect()
+    }
+}.getOrDefault(emptyList())

@@ -1149,6 +1149,7 @@ func (t *torrent) metadataArrived() {
 	mi.Trackers = t.trackerTiers()
 	t.setMeta(mi, skip, nil)
 	t.m.torrentMetaArrived(t.d, mi, skip)
+	AppendConnLog(t.d.ID, "info", "Metadata received: %s (%d files, %d pieces)", mi.Name, len(mi.Files), mi.NumPieces())
 	t.checkArrived() // (its files may be in the folder already)
 	for _, p := range t.peers {
 		if len(p.have) != len(t.have) {

@@ -13,8 +13,6 @@ jobs:
   gate:
     name: CI Quality Gate
     uses: ./.github/workflows/ci.yml
-    with:
-      skip_macos: true
 
   package-windows:
     name: Package Windows (x64)
@@ -123,7 +121,7 @@ jobs:
   package-macos:
     name: Package macOS (arm64, x64 & Universal)
     needs: gate
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -133,12 +131,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-
-      - name: Run test suite (macOS)
-        run: |
-          go vet ./...
-          go tool viva vet
-          go test -v -count=1 -timeout=4m ./...
 
       - name: Build macOS arm64, amd64 & universal bundles
         env:
@@ -378,14 +370,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: [package-windows, package-linux, package-macos, package-android, package-extensions]
-    if: >-
-      always() &&
-      startsWith(github.ref, 'refs/tags/v') &&
-      needs.package-windows.result == 'success' &&
-      needs.package-linux.result == 'success' &&
-      needs.package-android.result == 'success' &&
-      needs.package-extensions.result == 'success' &&
-      (needs.package-macos.result == 'success' || needs.package-macos.result == 'cancelled')
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write

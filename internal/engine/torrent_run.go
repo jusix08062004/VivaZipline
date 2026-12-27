@@ -371,6 +371,9 @@ func (m *Manager) downloadTorrent(ctx context.Context, d *Download) error {
 			t.webseeds = append(t.webseeds, &webSeed{url: w})
 		}
 		t.checkComplete()
+		if t.complete && t.st != nil {
+			t.st.setReadOnly(true)
+		}
 	} else {
 		atomic.StoreInt64(&d.done, 0)
 	}
@@ -601,10 +604,12 @@ func (t *torrent) finish() {
 	m.mu.Unlock()
 	t.mu.Unlock()
 	if !share {
+		AppendConnLog(t.d.ID, "info", "Torrent completed")
 		t.stop("completed")
 		t.st.removeParts()
 		return
 	}
+	AppendConnLog(t.d.ID, "info", "Torrent completed — seeding")
 	go t.seed(ratio, time.Duration(mins)*time.Minute)
 }
 

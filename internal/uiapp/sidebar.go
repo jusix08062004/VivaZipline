@@ -202,7 +202,7 @@ func (m *Model) paintSidebar() {
 					}
 					aboutBtn := ui.Button(t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
 					if hoverScaleIcon(aboutBtn, 0.14).Clicked() {
-						m.AboutOpen = true
+						m.OpenAboutModal()
 					}
 				})
 			})

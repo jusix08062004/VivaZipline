@@ -1,7 +1,9 @@
 package uiapp
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	"github.com/vivaui/viva/ui"
 
@@ -15,6 +17,46 @@ const (
 	vivaRepoURL  = "https://github.com/vivaui/viva"
 	changelogURL = "https://jusix08062004.github.io/VivaZipline/#/changelog"
 )
+
+// OpenAboutModal opens the About dialog and ensures release history is loaded dynamically.
+func (m *Model) OpenAboutModal() {
+	m.AboutOpen = true
+	m.loadRemoteChangelog(false)
+}
+
+func (m *Model) loadRemoteChangelog(force bool) {
+	if m.ReleasesLoading {
+		return
+	}
+	if m.ReleasesLoaded && !force && len(m.RemoteReleases) > 0 {
+		return
+	}
+	dataDir := ""
+	if m.Manager != nil {
+		dataDir = m.Manager.DataDir()
+	}
+	if m.Manager == nil && !force {
+		return
+	}
+	m.ReleasesLoading = true
+	m.ReleasesErr = ""
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		entries, err := engine.FetchReleaseChangelog(ctx, dataDir)
+		m.Post(func() {
+			m.ReleasesLoading = false
+			if err != nil {
+				m.ReleasesErr = err.Error()
+			} else {
+				m.ReleasesLoaded = true
+			}
+			if len(entries) > 0 {
+				m.RemoteReleases = entries
+			}
+		})
+	}()
+}
 
 func (m *Model) paintAboutModal() {
 	t := m.T()
@@ -354,11 +396,20 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.25",
+				Date:    "2026-12-27",
+				Items: []string{
+					"Исправлено открытие завершённых торрент-файлов во время раздачи на Windows.",
+					"Улучшен инспектор торрентов: трекеры перенесены наверх, исправлены обрезанные вкладки, грамматика счётчика пиров и отображение статуса «Готово».",
+					"Панель деталей теперь автоматически закрывается после очистки выбранной завершённой загрузки.",
+					"Добавлено обновление просроченных ссылок для возобновления прерванных HTTP-загрузок и динамическая история версий с GitHub.",
+				},
+			},
+			{
 				Version: "v0.4.24",
 				Date:    "2026-12-27",
 				Items: []string{
-					"Устранена утечка фонового цикла Manager.loop после завершения работы движка (стабильная очистка временных директорий в тестах Linux).",
-					"Расширены правила автоматического выпуска релизов в AGENTS.md.",
+					"Повышена надёжность сохранения очереди и настроек при закрытии приложения.",
 				},
 			},
 			{
@@ -373,7 +424,7 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 				Version: "v0.4.22",
 				Date:    "2026-12-23",
 				Items: []string{
-					"Графический движок Viva обновлён до v0.7.1: декларативный UI без ui.C, обновлённые элементы управления и сохранение фирменной палитры.",
+					"Обновлён графический движок интерфейса, улучшены элементы управления и сохранены фирменные цветовые палитры.",
 				},
 			},
 			{
@@ -387,7 +438,7 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 				Version: "v0.4.20",
 				Date:    "2026-12-22",
 				Items: []string{
-					"Добавлен встроенный раздел истории версий (Changelog) в окно «О программе».",
+					"Добавлен встроенный раздел истории версий в окно «О программе».",
 					"Путь хранения настроек и кэша профиля приведён к директории VivaZipline.",
 				},
 			},
@@ -395,28 +446,37 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 				Version: "v0.4.19",
 				Date:    "2026-12-13",
 				Items: []string{
-					"Устранён показ окна при тихом автозапуске Windows (--nowindow).",
+					"Устранён показ окна при тихом автозапуске Windows.",
 					"Повышена чёткость границ и разделителей во всех 6 темах оформления.",
-					"Обновлён выбор темы и языка в настройках Android и убрано наложение Toast.",
+					"Обновлён выбор темы и языка в настройках Android и убрано наложение уведомлений.",
 				},
 			},
 			{
 				Version: "v0.4.18",
 				Date:    "2026-12-12",
 				Items: []string{
-					"Исправлено открытие файлов через ShellExecuteW, добавлено расширенное контекстное меню и автогруппировка по папкам.",
-					"Снижено потребление памяти в BitTorrent и добавлено модальное окно прогресса автообновления.",
+					"Исправлено открытие скачанных файлов на Windows, расширено контекстное меню и добавлена автогруппировка по папкам.",
+					"Снижено потребление памяти в BitTorrent и добавлено окно прогресса автообновления.",
 				},
 			},
 		}
 	}
 	return []aboutChangelogEntry{
 		{
+			Version: "v0.4.25",
+			Date:    "2026-12-27",
+			Items: []string{
+				"Fixed opening completed torrent files on Windows while seeding.",
+				"Polished Torrent Inspector: Trackers shown above Peers, wider window & responsive tab labels, clean ETA & plural formatting.",
+				"Automatically closed the empty Details panel after clearing the selected download.",
+				"Added HTTP URL refresh modal to resume expired links from partial progress and dynamic GitHub release history.",
+			},
+		},
+		{
 			Version: "v0.4.24",
 			Date:    "2026-12-27",
 			Items: []string{
-				"Stopped Manager.loop cleanly on Manager.Shutdown so background saves cannot outlive test/process shutdown on Linux.",
-				"Added automated release & concise bilingual release-notes workflow rule to AGENTS.md.",
+				"Improved clean queue and settings persistence on application shutdown.",
 			},
 		},
 		{
@@ -431,7 +491,7 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 			Version: "v0.4.22",
 			Date:    "2026-12-23",
 			Items: []string{
-				"Upgraded Viva GPU UI framework to v0.7.1 with declarative no-ui.C pages, updated controls, and preserved theme palettes.",
+				"Upgraded the GPU UI engine with modern controls while preserving Light and Dark signature palettes.",
 			},
 		},
 		{
@@ -453,7 +513,7 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 			Version: "v0.4.19",
 			Date:    "2026-12-13",
 			Items: []string{
-				"Eliminated the brief startup window flash on silent Windows autostart (--nowindow).",
+				"Eliminated the brief startup window flash on silent Windows autostart.",
 				"Strengthened border and divider contrast across all 6 desktop and Android themes.",
 				"Redesigned Android theme and language selectors and prevented Toast stacking.",
 			},
@@ -462,17 +522,38 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 			Version: "v0.4.18",
 			Date:    "2026-12-12",
 			Items: []string{
-				"Fixed Windows file opening via ShellExecuteW, expanded context menu, and added category folder auto-grouping.",
+				"Fixed Windows file opening, expanded context menu actions, and added category folder auto-grouping.",
 				"Reduced BitTorrent memory footprint and added an in-app update progress modal.",
 			},
 		},
 	}
 }
 
+func (m *Model) resolvedAboutChangelogEntries() []aboutChangelogEntry {
+	if len(m.RemoteReleases) > 0 {
+		out := make([]aboutChangelogEntry, 0, len(m.RemoteReleases))
+		for _, r := range m.RemoteReleases {
+			items := r.NotesForLang(m.Lang)
+			if len(items) == 0 {
+				continue
+			}
+			out = append(out, aboutChangelogEntry{
+				Version: r.Version,
+				Date:    r.Date,
+				Items:   items,
+			})
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return aboutChangelogEntries(m.Lang)
+}
+
 func (m *Model) paintAboutChangelogCard() {
 	t := m.T()
 	theme := ui.PageTheme()
-	entries := aboutChangelogEntries(m.Lang)
+	entries := m.resolvedAboutChangelogEntries()
 
 	ui.Column().
 		FillWidth().
@@ -483,8 +564,23 @@ func (m *Model) paintAboutChangelogCard() {
 		Background(theme.Muted.WithAlpha(0.45)).
 		Border(1, theme.Border).
 		Children(func() {
-			ui.Row().FillWidth().Items(ui.Center).Children(func() {
+			ui.Row().FillWidth().Gap(6).Items(ui.Center).Children(func() {
 				ui.Text(t.AboutChangelogHeader).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
+				if m.ReleasesLoading {
+					ui.Spinner().Small()
+				}
+				if m.Manager != nil {
+					refBtn := ui.Button(t.ChangelogRefresh).
+						Icon(iconRefresh).
+						Ghost().
+						XSmall().
+						IconOnly().
+						Tooltip(t.ChangelogRefresh).
+						Disabled(m.ReleasesLoading)
+					if hoverRotateIcon(refBtn, 180).Clicked() {
+						ui.After(func() { m.loadRemoteChangelog(true) })
+					}
+				}
 				webBtn := ui.Button(t.UpdateOpenRelease).
 					Icon(iconExternal).
 					Ghost().

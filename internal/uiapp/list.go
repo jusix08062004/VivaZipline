@@ -221,10 +221,18 @@ func (m *Model) paintDownloadListRow(row ui.ListRow) {
 					ui.Text("•").FontSize(12).Color(dotCol)
 					ui.Text(r.SpeedText).FontSize(12).Mono().Color(theme.Foreground)
 					if r.View.Torrent != nil && (r.View.Torrent.Up > 0 || r.View.Torrent.Seeding) {
-						ui.Text("↑ " + formatSpeed(r.View.Torrent.Up, t)).FontSize(12).Mono().Color(theme.Primary)
+						upStr := "—"
+						if r.View.Torrent.Up > 0 {
+							upStr = formatSpeed(r.View.Torrent.Up, t)
+						}
+						ui.Text("↑ " + upStr).FontSize(12).Mono().Color(theme.Primary)
 					}
 					ui.Text("•").FontSize(12).Color(dotCol)
-					ui.Text(t.ETALabel + " " + r.ETAText).FontSize(12).Color(metaCol).Mono()
+					etaText := r.ETAText
+					if etaText != t.ETADone {
+						etaText = t.ETALabel + " " + etaText
+					}
+					ui.Text(etaText).FontSize(12).Color(metaCol).Mono()
 					ui.Text("•").FontSize(12).Color(dotCol)
 					ui.Text(r.ThreadText).FontSize(12).Color(metaCol).Ellipsis()
 					if r.View.Torrent != nil && (r.View.Torrent.Uploaded > 0 || r.View.Torrent.Ratio > 0) {
@@ -335,6 +343,14 @@ func (m *Model) fillRowMenuItems(menu *ui.MenuItems, dl engine.DLView) {
 			})
 		}
 	}
+	if dl.Torrent == nil && dl.Status != engine.StCompleted && m.Manager != nil {
+		if menu.Item(t.CtxUpdateLink).Icon(iconRefresh).Clicked() {
+			dlCopy := dl
+			ui.After(func() {
+				m.OpenRefreshLinkModal(dlCopy)
+			})
+		}
+	}
 	if menu.Item(t.CtxCopyURL).Icon(iconLink).Clicked() && m.Manager != nil {
 		if u := m.Manager.DownloadURL(dl.ID); u != "" {
 			ui.After(func() {
@@ -420,12 +436,7 @@ func (m *Model) appendGlobalHistoryMenuItems(menu *ui.MenuItems) {
 		ui.After(func() {
 			if m.Manager != nil {
 				n := m.Manager.ClearCompleted()
-				if m.SelectedID != "" {
-					if _, ok := m.SelectedRow(); !ok {
-						m.SelectedID = ""
-						m.DetailOpen = false
-					}
-				}
+				m.RefreshFromSnapshot(m.Manager.Snapshot(nil))
 				if n > 0 {
 					m.ShowToast(fmt.Sprintf("%s (%d)", t.CtxClearCompleted, n))
 				}

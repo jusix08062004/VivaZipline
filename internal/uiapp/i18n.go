@@ -291,6 +291,22 @@ type Strings struct {
 	SettingsTorEncReq   string
 	SettingsTorEncPlain string
 	SettingsTorAssoc    string
+
+	// Link refresh & dynamic changelog
+	TabTorPeersShort      string
+	CtxUpdateLink         string
+	RefreshLinkTitle      string
+	RefreshLinkDesc       string
+	RefreshLinkCurrent    string
+	RefreshLinkNew        string
+	RefreshLinkHolder     string
+	RefreshLinkPaste      string
+	RefreshLinkBrowser    string
+	RefreshLinkApply      string
+	RefreshLinkSuccess    string
+	RefreshLinkBrowserMsg string
+	ChangelogLoading      string
+	ChangelogRefresh      string
 }
 
 // SupportedLanguages lists all 24 built-in UI languages.

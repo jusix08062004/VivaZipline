@@ -490,14 +490,32 @@ func (m *Manager) OpenDownloadFile(id string) error {
 	m.mu.Lock()
 	d := m.byID[id]
 	var p string
+	var altPath string
 	if d != nil {
 		p = filepath.Join(d.Dir, d.FileName)
+		if d.Torrent != nil {
+			if ih, ok := d.Torrent.hash(); ok {
+				if mi := m.loadTorrent(ih); mi != nil {
+					st := newStorage(mi, d.Dir, d.Torrent.Skip, d.Torrent.InfoHash)
+					if mi.Multi {
+						altPath = st.root
+					} else if len(mi.Files) > 0 {
+						altPath = st.filePath(0)
+					}
+				}
+			}
+		}
 	}
 	m.mu.Unlock()
 	if p == "" {
 		return errors.New("download not found")
 	}
 	st, err := os.Stat(p)
+	if err != nil && altPath != "" && altPath != p {
+		if ast, aerr := os.Stat(altPath); aerr == nil {
+			p, st, err = altPath, ast, nil
+		}
+	}
 	if err != nil {
 		return err
 	}

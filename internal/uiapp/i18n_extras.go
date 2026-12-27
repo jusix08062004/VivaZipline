@@ -72,6 +72,21 @@ func registerDesktopEnhancementPacks() {
 		SettingsTorEncReq   string
 		SettingsTorEncPlain string
 		SettingsTorAssoc    string
+		AboutLinksClean     string
+		TabTorPeersShort    string
+		CtxUpdateLink       string
+		RefreshLinkTitle    string
+		RefreshLinkDesc     string
+		RefreshLinkCurrent  string
+		RefreshLinkNew      string
+		RefreshLinkHolder   string
+		RefreshLinkPaste    string
+		RefreshLinkBrowser  string
+		RefreshLinkApply    string
+		RefreshLinkSuccess  string
+		RefreshLinkBrowserM string
+		ChangelogLoading    string
+		ChangelogRefresh    string
 	}
 
 	en := extraStrings{
@@ -144,6 +159,21 @@ func registerDesktopEnhancementPacks() {
 		SettingsTorEncReq:   "Require",
 		SettingsTorEncPlain: "Off",
 		SettingsTorAssoc:    "Associate .torrent files and magnet links",
+		AboutLinksClean:     "Links",
+		TabTorPeersShort:    "Peers",
+		CtxUpdateLink:       "Update link...",
+		RefreshLinkTitle:    "Update download link",
+		RefreshLinkDesc:     "If a time-limited link expired, paste a new link for the same file to continue downloading from where it stopped.",
+		RefreshLinkCurrent:  "Current link",
+		RefreshLinkNew:      "New link (http/https)",
+		RefreshLinkHolder:   "https://...",
+		RefreshLinkPaste:    "Paste",
+		RefreshLinkBrowser:  "Find in browser",
+		RefreshLinkApply:    "Resume download",
+		RefreshLinkSuccess:  "Link updated — resuming download",
+		RefreshLinkBrowserM: "Source page opened — click the download link again",
+		ChangelogLoading:    "Loading changelog from GitHub...",
+		ChangelogRefresh:    "Refresh",
 	}
 
 	ru := extraStrings{
@@ -216,6 +246,21 @@ func registerDesktopEnhancementPacks() {
 		SettingsTorEncReq:   "Требовать",
 		SettingsTorEncPlain: "Откл.",
 		SettingsTorAssoc:    "Ассоциировать .torrent файлы и magnet-ссылки",
+		AboutLinksClean:     "Ссылки",
+		TabTorPeersShort:    "Пиры",
+		CtxUpdateLink:       "Обновить ссылку...",
+		RefreshLinkTitle:    "Обновить ссылку для продолжения",
+		RefreshLinkDesc:     "Если временная ссылка истекла, вставьте новую ссылку на тот же файл — загрузка продолжится с сохранённого прогресса.",
+		RefreshLinkCurrent:  "Текущая ссылка",
+		RefreshLinkNew:      "Новая ссылка (http/https)",
+		RefreshLinkHolder:   "https://...",
+		RefreshLinkPaste:    "Вставить",
+		RefreshLinkBrowser:  "Найти через браузер",
+		RefreshLinkApply:    "Продолжить загрузку",
+		RefreshLinkSuccess:  "Ссылка обновлена — продолжаем загрузку",
+		RefreshLinkBrowserM: "Страница источника открыта — нажмите на ссылку скачивания снова",
+		ChangelogLoading:    "Загрузка истории версий с GitHub...",
+		ChangelogRefresh:    "Обновить",
 	}
 
 	packs := map[string]extraStrings{
@@ -412,5 +457,22 @@ func registerDesktopEnhancementPacks() {
 		p.SettingsTorEncReq = pick(ex.SettingsTorEncReq, en.SettingsTorEncReq)
 		p.SettingsTorEncPlain = pick(ex.SettingsTorEncPlain, en.SettingsTorEncPlain)
 		p.SettingsTorAssoc = pick(ex.SettingsTorAssoc, en.SettingsTorAssoc)
+		if ex.AboutLinksClean != "" {
+			p.AboutLinksHeader = ex.AboutLinksClean
+		}
+		p.TabTorPeersShort = pick(ex.TabTorPeersShort, en.TabTorPeersShort)
+		p.CtxUpdateLink = pick(ex.CtxUpdateLink, en.CtxUpdateLink)
+		p.RefreshLinkTitle = pick(ex.RefreshLinkTitle, en.RefreshLinkTitle)
+		p.RefreshLinkDesc = pick(ex.RefreshLinkDesc, en.RefreshLinkDesc)
+		p.RefreshLinkCurrent = pick(ex.RefreshLinkCurrent, en.RefreshLinkCurrent)
+		p.RefreshLinkNew = pick(ex.RefreshLinkNew, en.RefreshLinkNew)
+		p.RefreshLinkHolder = pick(ex.RefreshLinkHolder, en.RefreshLinkHolder)
+		p.RefreshLinkPaste = pick(ex.RefreshLinkPaste, en.RefreshLinkPaste)
+		p.RefreshLinkBrowser = pick(ex.RefreshLinkBrowser, en.RefreshLinkBrowser)
+		p.RefreshLinkApply = pick(ex.RefreshLinkApply, en.RefreshLinkApply)
+		p.RefreshLinkSuccess = pick(ex.RefreshLinkSuccess, en.RefreshLinkSuccess)
+		p.RefreshLinkBrowserMsg = pick(ex.RefreshLinkBrowserM, en.RefreshLinkBrowserM)
+		p.ChangelogLoading = pick(ex.ChangelogLoading, en.ChangelogLoading)
+		p.ChangelogRefresh = pick(ex.ChangelogRefresh, en.ChangelogRefresh)
 	}
 }

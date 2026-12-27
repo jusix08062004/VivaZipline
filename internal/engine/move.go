@@ -511,6 +511,9 @@ func (m *Manager) reseedTorrent(d *Download, fromNow bool) bool {
 	t.checkComplete()
 	whole := t.complete
 	t.seeding, t.seedAt = whole, time.Now()
+	if whole && t.st != nil {
+		t.st.setReadOnly(true)
+	}
 	if fromNow {
 		t.shareBase = up
 	}

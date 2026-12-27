@@ -2,7 +2,9 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"path"
 	"strings"
@@ -248,6 +250,65 @@ func (m *Manager) hasWaitingLinks() bool {
 		}
 	}
 	return false
+}
+
+// ReplaceDownloadURL updates the source URL of an unfinished HTTP/HTTPS download (for example,
+// when a time-limited signed link expires) and resumes from the existing partial progress.
+func (m *Manager) ReplaceDownloadURL(ctx context.Context, id, rawURL string) error {
+	newURL, ok := ParseHTTPURL(rawURL)
+	if !ok || IsMagnet(newURL) {
+		return errors.New("enter a valid http(s) link")
+	}
+	m.mu.Lock()
+	d := m.byID[id]
+	if d == nil {
+		m.mu.Unlock()
+		return errors.New("download not found")
+	}
+	if d.Torrent != nil || d.Kind == "torrent" {
+		m.mu.Unlock()
+		return errors.New("torrents do not use HTTP source links")
+	}
+	if d.Status == StCompleted {
+		m.mu.Unlock()
+		return errors.New("download is already completed")
+	}
+	running := d.running
+	headers := maps.Clone(d.Headers)
+	expectedSize := d.Size
+	fileName := d.FileName
+	hasProgress := d.done > 0
+	m.mu.Unlock()
+
+	if running {
+		m.Pause([]string{id})
+		m.waitStopped(d)
+	}
+
+	probeD := &Download{URL: newURL, Headers: headers}
+	pr, err := probe(ctx, probeD, newURL, 0, -1)
+	if err != nil {
+		return errors.New(downloadErrText(err, newURL))
+	}
+	if pr.body != nil {
+		pr.body.Close()
+	}
+	if expectedSize > 0 && pr.size > 0 && pr.size != expectedSize {
+		return fmt.Errorf("file size mismatch (%s vs %s for %s)", humanSize(pr.size), humanSize(expectedSize), fileName)
+	}
+	if hasProgress && expectedSize > 0 && !pr.resumable {
+		return errors.New("the new link does not support resuming partial downloads")
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	d = m.byID[id]
+	if d == nil {
+		return errors.New("download not found")
+	}
+	m.renewLink(d, newURL, nil, pr)
+	AppendConnLog(d.ID, "info", "Download link updated — resuming")
+	return nil
 }
 
 // RefreshLink is "Refresh download link": get a fresh link for a download now.
