@@ -404,4 +404,20 @@ var (
 			gfx.QuadTo(15, 3, 15, 4),
 		},
 	}
+
+	iconQR = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  2,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(3, 3), gfx.LineTo(9, 3), gfx.LineTo(9, 9), gfx.LineTo(3, 9), gfx.ClosePath(),
+			gfx.MoveTo(15, 3), gfx.LineTo(21, 3), gfx.LineTo(21, 9), gfx.LineTo(15, 9), gfx.ClosePath(),
+			gfx.MoveTo(3, 15), gfx.LineTo(9, 15), gfx.LineTo(9, 21), gfx.LineTo(3, 21), gfx.ClosePath(),
+			gfx.MoveTo(15, 15), gfx.LineTo(15, 21),
+			gfx.MoveTo(15, 15), gfx.LineTo(21, 15),
+			gfx.MoveTo(19, 19), gfx.LineTo(21, 19),
+			gfx.MoveTo(21, 15), gfx.LineTo(21, 21),
+		},
+	}
 )

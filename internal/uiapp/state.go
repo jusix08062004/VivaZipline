@@ -15,6 +15,7 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/chart"
+	"github.com/vivaui/viva/ui/descriptions"
 
 	"vivazipline/internal/bridge"
 	"vivazipline/internal/engine"
@@ -168,12 +169,13 @@ type Model struct {
 	InspTab          int
 
 	// Charts & rich torrent detail (owned cleanly by Model across paints)
-	ChartView     chart.AreaChartView
-	InspChartView chart.AreaChartView
-	ChartSamples  []float32
-	ChartVersion  uint32
-	ChartLabels   []string
-	DetailTorrent *engine.TorrentView
+	ChartView       chart.AreaChartView
+	InspChartView   chart.AreaChartView
+	ChartSamples    []float32
+	ChartVersion    uint32
+	ChartLabels     []string
+	DetailTorrent   *engine.TorrentView
+	DetailDescItems []descriptions.Item
 
 	// Cached snapshot & filtered rows
 	Snap          engine.Snapshot
@@ -194,6 +196,7 @@ type Model struct {
 	Settings        SettingsDialogState
 	Pair            PairDialogState
 	RefreshLink     RefreshLinkDialogState
+	QR              QRDialogState
 	RemoteReleases  []engine.ReleaseNoteEntry
 	ReleasesLoading bool
 	ReleasesLoaded  bool

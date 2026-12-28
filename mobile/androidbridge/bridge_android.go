@@ -74,9 +74,24 @@ func Java_dev_vivazipline_engine_NativeBridge_nativeProbeJson(env *C.JNIEnv, cls
 	return goToJString(env, core.ProbeJSON(jstringToGo(env, rawURL)))
 }
 
+//export Java_dev_vivazipline_engine_NativeBridge_nativeProbeTorrentFileJson
+func Java_dev_vivazipline_engine_NativeBridge_nativeProbeTorrentFileJson(env *C.JNIEnv, cls C.jclass, filePath C.jstring) C.jstring {
+	return goToJString(env, core.ProbeTorrentFileJSON(jstringToGo(env, filePath)))
+}
+
 //export Java_dev_vivazipline_engine_NativeBridge_nativeAddDownloadJson
 func Java_dev_vivazipline_engine_NativeBridge_nativeAddDownloadJson(env *C.JNIEnv, cls C.jclass, reqJSON C.jstring) C.jstring {
 	return goToJString(env, core.AddDownloadJSON(jstringToGo(env, reqJSON)))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeSetTorrentOptionsJson
+func Java_dev_vivazipline_engine_NativeBridge_nativeSetTorrentOptionsJson(env *C.JNIEnv, cls C.jclass, id C.jstring, reqJSON C.jstring) C.jstring {
+	return goToJString(env, core.SetTorrentOptionsJSON(jstringToGo(env, id), jstringToGo(env, reqJSON)))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeRecheckTorrent
+func Java_dev_vivazipline_engine_NativeBridge_nativeRecheckTorrent(env *C.JNIEnv, cls C.jclass, id C.jstring) {
+	core.RecheckTorrent(jstringToGo(env, id))
 }
 
 //export Java_dev_vivazipline_engine_NativeBridge_nativeStart

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/vivaui/viva/ui"
+	"github.com/vivaui/viva/ui/result"
 
 	"vivazipline/internal/engine"
 )
@@ -334,12 +335,16 @@ func (m *Model) paintUpdateModal() {
 
 			default:
 				if upd.Error != "" {
-					ui.Paragraph(upd.Error, 3).FontSize(12).Color(theme.Danger).FillWidth()
+					result.View(result.Spec{
+						Status:      ui.StatusDanger,
+						Title:       t.StatusError,
+						Description: upd.Error,
+					}, nil).FillWidth()
 				} else if upd.Version == "" && upd.Checked > 0 {
-					ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
-						ui.Icon(iconCheckCircle).Size(16, 16).Color(theme.Success)
-						ui.Text(t.UpToDate).FontSize(13).Bold().Color(theme.Success)
-					})
+					result.View(result.Spec{
+						Status: ui.StatusSuccess,
+						Title:  t.UpToDate,
+					}, nil).FillWidth()
 				}
 			}
 
@@ -395,6 +400,14 @@ type aboutChangelogEntry struct {
 func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
+			{
+				Version: "v0.4.27",
+				Date:    "2026-12-29",
+				Items: []string{
+					"Добавлен QR-код для быстрой передачи ссылок и magnet-ссылок на телефон из контекстного меню и панели деталей.",
+					"Улучшены торрент-меню, выбор файлов и 4-вкладочный инспектор торрентов в приложении Android.",
+				},
+			},
 			{
 				Version: "v0.4.26",
 				Date:    "2026-12-27",
@@ -469,6 +482,14 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.27",
+			Date:    "2026-12-29",
+			Items: []string{
+				"Added QR code sharing from the download context menu and details header to transfer HTTP/magnet links to mobile.",
+				"Upgraded the Android torrent Add dialog, 4-tab Torrent Details sheet, and BitTorrent settings.",
+			},
+		},
 		{
 			Version: "v0.4.26",
 			Date:    "2026-12-27",

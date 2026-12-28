@@ -9,6 +9,7 @@ import (
 
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/ui"
+	"github.com/vivaui/viva/ui/tag"
 
 	"vivazipline/internal/engine"
 )
@@ -329,24 +330,16 @@ func (m *Model) paintAddModal() {
 										Muted()
 								}
 								if info.Trackers > 0 {
-									ui.Text(fmt.Sprintf(t.TorTrackersFmt, info.Trackers)).
-										FontSize(11).
-										Color(theme.Foreground.WithAlpha(0.8)).
-										Background(theme.Card).
-										Border(1, theme.Border).
-										Radius(5).
-										PadX(6).
-										PadY(2)
+									_ = tag.View(fmt.Sprintf(t.TorTrackersFmt, info.Trackers), tag.Spec{
+										Size:     tag.Small,
+										Outlined: true,
+									})
 								}
 								if info.Private {
-									ui.Text(t.TorPrivate).
-										FontSize(10).
-										Bold().
-										Color(theme.Primary).
-										Background(theme.Primary.WithAlpha(0.14)).
-										Radius(5).
-										PadX(6).
-										PadY(2)
+									_ = tag.View(t.TorPrivate, tag.Spec{
+										Size:   tag.Small,
+										Status: ui.StatusWarning,
+									})
 								}
 							})
 

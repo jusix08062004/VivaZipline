@@ -21,7 +21,16 @@ object NativeBridge {
     external fun nativeProbeJson(rawUrl: String): String
 
     @JvmStatic
+    external fun nativeProbeTorrentFileJson(filePath: String): String
+
+    @JvmStatic
     external fun nativeAddDownloadJson(reqJson: String): String
+
+    @JvmStatic
+    external fun nativeSetTorrentOptionsJson(id: String, reqJson: String): String
+
+    @JvmStatic
+    external fun nativeRecheckTorrent(id: String)
 
     @JvmStatic
     external fun nativeStart(id: String)

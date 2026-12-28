@@ -1,6 +1,7 @@
 package dev.vivazipline.app
 
 import android.Manifest
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
@@ -22,6 +23,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,9 +93,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -110,6 +114,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -640,7 +646,7 @@ private fun VivaZiplineMobileApp(
                     initialTorrent = addInitialTorrent,
                     defaultConns = settings.conns.coerceIn(1, 32),
                     onDismiss = { addOpen = false },
-                    onSubmit = { url, torrent, name, conns, variant, startNow ->
+                    onSubmit = { url, torrent, name, conns, variant, startNow, selectFiles, seq, ends ->
                         scope.launch(Dispatchers.IO) {
                             val res = ZiplineEngine.addDownload(
                                 url = url,
@@ -649,6 +655,9 @@ private fun VivaZiplineMobileApp(
                                 conns = conns,
                                 variant = variant,
                                 start = startNow,
+                                selectFiles = selectFiles,
+                                seq = seq,
+                                ends = ends,
                             )
                             withContext(Dispatchers.Main) {
                                 if (!res.ok && res.error.isNotBlank()) {
@@ -665,8 +674,10 @@ private fun VivaZiplineMobileApp(
 
             selectedDetailId?.let { id ->
                 DetailBottomSheet(
+                    spec = glassSpec,
                     str = str,
                     downloadId = id,
+                    onCopyToast = { msg -> showNotice(msg, Toast.LENGTH_SHORT) },
                     onDismiss = { selectedDetailId = null },
                 )
             }
@@ -1001,12 +1012,18 @@ private fun DownloadCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(2.dp))
+                    val tv = item.torrent
+                    val statusLabel = when {
+                        tv != null && tv.checking -> String.format(Locale.US, str.torRechecking, tv.checkPct)
+                        done && tv != null && tv.seeding -> str.torSeeding
+                        else -> localizedStatus(item.status, str)
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            text = localizedStatus(item.status, str),
+                            text = statusLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             fontWeight = FontWeight.SemiBold,
@@ -1021,6 +1038,14 @@ private fun DownloadCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (tv != null && (tv.peers > 0 || tv.seeding)) {
+                            Text(
+                                text = "• ${String.format(Locale.US, str.torPeersFmt, tv.peers)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
 
@@ -1073,11 +1098,18 @@ private fun DownloadCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val tv = item.torrent
                 val rightMeta = when {
+                    done && tv != null && (tv.seeding || tv.up > 0 || tv.ratio > 0) -> {
+                        val upText = if (tv.up > 0) "↑ ${formatSpeed(tv.up, str)}" else "↑ —"
+                        "$upText • ${str.torRatioLabel} ${String.format(Locale.US, "%.2f", tv.ratio)}"
+                    }
                     done -> str.etaDone
-                    active && item.speed > 0 -> {
+                    active && (item.speed > 0 || (tv != null && tv.up > 0)) -> {
+                        val dl = if (item.speed > 0) formatSpeed(item.speed, str) else "—"
+                        val up = if (tv != null && tv.up > 0) " • ↑ ${formatSpeed(tv.up, str)}" else ""
                         val eta = if (item.etaSeconds > 0) " • ${formatDuration(item.etaSeconds)}" else ""
-                        "${formatSpeed(item.speed, str)}$eta"
+                        "$dl$up$eta"
                     }
                     item.error.isNotBlank() -> item.error
                     else -> ""
@@ -1115,6 +1147,10 @@ private fun SettingsTabContent(
     var speedLimitOn by remember(settings.speedLimitOn) { mutableStateOf(settings.speedLimitOn) }
     var speedLimitKB by remember(settings.speedLimitKB) { mutableStateOf(settings.speedLimitKB.toString()) }
     var autoCheck by remember(settings.autoCheck) { mutableStateOf(settings.autoCheck) }
+    var torMaxPeers by remember(settings.torMaxPeers) { mutableStateOf(settings.torMaxPeers.coerceAtLeast(10).toString()) }
+    var torUpKB by remember(settings.torUpKB) { mutableStateOf(settings.torUpKB.toString()) }
+    var torStopRatio by remember(settings.torStopRatio) { mutableStateOf(if (settings.torStopRatio > 0) String.format(Locale.US, "%.2f", settings.torStopRatio) else "0") }
+    var torDHT by remember(settings.torNoDHT) { mutableStateOf(!settings.torNoDHT) }
 
     var upd by remember(initialUpdate) { mutableStateOf(initialUpdate) }
     var checking by remember { mutableStateOf(false) }
@@ -1466,6 +1502,38 @@ private fun SettingsTabContent(
                     Switch(checked = autoCheck, onCheckedChange = { autoCheck = it })
                 }
 
+                HorizontalDivider(color = spec.scheme.outlineVariant)
+                Text(str.torSettingsTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+
+                OutlinedTextField(
+                    value = torMaxPeers,
+                    onValueChange = { v -> torMaxPeers = v.filter { it.isDigit() } },
+                    label = { Text(str.torMaxPeersLabel) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = torUpKB,
+                    onValueChange = { v -> torUpKB = v.filter { it.isDigit() } },
+                    label = { Text(str.torUpLimitLabel) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = torStopRatio,
+                    onValueChange = { v -> torStopRatio = v.filter { it.isDigit() || it == '.' } },
+                    label = { Text(str.torStopRatioLabel) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str.torDHTLabel, modifier = Modifier.weight(1f))
+                    Switch(checked = torDHT, onCheckedChange = { torDHT = it })
+                }
+
                 Button(
                     onClick = {
                         onSaveSettings(
@@ -1475,6 +1543,10 @@ private fun SettingsTabContent(
                                 speedLimitOn = speedLimitOn,
                                 speedLimitKB = speedLimitKB.toIntOrNull()?.coerceAtLeast(16) ?: settings.speedLimitKB,
                                 autoCheck = autoCheck,
+                                torMaxPeers = torMaxPeers.toIntOrNull()?.coerceIn(5, 500) ?: settings.torMaxPeers,
+                                torUpKB = torUpKB.toIntOrNull()?.coerceAtLeast(0) ?: settings.torUpKB,
+                                torStopRatio = torStopRatio.toDoubleOrNull()?.coerceAtLeast(0.0) ?: settings.torStopRatio,
+                                torNoDHT = !torDHT,
                             ),
                             true,
                         )
@@ -1537,7 +1609,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.26" }}",
+                            text = "v${version.ifBlank { "0.4.27" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1661,6 +1733,14 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.27",
+                            "2026-12-29",
+                            listOf(
+                                "Обновлено меню торрентов: выбор файлов, опции последовательной загрузки, 4-вкладочный инспектор (карта кусков, файлы, пиры/трекеры, логи) и настройки BitTorrent.",
+                                "На ПК добавлена передача ссылок и magnet по QR-коду.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.26",
                             "2026-12-27",
                             listOf(
@@ -1729,6 +1809,14 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.27",
+                            "2026-12-29",
+                            listOf(
+                                "Upgraded Android torrent UI: per-file selection, sequential options, 4-tab Torrent Details sheet (piece map, files, peers/trackers, logs), and BitTorrent settings.",
+                                "Added QR code link transfer on desktop.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.26",
                             "2026-12-27",
@@ -1905,7 +1993,7 @@ private fun AddDownloadDialog(
     initialTorrent: String,
     defaultConns: Int,
     onDismiss: () -> Unit,
-    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean) -> Unit,
+    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean, selectFiles: List<Int>?, seq: Boolean, ends: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1916,30 +2004,80 @@ private fun AddDownloadDialog(
     var conns by remember { mutableFloatStateOf(defaultConns.toFloat().coerceIn(1f, 32f)) }
     var probing by remember { mutableStateOf(false) }
     var probeRes by remember { mutableStateOf<ProbeResult?>(null) }
+    var torrentProbe by remember { mutableStateOf<dev.vivazipline.engine.TorrentProbeInfo?>(null) }
     var selectedVariant by remember { mutableIntStateOf(0) }
+    var skippedFiles by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var torSeq by remember { mutableStateOf(false) }
+    var torEnds by remember { mutableStateOf(false) }
+
+    fun applyTorrentMetadata(info: dev.vivazipline.engine.TorrentProbeInfo) {
+        torrentProbe = info
+        if (info.name.isNotBlank() && name.isBlank()) {
+            name = info.name
+        }
+        val initialSkipped = info.files.filter { it.skip }.map { it.index }.toSet()
+        skippedFiles = initialSkipped
+    }
+
+    LaunchedEffect(initialTorrent) {
+        if (initialTorrent.isNotBlank()) {
+            probing = true
+            val info = withContext(Dispatchers.IO) { ZiplineEngine.probeTorrentFile(initialTorrent) }
+            probing = false
+            applyTorrentMetadata(info)
+        }
+    }
+
+    LaunchedEffect(initialUrl) {
+        val u = initialUrl.trim()
+        if (u.startsWith("magnet:", ignoreCase = true) || u.endsWith(".torrent", ignoreCase = true)) {
+            probing = true
+            val res = withContext(Dispatchers.IO) { ZiplineEngine.probe(u) }
+            probing = false
+            probeRes = res
+            res.torrent?.let { applyTorrentMetadata(it) }
+        }
+    }
 
     val torrentPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri != null) {
+            probing = true
             scope.launch(Dispatchers.IO) {
                 val copied = copyUriToCache(context, uri)
+                val info = copied?.let { ZiplineEngine.probeTorrentFile(it.absolutePath) }
                 withContext(Dispatchers.Main) {
+                    probing = false
                     if (copied != null) {
                         torrentPath = copied.absolutePath
                         if (name.isBlank()) name = copied.nameWithoutExtension
+                        if (info != null) {
+                            applyTorrentMetadata(info)
+                        }
                     }
                 }
             }
         }
     }
 
+    val isTorrentMode = torrentPath.isNotBlank() ||
+        torrentProbe != null ||
+        url.trim().startsWith("magnet:", ignoreCase = true) ||
+        url.trim().endsWith(".torrent", ignoreCase = true)
+
+    fun currentSelectedFiles(): List<Int>? {
+        val tp = torrentProbe ?: return null
+        if (tp.files.isEmpty()) return null
+        return tp.files.filter { it.index !in skippedFiles }.map { it.index }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
-            .fillMaxWidth(0.92f)
-            .widthIn(max = 460.dp),
+            .fillMaxWidth(0.94f)
+            .widthIn(max = 500.dp),
         title = { Text(str.addLink, fontWeight = FontWeight.Bold) },
         text = {
             Column(
@@ -1950,7 +2088,12 @@ private fun AddDownloadDialog(
             ) {
                 OutlinedTextField(
                     value = url,
-                    onValueChange = { url = it },
+                    onValueChange = {
+                        url = it
+                        if (!it.trim().startsWith("magnet:", ignoreCase = true) && !it.trim().endsWith(".torrent", ignoreCase = true) && torrentPath.isBlank()) {
+                            torrentProbe = null
+                        }
+                    },
                     label = { Text(str.urlHint) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -1977,6 +2120,7 @@ private fun AddDownloadDialog(
                                     if (res.variants.isNotEmpty()) {
                                         selectedVariant = 0
                                     }
+                                    res.torrent?.let { applyTorrentMetadata(it) }
                                 }
                             }
                         },
@@ -2045,7 +2189,10 @@ private fun AddDownloadDialog(
                                 modifier = Modifier.weight(1f),
                             )
                             IconButton(
-                                onClick = { torrentPath = "" },
+                                onClick = {
+                                    torrentPath = ""
+                                    torrentProbe = null
+                                },
                                 modifier = Modifier.size(22.dp),
                             ) {
                                 Icon(
@@ -2055,6 +2202,172 @@ private fun AddDownloadDialog(
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
+                        }
+                    }
+                }
+
+                torrentProbe?.let { tp ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = str.torMetaTitle,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (tp.isPrivate) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                    ) {
+                                        Text(
+                                            text = str.torPrivate,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (tp.error.isNotBlank()) {
+                                Text(tp.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (tp.pieces > 0 && tp.pieceLen > 0) {
+                                        Text(
+                                            text = String.format(Locale.US, str.torPiecesFmt, tp.pieces, formatBytes(tp.pieceLen, str)),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    if (tp.trackers > 0) {
+                                        Text(
+                                            text = "• ${String.format(Locale.US, str.torTrackersCountFmt, tp.trackers)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+
+                                if (tp.files.isNotEmpty()) {
+                                    val selectedFiles = tp.files.filter { it.index !in skippedFiles }
+                                    val selectedBytes = selectedFiles.sumOf { it.size }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = String.format(Locale.US, str.torFilesSummaryFmt, selectedFiles.size, tp.files.size, formatBytes(selectedBytes, str)),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(
+                                            onClick = { skippedFiles = emptySet() },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(str.torSelectAll, fontSize = 11.sp)
+                                        }
+                                        TextButton(
+                                            onClick = { skippedFiles = tp.files.map { it.index }.toSet() },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(str.torSelectNone, fontSize = 11.sp)
+                                        }
+                                    }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+                                            .padding(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        tp.files.take(24).forEach { tf ->
+                                            val checked = tf.index !in skippedFiles
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        skippedFiles = if (checked) skippedFiles + tf.index else skippedFiles - tf.index
+                                                    }
+                                                    .padding(vertical = 2.dp, horizontal = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Checkbox(
+                                                    checked = checked,
+                                                    onCheckedChange = { on ->
+                                                        skippedFiles = if (on) skippedFiles - tf.index else skippedFiles + tf.index
+                                                    },
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                                Text(
+                                                    text = tf.path,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Text(
+                                                    text = formatBytes(tf.size, str),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (isTorrentMode) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { torSeq = !torSeq }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Checkbox(checked = torSeq, onCheckedChange = { torSeq = it }, modifier = Modifier.size(20.dp))
+                            Text(str.torSequential, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { torEnds = !torEnds }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Checkbox(checked = torEnds, onCheckedChange = { torEnds = it }, modifier = Modifier.size(20.dp))
+                            Text(str.torFirstLast, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -2084,14 +2397,16 @@ private fun AddDownloadDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Column {
-                    Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), style = MaterialTheme.typography.labelLarge)
-                    Slider(
-                        value = conns,
-                        onValueChange = { conns = it },
-                        valueRange = 1f..32f,
-                        steps = 30,
-                    )
+                if (!isTorrentMode) {
+                    Column {
+                        Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), style = MaterialTheme.typography.labelLarge)
+                        Slider(
+                            value = conns,
+                            onValueChange = { conns = it },
+                            valueRange = 1f..32f,
+                            steps = 30,
+                        )
+                    }
                 }
             }
         },
@@ -2102,7 +2417,7 @@ private fun AddDownloadDialog(
             ) {
                 TextButton(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false)
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false, currentSelectedFiles(), torSeq, torEnds)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -2111,7 +2426,7 @@ private fun AddDownloadDialog(
                 }
                 Button(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true)
+                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true, currentSelectedFiles(), torSeq, torEnds)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -2134,24 +2449,30 @@ private fun AddDownloadDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailBottomSheet(
+    spec: GlassThemeSpec,
     str: MobileStrings,
     downloadId: String,
+    onCopyToast: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var detail by remember { mutableStateOf<DownloadDetail?>(null) }
+    var activeTorTab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(downloadId) {
         while (true) {
             val d = withContext(Dispatchers.IO) { ZiplineEngine.detail(downloadId) }
             detail = d
-            val active = d.item?.status in listOf("downloading", "connecting", "queued")
-            delay(if (active) 400L else 1200L)
+            val active = d.item?.status in listOf("downloading", "connecting", "queued") || (d.item?.torrent?.seeding == true)
+            delay(if (active) 450L else 1200L)
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = spec.scheme.surface,
+    ) {
         val d = detail
         val item = d?.item
         if (d == null || item == null) {
@@ -2161,6 +2482,7 @@ private fun DetailBottomSheet(
             return@ModalBottomSheet
         }
 
+        val tv = item.torrent
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2169,7 +2491,17 @@ private fun DetailBottomSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(item.name.ifBlank { item.url }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(item.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (tv == null) {
+                Text(item.url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                val upText = if (tv.up > 0) formatSpeed(tv.up, str) else "—"
+                val dlText = if (item.speed > 0) formatSpeed(item.speed, str) else "—"
+                Text(
+                    text = "${localizedStatus(item.status, str)} • ↓ $dlText • ↑ $upText • ${str.torRatioLabel} ${String.format(Locale.US, "%.2f", tv.ratio)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (item.status == "completed") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2179,7 +2511,7 @@ private fun DetailBottomSheet(
                     ) {
                         Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(str.openFile)
+                        Text(str.openFile, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = {
@@ -2194,51 +2526,371 @@ private fun DetailBottomSheet(
                     ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(str.exportDownloads)
+                        Text(str.exportDownloads, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
 
-            if (d.segments.isNotEmpty()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text("${str.segmentsHeader} (${d.segments.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                d.segments.forEachIndexed { segIdx, seg ->
-                    val segTotal = (seg.end - seg.start + 1L).coerceAtLeast(1L)
-                    val segDone = (seg.pos - seg.start).coerceIn(0L, segTotal)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (tv != null) {
+                val tabs = listOf(
+                    str.torOverviewTab,
+                    "${str.torFilesTab} (${tv.files.size.coerceAtLeast(tv.fileCount)})",
+                    "${str.torPeersTab} (${tv.peers})",
+                    str.torLogsTab,
+                )
+                ScrollableTabRow(
+                    selectedTabIndex = activeTorTab,
+                    edgePadding = 0.dp,
+                    containerColor = Color.Transparent,
+                ) {
+                    tabs.forEachIndexed { idx, title ->
+                        Tab(
+                            selected = activeTorTab == idx,
+                            onClick = { activeTorTab = idx },
+                            text = { Text(title, maxLines = 1) },
+                        )
+                    }
+                }
+
+                when (activeTorTab) {
+                    0 -> {
+                        if (tv.pieceMap.isNotEmpty()) {
+                            Text(str.torPiecesHeader, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            val green = Color(0xFF10B981)
+                            val blue = MaterialTheme.colorScheme.primary
+                            val muted = spec.scheme.surfaceVariant
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(muted),
+                            ) {
+                                val count = tv.pieceMap.size
+                                val w = size.width / count.coerceAtLeast(1)
+                                for (i in 0 until count) {
+                                    val c = when (tv.pieceMap[i].toInt()) {
+                                        2 -> green
+                                        1 -> blue
+                                        else -> muted
+                                    }
+                                    drawRect(
+                                        color = c,
+                                        topLeft = Offset(i * w, 0f),
+                                        size = Size((w + 0.6f), size.height),
+                                    )
+                                }
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("#${segIdx + 1}", style = MaterialTheme.typography.labelSmall)
-                            Text("${formatBytes(segDone, str)} / ${formatBytes(segTotal, str)}", style = MaterialTheme.typography.labelSmall)
+                            DetailMetricBox(
+                                label = str.torUploadedLabel,
+                                value = formatBytes(tv.uploaded, str),
+                                spec = spec,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DetailMetricBox(
+                                label = str.torRatioLabel,
+                                value = String.format(Locale.US, "%.2f", tv.ratio),
+                                spec = spec,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-                        LinearProgressIndicator(
-                            progress = { if (segTotal <= 1L && item.status == "completed") 1f else seg.fraction },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp)),
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (tv.magnet.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("magnet", tv.magnet))
+                                        onCopyToast(str.torMagnetCopied)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text(str.torCopyMagnet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch(Dispatchers.IO) { ZiplineEngine.recheckTorrent(item.id) }
+                                },
+                                enabled = !tv.checking,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = if (tv.checking) String.format(Locale.US, str.torRechecking, tv.checkPct) else str.torRecheck,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(str.torSequential, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = tv.seq,
+                                onCheckedChange = { on ->
+                                    scope.launch(Dispatchers.IO) {
+                                        ZiplineEngine.setTorrentOptions(item.id, seq = on)
+                                    }
+                                },
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(str.torFirstLast, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = tv.ends,
+                                onCheckedChange = { on ->
+                                    scope.launch(Dispatchers.IO) {
+                                        ZiplineEngine.setTorrentOptions(item.id, ends = on)
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    1 -> {
+                        if (tv.files.isEmpty()) {
+                            Text(str.probing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            tv.files.forEach { tf ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = spec.scheme.surfaceVariant.copy(alpha = 0.55f),
+                                    border = BorderStroke(1.dp, spec.scheme.outlineVariant),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Checkbox(
+                                                checked = !tf.skip,
+                                                onCheckedChange = { want ->
+                                                    val nextSel = tv.files
+                                                        .filter { if (it.index == tf.index) want else !it.skip }
+                                                        .map { it.index }
+                                                    scope.launch(Dispatchers.IO) {
+                                                        ZiplineEngine.setTorrentOptions(item.id, selectFiles = nextSel)
+                                                    }
+                                                },
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                            Text(
+                                                text = tf.path,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                text = formatBytes(tf.size, str),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        if (!tf.skip) {
+                                            LinearProgressIndicator(
+                                                progress = { tf.done.toFloat().coerceIn(0f, 1f) },
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(4.dp)
+                                                    .clip(RoundedCornerShape(2.dp)),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        Text("${str.torTrackersHeader} (${tv.trackers.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        if (tv.trackers.isEmpty()) {
+                            Text(str.torNoTrackers, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            tv.trackers.forEach { tr ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = spec.scheme.surfaceVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = "T${tr.tier + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            text = tr.url,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = "${tr.seeders}/${tr.peers} ${tr.status}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (tr.fails > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = spec.scheme.outlineVariant)
+                        Text("${str.torPeersHeader} (${tv.peerList.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        if (tv.peerList.isEmpty()) {
+                            Text(str.torNoPeers, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            tv.peerList.forEach { p ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = spec.scheme.surfaceVariant.copy(alpha = 0.45f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = p.addr,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = p.client.ifBlank { "BitTorrent" } + if (p.marks.isNotBlank()) " • ${p.marks.uppercase(Locale.ROOT)}" else "",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Text(
+                                            text = "${(p.have * 100).roundToInt()}%",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                        )
+                                        Text(
+                                            text = "↓ ${formatSpeed(p.down, str)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = Color(0xFF10B981),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    3 -> {
+                        if (d.logs.isEmpty()) {
+                            Text(str.noLogs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            d.logs.takeLast(60).forEach { log ->
+                                Text(
+                                    text = "[${log.time}] ${log.message}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (d.segments.isNotEmpty()) {
+                    HorizontalDivider(color = spec.scheme.outlineVariant)
+                    Text("${str.segmentsHeader} (${d.segments.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    d.segments.forEachIndexed { segIdx, seg ->
+                        val segTotal = (seg.end - seg.start + 1L).coerceAtLeast(1L)
+                        val segDone = (seg.pos - seg.start).coerceIn(0L, segTotal)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("#${segIdx + 1}", style = MaterialTheme.typography.labelSmall)
+                                Text("${formatBytes(segDone, str)} / ${formatBytes(segTotal, str)}", style = MaterialTheme.typography.labelSmall)
+                            }
+                            LinearProgressIndicator(
+                                progress = { if (segTotal <= 1L && item.status == "completed") 1f else seg.fraction },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp)),
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = spec.scheme.outlineVariant)
+                Text(str.logsHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (d.logs.isEmpty()) {
+                    Text(str.noLogs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    d.logs.takeLast(60).forEach { log ->
+                        Text(
+                            text = "[${log.time}] ${log.message}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
                         )
                     }
                 }
             }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(str.logsHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            if (d.logs.isEmpty()) {
-                Text(str.noLogs, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                d.logs.takeLast(60).forEach { log ->
-                    Text(
-                        text = "[${log.time}] ${log.message}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                    )
-                }
-            }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun DetailMetricBox(
+    label: String,
+    value: String,
+    spec: GlassThemeSpec,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = spec.scheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, spec.scheme.outlineVariant),
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
 }

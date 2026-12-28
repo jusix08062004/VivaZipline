@@ -1772,4 +1772,15 @@ func TestClearCompletedClosesDetailsRefreshLinkAndPeerGrammar(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertLayoutClean(t, inspDriver, "inspector-default-820")
+
+	// 5. QR Code modal renders cleanly from Details button and closes on Close click.
+	clickLabel(t, driver, m.T().QRModalTitle)
+	if !m.QR.Open || m.QR.Code == nil || m.QR.Code.Size <= 0 {
+		t.Fatalf("expected QR modal open with valid encoded matrix, got %+v", m.QR)
+	}
+	assertLayoutClean(t, driver, "qr-modal")
+	clickLabel(t, driver, m.T().Close)
+	if m.QR.Open {
+		t.Fatal("expected QR modal to close on Close button")
+	}
 }

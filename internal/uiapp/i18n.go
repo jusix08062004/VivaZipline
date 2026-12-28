@@ -307,6 +307,9 @@ type Strings struct {
 	RefreshLinkBrowserMsg string
 	ChangelogLoading      string
 	ChangelogRefresh      string
+	CtxShowQR             string
+	QRModalTitle          string
+	QRModalDesc           string
 }
 
 // SupportedLanguages lists all 24 built-in UI languages.

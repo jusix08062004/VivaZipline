@@ -8,7 +8,9 @@ import (
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/chart"
+	"github.com/vivaui/viva/ui/descriptions"
 	"github.com/vivaui/viva/ui/desktop"
+	"github.com/vivaui/viva/ui/tag"
 
 	"vivazipline/internal/engine"
 )
@@ -107,6 +109,23 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 					dl := r.View
 					ui.After(func() {
 						m.OpenRefreshLinkModal(dl)
+					})
+				}
+			}
+			qrTarget := ""
+			if tv != nil && tv.Magnet != "" {
+				qrTarget = tv.Magnet
+			} else if m.Manager != nil {
+				qrTarget = m.Manager.DownloadURL(r.View.ID)
+			} else if r.View.URL != "" {
+				qrTarget = r.View.URL
+			}
+			if qrTarget != "" {
+				qrBtn := ui.Button(t.QRModalTitle).Icon(iconQR).Outline().XSmall().IconOnly().Tooltip(t.CtxShowQR)
+				if hoverScaleIcon(qrBtn, 0.14).Clicked() {
+					name, target := r.View.Name, qrTarget
+					ui.After(func() {
+						m.OpenQRModal(name, target)
 					})
 				}
 			}
@@ -282,8 +301,7 @@ func (m *Model) paintTorrentOverviewTab(r RowVM, tv *engine.TorrentView) {
 			ui.Text(t.SegWaiting).FontSize(11).Muted()
 			ui.Spacer()
 			if tv != nil && tv.Private {
-				ui.Text(t.TorPrivate).FontSize(10).Bold().Color(theme.Primary).
-					Background(theme.Primary.WithAlpha(0.14)).Radius(5).PadX(6).PadY(2)
+				_ = tag.View(t.TorPrivate, tag.Spec{Size: tag.Small, Status: ui.StatusWarning})
 			}
 		})
 
@@ -292,31 +310,34 @@ func (m *Model) paintTorrentOverviewTab(r RowVM, tv *engine.TorrentView) {
 		})
 
 		if tv != nil {
-			ui.Row().FillWidth().Gap(8).Items(ui.Center).Children(func() {
-				metricCard := func(label, val string, accent gfx.Color) {
-					ui.Column().Grow(1).Basis(0).PadX(10).PadY(6).Gap(2).Radius(8).
-						Background(theme.Background).Border(1, theme.Border).Children(func() {
-						ui.Text(label).FontSize(10).Muted().Ellipsis()
-						ui.Text(val).FontSize(12).Bold().Mono().Color(accent).Ellipsis()
-					})
-				}
-				upStr := "—"
-				if tv.Up > 0 {
-					upStr = formatSpeed(tv.Up, t)
-				}
-				ratioStr := fmt.Sprintf("%.2f", tv.Ratio)
-				if tv.StopRatio > 0 {
-					ratioStr = fmt.Sprintf("%.2f / %.2f", tv.Ratio, tv.StopRatio)
-				}
-				shortHash := tv.Hash
-				if len(shortHash) > 16 {
-					shortHash = shortHash[:16] + "…"
-				}
-				metricCard(t.TorUploadLabel, upStr, theme.Primary)
-				metricCard(t.TorUploadedLabel, formatBytes(tv.Uploaded, t), theme.Foreground)
-				metricCard(t.TorRatioLabel, ratioStr, theme.Success)
-				metricCard(t.TorHashLabel, shortHash, theme.MutedForeground)
-			})
+			upStr := "—"
+			if tv.Up > 0 {
+				upStr = formatSpeed(tv.Up, t)
+			}
+			ratioStr := fmt.Sprintf("%.2f", tv.Ratio)
+			if tv.StopRatio > 0 {
+				ratioStr = fmt.Sprintf("%.2f / %.2f", tv.Ratio, tv.StopRatio)
+			}
+			shortHash := tv.Hash
+			if len(shortHash) > 16 {
+				shortHash = shortHash[:16] + "…"
+			}
+			if cap(m.DetailDescItems) < 4 {
+				m.DetailDescItems = make([]descriptions.Item, 4)
+			} else {
+				m.DetailDescItems = m.DetailDescItems[:4]
+			}
+			m.DetailDescItems[0] = descriptions.Item{Label: t.TorUploadLabel, Value: upStr}
+			m.DetailDescItems[1] = descriptions.Item{Label: t.TorUploadedLabel, Value: formatBytes(tv.Uploaded, t)}
+			m.DetailDescItems[2] = descriptions.Item{Label: t.TorRatioLabel, Value: ratioStr}
+			m.DetailDescItems[3] = descriptions.Item{Label: t.TorHashLabel, Value: shortHash}
+			descriptions.View("Torrent metrics", descriptions.Spec{
+				Items:    m.DetailDescItems,
+				Columns:  4,
+				Vertical: true,
+				Bordered: true,
+				Size:     descriptions.Small,
+			}).FillWidth()
 
 			ui.Flow().FillWidth().Gap(12).Children(func() {
 				seq := tv.Seq
@@ -507,8 +528,14 @@ func (m *Model) paintTorrentPeersTab(tv *engine.TorrentView) {
 					Background(theme.Background).
 					Items(ui.Center).
 					Children(func() {
-						ui.Text(fmt.Sprintf("T%d", tr.Tier+1)).FontSize(10).Bold().Mono().
-							Color(theme.Primary).Background(theme.Primary.WithAlpha(0.14)).Radius(4).PadX(5).PadY(1)
+						ui.KeyInt(1000 + i)
+						trStatus := ui.StatusDefault
+						if tr.Peers > 0 || tr.Seeders > 0 {
+							trStatus = ui.StatusSuccess
+						} else if tr.Fails > 0 {
+							trStatus = ui.StatusDanger
+						}
+						_ = tag.View(fmt.Sprintf("T%d", tr.Tier+1), tag.Spec{Size: tag.Small, Status: trStatus})
 						ui.Text(tr.URL).FontSize(11).Mono().Grow(1).Ellipsis()
 						ui.Text(fmt.Sprintf("%d/%d", tr.Seeders, tr.Peers)).FontSize(11).Mono().Muted().Width(48).TextEnd()
 						ui.Text(statusText).FontSize(11).Color(statusCol).MaxWidth(210).Ellipsis()

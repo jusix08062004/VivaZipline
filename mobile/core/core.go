@@ -85,23 +85,24 @@ func Shutdown() {
 }
 
 type DownloadItem struct {
-	ID          string  `json:"id"`
-	URL         string  `json:"url"`
-	Name        string  `json:"name"`
-	Dir         string  `json:"dir"`
-	Category    string  `json:"category"`
-	Size        int64   `json:"size"`
-	Done        int64   `json:"done"`
-	Speed       float64 `json:"speed"`
-	ProgressPct float64 `json:"progressPct"`
-	ETASeconds  int64   `json:"etaSeconds"`
-	Status      string  `json:"status"`
-	Error       string  `json:"error,omitempty"`
-	Resumable   bool    `json:"resumable"`
-	Workers     int32   `json:"workers"`
-	Conns       int     `json:"conns"`
-	Kind        string  `json:"kind,omitempty"`
-	Added       int64   `json:"added"`
+	ID          string              `json:"id"`
+	URL         string              `json:"url"`
+	Name        string              `json:"name"`
+	Dir         string              `json:"dir"`
+	Category    string              `json:"category"`
+	Size        int64               `json:"size"`
+	Done        int64               `json:"done"`
+	Speed       float64             `json:"speed"`
+	ProgressPct float64             `json:"progressPct"`
+	ETASeconds  int64               `json:"etaSeconds"`
+	Status      string              `json:"status"`
+	Error       string              `json:"error,omitempty"`
+	Resumable   bool                `json:"resumable"`
+	Workers     int32               `json:"workers"`
+	Conns       int                 `json:"conns"`
+	Kind        string              `json:"kind,omitempty"`
+	Added       int64               `json:"added"`
+	Torrent     *engine.TorrentView `json:"torrent,omitempty"`
 }
 
 type SnapshotPayload struct {
@@ -184,6 +185,7 @@ func SnapshotJSON() string {
 			Conns:       dl.Conns,
 			Kind:        dl.Kind,
 			Added:       dl.Added.UnixMilli(),
+			Torrent:     dl.Torrent,
 		})
 	}
 	return marshalJSON(out)
@@ -221,6 +223,7 @@ func DetailJSON(id string) string {
 			continue
 		}
 		pct, eta := computeProgressAndETA(dl)
+		tv, _ := m.TorrentDetail(id)
 		item := DownloadItem{
 			ID:          dl.ID,
 			URL:         dl.URL,
@@ -239,6 +242,7 @@ func DetailJSON(id string) string {
 			Conns:       dl.Conns,
 			Kind:        dl.Kind,
 			Added:       dl.Added.UnixMilli(),
+			Torrent:     tv,
 		}
 		segs := make([]SegmentItem, 0, len(dl.Segs))
 		for _, sg := range dl.Segs {
@@ -260,17 +264,18 @@ func DetailJSON(id string) string {
 }
 
 type ProbePayload struct {
-	URL       string                `json:"url"`
-	Name      string                `json:"name"`
-	Dir       string                `json:"dir"`
-	Category  string                `json:"category"`
-	Size      int64                 `json:"size"`
-	Resumable bool                  `json:"resumable"`
-	Kind      string                `json:"kind,omitempty"`
-	Mime      string                `json:"mime,omitempty"`
-	IsTorrent bool                  `json:"isTorrent"`
-	Variants  []engine.ProbeVariant `json:"variants,omitempty"`
-	Error     string                `json:"error,omitempty"`
+	URL       string                   `json:"url"`
+	Name      string                   `json:"name"`
+	Dir       string                   `json:"dir"`
+	Category  string                   `json:"category"`
+	Size      int64                    `json:"size"`
+	Resumable bool                     `json:"resumable"`
+	Kind      string                   `json:"kind,omitempty"`
+	Mime      string                   `json:"mime,omitempty"`
+	IsTorrent bool                     `json:"isTorrent"`
+	Variants  []engine.ProbeVariant    `json:"variants,omitempty"`
+	Torrent   *engine.TorrentProbeInfo `json:"torrent,omitempty"`
+	Error     string                   `json:"error,omitempty"`
 }
 
 // ProbeJSON inspects a URL, magnet link, or torrent reference and returns metadata/variants as JSON.
@@ -296,8 +301,25 @@ func ProbeJSON(rawURL string) string {
 		Mime:      pr.Mime,
 		IsTorrent: pr.IsTorrent,
 		Variants:  pr.Variants,
+		Torrent:   pr.Torrent,
 		Error:     pr.Error,
 	})
+}
+
+// ProbeTorrentFileJSON parses a local .torrent file and returns metadata and file list as JSON.
+func ProbeTorrentFileJSON(filePath string) string {
+	m := currentManager()
+	if m == nil {
+		return marshalJSON(engine.TorrentProbeInfo{Error: "engine not initialized"})
+	}
+	info, err := m.OpenTorrentFileInfo(strings.TrimSpace(filePath))
+	if err != nil {
+		return marshalJSON(engine.TorrentProbeInfo{Error: err.Error()})
+	}
+	if info == nil {
+		return marshalJSON(engine.TorrentProbeInfo{Error: "invalid torrent file"})
+	}
+	return marshalJSON(info)
 }
 
 type AddRequest struct {
@@ -309,6 +331,9 @@ type AddRequest struct {
 	Variant     int               `json:"variant,omitempty"`
 	Start       bool              `json:"start"`
 	Headers     map[string]string `json:"headers,omitempty"`
+	Select      []int             `json:"select,omitempty"`
+	Seq         bool              `json:"seq,omitempty"`
+	Ends        bool              `json:"ends,omitempty"`
 }
 
 type AddResult struct {
@@ -340,19 +365,39 @@ func AddDownloadJSON(reqJSON string) string {
 		if p == "" {
 			p = req.URL
 		}
-		if info, err := m.OpenTorrentFile(p); err == nil {
-			hash, _ := info["hash"].(string)
+		if info, err := m.OpenTorrentFileInfo(p); err == nil && info != nil {
+			if info.Error != "" {
+				return marshalJSON(AddResult{Error: info.Error})
+			}
+			var skip []bool
+			if len(req.Select) > 0 && info.FileCount > 0 {
+				skip = make([]bool, info.FileCount)
+				for i := range skip {
+					skip[i] = true
+				}
+				for _, idx := range req.Select {
+					if idx >= 0 && idx < len(skip) {
+						skip[idx] = false
+					}
+				}
+			}
 			d, err := m.AddTorrent(engine.TorrentAdd{
-				Hash:  hash,
+				Hash:  info.Hash,
 				Dir:   req.Dir,
+				Skip:  skip,
 				Start: req.Start,
+				Seq:   req.Seq,
+				Ends:  req.Ends,
 			})
 			if err != nil {
 				return marshalJSON(AddResult{Error: err.Error()})
 			}
 			return marshalJSON(AddResult{OK: true, ID: d.ID})
 		} else if req.TorrentPath != "" {
-			return marshalJSON(AddResult{Error: err.Error()})
+			if err != nil {
+				return marshalJSON(AddResult{Error: err.Error()})
+			}
+			return marshalJSON(AddResult{Error: "failed to parse torrent file"})
 		}
 	}
 
@@ -365,6 +410,8 @@ func AddDownloadJSON(reqJSON string) string {
 			Magnet: req.URL,
 			Dir:    req.Dir,
 			Start:  req.Start,
+			Seq:    req.Seq,
+			Ends:   req.Ends,
 		})
 		if err != nil {
 			return marshalJSON(AddResult{Error: err.Error()})
@@ -377,6 +424,8 @@ func AddDownloadJSON(reqJSON string) string {
 			Hash:  hash,
 			Dir:   req.Dir,
 			Start: req.Start,
+			Seq:   req.Seq,
+			Ends:  req.Ends,
 		})
 		if err != nil {
 			return marshalJSON(AddResult{Error: err.Error()})
@@ -441,21 +490,83 @@ func ResumeAll() {
 	}
 }
 
+type TorrentOptionsRequest struct {
+	Select []int `json:"select,omitempty"`
+	Seq    *bool `json:"seq,omitempty"`
+	Ends   *bool `json:"ends,omitempty"`
+}
+
+// SetTorrentOptionsJSON updates file selection or sequential/first-last priority options on a torrent download.
+func SetTorrentOptionsJSON(id, reqJSON string) string {
+	m := currentManager()
+	if m == nil {
+		return marshalJSON(AddResult{Error: "engine not initialized"})
+	}
+	id = strings.TrimSpace(id)
+	var req TorrentOptionsRequest
+	if err := json.Unmarshal([]byte(reqJSON), &req); err != nil {
+		return marshalJSON(AddResult{Error: "invalid request json: " + err.Error()})
+	}
+	if req.Select != nil {
+		tv, err := m.TorrentDetail(id)
+		if err != nil {
+			return marshalJSON(AddResult{Error: err.Error()})
+		}
+		total := max(tv.Count, len(tv.Files))
+		for _, f := range tv.Files {
+			if f.Index+1 > total {
+				total = f.Index + 1
+			}
+		}
+		if total > 0 {
+			skip := make([]bool, total)
+			for i := range skip {
+				skip[i] = true
+			}
+			for _, idx := range req.Select {
+				if idx >= 0 && idx < len(skip) {
+					skip[idx] = false
+				}
+			}
+			if err := m.SetTorrentFiles(id, skip); err != nil {
+				return marshalJSON(AddResult{Error: err.Error()})
+			}
+		}
+	}
+	if req.Seq != nil || req.Ends != nil {
+		if err := m.SetTorrentPick(id, nil, req.Seq, req.Ends); err != nil {
+			return marshalJSON(AddResult{Error: err.Error()})
+		}
+	}
+	return marshalJSON(AddResult{OK: true, ID: id})
+}
+
+// RecheckTorrent verifies downloaded torrent pieces on disk.
+func RecheckTorrent(id string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(id) != "" {
+		go m.CheckTorrents([]string{strings.TrimSpace(id)})
+	}
+}
+
 type MobileSettings struct {
-	DownloadDir  string `json:"downloadDir"`
-	Conns        int    `json:"conns"`
-	MaxActive    int    `json:"maxActive"`
-	SpeedLimitOn bool   `json:"speedLimitOn"`
-	SpeedLimitKB int    `json:"speedLimitKB"`
-	Theme        string `json:"theme"`
-	Lang         string `json:"lang"`
-	AutoCheck    bool   `json:"autoCheck"`
+	DownloadDir  string  `json:"downloadDir"`
+	Conns        int     `json:"conns"`
+	MaxActive    int     `json:"maxActive"`
+	SpeedLimitOn bool    `json:"speedLimitOn"`
+	SpeedLimitKB int     `json:"speedLimitKB"`
+	Theme        string  `json:"theme"`
+	Lang         string  `json:"lang"`
+	AutoCheck    bool    `json:"autoCheck"`
+	TorMaxPeers  int     `json:"torMaxPeers"`
+	TorUpKB      int     `json:"torUpKB"`
+	TorStopRatio float64 `json:"torStopRatio"`
+	TorNoDHT     bool    `json:"torNoDHT"`
 }
 
 func SettingsJSON() string {
 	m := currentManager()
 	if m == nil {
-		return marshalJSON(MobileSettings{Conns: 16, MaxActive: 6, SpeedLimitKB: 1024, Theme: "light", Lang: "ru", AutoCheck: true})
+		return marshalJSON(MobileSettings{Conns: 16, MaxActive: 6, SpeedLimitKB: 1024, Theme: "light", Lang: "ru", AutoCheck: true, TorMaxPeers: 60})
 	}
 	st := m.SettingsSnapshot()
 	theme := st.Theme
@@ -475,6 +586,10 @@ func SettingsJSON() string {
 		Theme:        theme,
 		Lang:         lang,
 		AutoCheck:    st.Updates.Check != "off",
+		TorMaxPeers:  st.Torrent.MaxPeers,
+		TorUpKB:      st.Torrent.UpKB,
+		TorStopRatio: st.Torrent.SeedRatio,
+		TorNoDHT:     st.Torrent.NoDHT,
 	})
 }
 
@@ -513,6 +628,16 @@ func UpdateSettingsJSON(reqJSON string) string {
 	} else {
 		st.Updates.Check = "off"
 	}
+	if in.TorMaxPeers > 0 {
+		st.Torrent.MaxPeers = min(max(in.TorMaxPeers, 5), 500)
+	}
+	if in.TorUpKB >= 0 {
+		st.Torrent.UpKB = in.TorUpKB
+	}
+	if in.TorStopRatio >= 0 {
+		st.Torrent.SeedRatio = in.TorStopRatio
+	}
+	st.Torrent.NoDHT = in.TorNoDHT
 	if err := m.ApplySettings(st); err != nil {
 		return marshalJSON(AddResult{Error: err.Error()})
 	}

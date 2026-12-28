@@ -140,3 +140,81 @@ func TestMobileCoreLifecycleAndDownload(t *testing.T) {
 		t.Fatalf("browser-header download did not complete; snap=%s", SnapshotJSON())
 	}
 }
+
+func TestMobileCoreTorrentProbeAndOptions(t *testing.T) {
+	Shutdown()
+	t.Cleanup(Shutdown)
+
+	dataDir := filepath.Join(t.TempDir(), "data")
+	dlDir := filepath.Join(t.TempDir(), "downloads")
+	if err := Init(dataDir, dlDir); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	multiPath := filepath.Join(t.TempDir(), "bundle.torrent")
+	multiData := []byte("d8:announce25:http://127.0.0.1/announce4:infod5:filesld6:lengthi4096e4:pathl9:movie.mkveed6:lengthi512e4:pathl10:readme.txteee4:name6:Bundle12:piece lengthi16384e6:pieces20:12345678901234567890ee")
+	if err := os.WriteFile(multiPath, multiData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var probe struct {
+		Hash      string `json:"Hash"`
+		Name      string `json:"Name"`
+		FileCount int    `json:"FileCount"`
+		Trackers  int    `json:"Trackers"`
+		Error     string `json:"Error"`
+	}
+	if err := json.Unmarshal([]byte(ProbeTorrentFileJSON(multiPath)), &probe); err != nil {
+		t.Fatal(err)
+	}
+	if probe.Error != "" || probe.Name != "Bundle" || probe.FileCount != 2 || probe.Hash == "" {
+		t.Fatalf("unexpected torrent probe: %+v", probe)
+	}
+
+	addReq, _ := json.Marshal(AddRequest{
+		TorrentPath: multiPath,
+		Dir:         dlDir,
+		Start:       false,
+		Select:      []int{0},
+		Seq:         true,
+		Ends:        true,
+	})
+	var addRes AddResult
+	if err := json.Unmarshal([]byte(AddDownloadJSON(string(addReq))), &addRes); err != nil || !addRes.OK {
+		t.Fatalf("AddDownloadJSON torrent failed: %+v", addRes)
+	}
+
+	var detail DetailPayload
+	if err := json.Unmarshal([]byte(DetailJSON(addRes.ID)), &detail); err != nil || !detail.OK || detail.Item == nil || detail.Item.Torrent == nil {
+		t.Fatalf("DetailJSON missing torrent payload: %+v", detail)
+	}
+	if !detail.Item.Torrent.Seq || !detail.Item.Torrent.Ends || len(detail.Item.Torrent.Files) != 2 {
+		t.Fatalf("unexpected torrent detail: %+v", detail.Item.Torrent)
+	}
+
+	optRes := SetTorrentOptionsJSON(addRes.ID, `{"select":[0,1],"seq":false}`)
+	var optOut AddResult
+	if err := json.Unmarshal([]byte(optRes), &optOut); err != nil || !optOut.OK {
+		t.Fatalf("SetTorrentOptionsJSON failed: %s", optRes)
+	}
+	var detail2 DetailPayload
+	if err := json.Unmarshal([]byte(DetailJSON(addRes.ID)), &detail2); err != nil || detail2.Item == nil || detail2.Item.Torrent == nil {
+		t.Fatalf("DetailJSON after SetTorrentOptionsJSON failed: %+v", detail2)
+	}
+	if detail2.Item.Torrent.Seq || detail2.Item.Torrent.Files[1].Skip {
+		t.Fatalf("expected Seq=false and Files[1].Skip=false after SetTorrentOptionsJSON, got %+v", detail2.Item.Torrent)
+	}
+
+	setRes := UpdateSettingsJSON(`{"torMaxPeers":75,"torUpKB":256,"torStopRatio":1.75,"torNoDHT":true}`)
+	var sr AddResult
+	if err := json.Unmarshal([]byte(setRes), &sr); err != nil || !sr.OK {
+		t.Fatalf("UpdateSettingsJSON torrent fields failed: %s", setRes)
+	}
+	var st MobileSettings
+	if err := json.Unmarshal([]byte(SettingsJSON()), &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.TorMaxPeers != 75 || st.TorUpKB != 256 || !st.TorNoDHT {
+		t.Fatalf("unexpected persisted torrent mobile settings: %+v", st)
+	}
+}

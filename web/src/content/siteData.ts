@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.26";
+export const APP_VERSION = "0.4.27";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,24 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.27",
+    date: "2026-12-29",
+    sections: [
+      {
+        headingEn: "Android Torrent UI & QR Link Transfer",
+        headingRu: "Торрент-интерфейс Android и передача по QR-коду",
+        itemsEn: [
+          "Added full torrent metadata inspection, per-file selection checkboxes, sequential/first-last toggles, and BitTorrent settings to the Android app, along with a 4-tab Torrent Details bottom sheet (Overview with live piece map, Files, Trackers & Peers, and Logs).",
+          "Added QR code generation on desktop (from the row context menu and Details bar) to quickly transfer download and magnet links to mobile devices.",
+        ],
+        itemsRu: [
+          "Обновлено меню добавления и детальный просмотр торрентов на Android: выбор файлов перед загрузкой, опции последовательной загрузки, 4-вкладочный инспектор (Обзор с картой кусков, Файлы, Трекеры и пиры, Логи) и настройки BitTorrent.",
+          "На ПК добавлена генерация QR-кода для быстрой передачи ссылок и magnet на телефон (в контекстном меню и панели деталей).",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.26",
     date: "2026-12-27",

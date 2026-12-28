@@ -5,6 +5,7 @@ import (
 
 	"github.com/vivaui/viva/gfx"
 	"github.com/vivaui/viva/ui"
+	"github.com/vivaui/viva/ui/empty"
 
 	"vivazipline/internal/engine"
 )
@@ -39,14 +40,12 @@ func (m *Model) paintDownloadWorkspace() {
 		})
 
 		if len(m.FilteredRows) == 0 {
-			ui.Column().Grow(1).FillWidth().Center().Gap(12).Children(func() {
-				ui.Image(m.AppIconBitmap()).Size(64, 64).Radius(14)
-				ui.Text(t.EmptyTitle).FontSize(17).Bold().Color(theme.Foreground)
-				ui.Paragraph(t.EmptySubtitle, 2).
-					FontSize(13).
-					Color(theme.Foreground.WithAlpha(0.78)).
-					TextCenter().
-					MaxWidth(560)
+			empty.View(empty.Spec{
+				Icon:        iconDownload,
+				Boxed:       true,
+				Title:       t.EmptyTitle,
+				Description: t.EmptySubtitle,
+			}, func() {
 				emptyAddBtn := ui.Button(t.AddLink).
 					Icon(iconPlus).
 					ButtonRecipe(softPrimaryButtonRecipe).
@@ -59,7 +58,7 @@ func (m *Model) paintDownloadWorkspace() {
 				if hoverScaleIcon(emptyAddBtn, 0.12).Clicked() {
 					m.OpenAddModal("", "", "")
 				}
-			})
+			}).Fill()
 			return
 		}
 
@@ -356,6 +355,20 @@ func (m *Model) fillRowMenuItems(menu *ui.MenuItems, dl engine.DLView) {
 			ui.After(func() {
 				_ = copyClipboardText(u)
 				m.ShowToast(t.CtxCopyURL)
+			})
+		}
+	}
+	qrTarget := ""
+	if dl.Torrent != nil && dl.Torrent.Magnet != "" {
+		qrTarget = dl.Torrent.Magnet
+	} else if m.Manager != nil {
+		qrTarget = m.Manager.DownloadURL(dl.ID)
+	}
+	if qrTarget != "" {
+		if menu.Item(t.CtxShowQR).Icon(iconQR).Clicked() {
+			name, target := dl.Name, qrTarget
+			ui.After(func() {
+				m.OpenQRModal(name, target)
 			})
 		}
 	}

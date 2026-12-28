@@ -1,7 +1,81 @@
 package dev.vivazipline.engine
 
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
+
+data class TorrentFileItem(
+    val index: Int,
+    val path: String,
+    val size: Long,
+    val skip: Boolean = false,
+    val done: Double = 0.0,
+    val prio: Int = 0,
+)
+
+data class TorrentPeerItem(
+    val addr: String,
+    val client: String,
+    val have: Double,
+    val down: Double,
+    val up: Double,
+    val flags: String = "",
+    val marks: String = "",
+)
+
+data class TorrentTrackerItem(
+    val tier: Int = 0,
+    val url: String = "",
+    val status: String = "",
+    val warning: String = "",
+    val seeders: Int = 0,
+    val peers: Int = 0,
+    val fails: Int = 0,
+)
+
+data class TorrentInfo(
+    val hash: String = "",
+    val peers: Int = 0,
+    val seeds: Int = 0,
+    val known: Int = 0,
+    val up: Double = 0.0,
+    val uploaded: Long = 0L,
+    val ratio: Double = 0.0,
+    val seeding: Boolean = false,
+    val held: Boolean = false,
+    val needMeta: Boolean = false,
+    val metaPct: Int = 0,
+    val isPrivate: Boolean = false,
+    val pieceMap: ByteArray = ByteArray(0),
+    val trackers: List<TorrentTrackerItem> = emptyList(),
+    val peerList: List<TorrentPeerItem> = emptyList(),
+    val files: List<TorrentFileItem> = emptyList(),
+    val fileCount: Int = 0,
+    val magnet: String = "",
+    val checking: Boolean = false,
+    val checkPct: Int = 0,
+    val seq: Boolean = false,
+    val ends: Boolean = false,
+    val stopRatio: Double = 0.0,
+)
+
+data class TorrentProbeInfo(
+    val url: String = "",
+    val hash: String = "",
+    val name: String = "",
+    val dir: String = "",
+    val size: Long = -1L,
+    val needMeta: Boolean = false,
+    val isPrivate: Boolean = false,
+    val comment: String = "",
+    val trackers: Int = 0,
+    val pieces: Int = 0,
+    val pieceLen: Long = 0L,
+    val fileCount: Int = 0,
+    val existsName: String = "",
+    val files: List<TorrentFileItem> = emptyList(),
+    val error: String = "",
+)
 
 data class DownloadItem(
     val id: String,
@@ -21,6 +95,7 @@ data class DownloadItem(
     val conns: Int = 16,
     val kind: String = "",
     val added: Long = 0L,
+    val torrent: TorrentInfo? = null,
 )
 
 data class UpdateInfo(
@@ -91,6 +166,7 @@ data class ProbeResult(
     val mime: String = "",
     val isTorrent: Boolean = false,
     val variants: List<StreamVariant> = emptyList(),
+    val torrent: TorrentProbeInfo? = null,
     val error: String = "",
 )
 
@@ -103,6 +179,10 @@ data class EngineSettings(
     val theme: String = "light",
     val lang: String = "ru",
     val autoCheck: Boolean = true,
+    val torMaxPeers: Int = 60,
+    val torUpKB: Int = 0,
+    val torStopRatio: Double = 0.0,
+    val torNoDHT: Boolean = false,
 )
 
 data class ActionResult(
@@ -198,8 +278,14 @@ object ZiplineEngine {
             mime = root.optString("mime"),
             isTorrent = root.optBoolean("isTorrent", false),
             variants = vars,
+            torrent = root.optJSONObject("torrent")?.let { parseTorrentProbe(it) },
             error = root.optString("error"),
         )
+    }
+
+    fun probeTorrentFile(filePath: String): TorrentProbeInfo {
+        val root = JSONObject(NativeBridge.nativeProbeTorrentFileJson(filePath))
+        return parseTorrentProbe(root)
     }
 
     fun addDownload(
@@ -211,6 +297,9 @@ object ZiplineEngine {
         variant: Int = 0,
         start: Boolean = true,
         headers: Map<String, String> = emptyMap(),
+        selectFiles: List<Int>? = null,
+        seq: Boolean = false,
+        ends: Boolean = false,
     ): ActionResult {
         val body = JSONObject().apply {
             put("url", url)
@@ -220,6 +309,13 @@ object ZiplineEngine {
             put("conns", conns)
             put("variant", variant)
             put("start", start)
+            if (seq) put("seq", true)
+            if (ends) put("ends", true)
+            if (selectFiles != null) {
+                val arr = JSONArray()
+                selectFiles.forEach { arr.put(it) }
+                put("select", arr)
+            }
             if (headers.isNotEmpty()) {
                 val hdrObj = JSONObject()
                 headers.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) hdrObj.put(k, v) }
@@ -233,6 +329,31 @@ object ZiplineEngine {
             error = res.optString("error"),
         )
     }
+
+    fun setTorrentOptions(
+        id: String,
+        selectFiles: List<Int>? = null,
+        seq: Boolean? = null,
+        ends: Boolean? = null,
+    ): ActionResult {
+        val body = JSONObject().apply {
+            if (selectFiles != null) {
+                val arr = JSONArray()
+                selectFiles.forEach { arr.put(it) }
+                put("select", arr)
+            }
+            if (seq != null) put("seq", seq)
+            if (ends != null) put("ends", ends)
+        }
+        val res = JSONObject(NativeBridge.nativeSetTorrentOptionsJson(id, body.toString()))
+        return ActionResult(
+            ok = res.optBoolean("ok", false),
+            id = res.optString("id"),
+            error = res.optString("error"),
+        )
+    }
+
+    fun recheckTorrent(id: String) = NativeBridge.nativeRecheckTorrent(id)
 
     fun start(id: String) = NativeBridge.nativeStart(id)
     fun pause(id: String) = NativeBridge.nativePause(id)
@@ -251,6 +372,10 @@ object ZiplineEngine {
             theme = root.optString("theme", "light"),
             lang = root.optString("lang", "ru"),
             autoCheck = root.optBoolean("autoCheck", true),
+            torMaxPeers = root.optInt("torMaxPeers", 60),
+            torUpKB = root.optInt("torUpKB", 0),
+            torStopRatio = root.optDouble("torStopRatio", 0.0),
+            torNoDHT = root.optBoolean("torNoDHT", false),
         )
     }
 
@@ -264,6 +389,10 @@ object ZiplineEngine {
             put("theme", s.theme)
             put("lang", s.lang)
             put("autoCheck", s.autoCheck)
+            put("torMaxPeers", s.torMaxPeers)
+            put("torUpKB", s.torUpKB)
+            put("torStopRatio", s.torStopRatio)
+            put("torNoDHT", s.torNoDHT)
         }
         val res = JSONObject(NativeBridge.nativeUpdateSettingsJson(body.toString()))
         return ActionResult(ok = res.optBoolean("ok", false), error = res.optString("error"))
@@ -272,6 +401,113 @@ object ZiplineEngine {
     fun checkUpdate(): UpdateInfo {
         val root = JSONObject(NativeBridge.nativeCheckUpdateJson())
         return parseUpdate(root)
+    }
+
+    private fun parseTorrentFiles(arr: JSONArray?): List<TorrentFileItem> {
+        if (arr == null) return emptyList()
+        val out = mutableListOf<TorrentFileItem>()
+        for (i in 0 until arr.length()) {
+            val f = arr.optJSONObject(i) ?: continue
+            out.add(
+                TorrentFileItem(
+                    index = f.optInt("i", i),
+                    path = f.optString("path"),
+                    size = f.optLong("size", 0L),
+                    skip = f.optBoolean("skip", false),
+                    done = f.optDouble("done", 0.0),
+                    prio = f.optInt("prio", 0),
+                )
+            )
+        }
+        return out
+    }
+
+    private fun parseTorrentProbe(o: JSONObject): TorrentProbeInfo = TorrentProbeInfo(
+        url = o.optString("URL"),
+        hash = o.optString("Hash"),
+        name = o.optString("Name"),
+        dir = o.optString("Dir"),
+        size = o.optLong("Size", -1L),
+        needMeta = o.optBoolean("NeedMeta", false),
+        isPrivate = o.optBoolean("Private", false),
+        comment = o.optString("Comment"),
+        trackers = o.optInt("Trackers", 0),
+        pieces = o.optInt("Pieces", 0),
+        pieceLen = o.optLong("PieceLen", 0L),
+        fileCount = o.optInt("FileCount", 0),
+        existsName = o.optString("ExistsName"),
+        files = parseTorrentFiles(o.optJSONArray("Files")),
+        error = o.optString("Error"),
+    )
+
+    private fun parseTorrentInfo(o: JSONObject): TorrentInfo {
+        val mapB64 = o.optString("map")
+        val mapBytes = if (mapB64.isNotBlank()) {
+            runCatching { Base64.decode(mapB64, Base64.DEFAULT) }.getOrDefault(ByteArray(0))
+        } else {
+            ByteArray(0)
+        }
+        val trList = mutableListOf<TorrentTrackerItem>()
+        val trArr = o.optJSONArray("trackers")
+        if (trArr != null) {
+            for (i in 0 until trArr.length()) {
+                val tr = trArr.optJSONObject(i) ?: continue
+                trList.add(
+                    TorrentTrackerItem(
+                        tier = tr.optInt("tier", 0),
+                        url = tr.optString("url"),
+                        status = tr.optString("status"),
+                        warning = tr.optString("warning"),
+                        seeders = tr.optInt("seeders", 0),
+                        peers = tr.optInt("peers", 0),
+                        fails = tr.optInt("fails", 0),
+                    )
+                )
+            }
+        }
+        val pList = mutableListOf<TorrentPeerItem>()
+        val pArr = o.optJSONArray("peerList")
+        if (pArr != null) {
+            for (i in 0 until pArr.length()) {
+                val p = pArr.optJSONObject(i) ?: continue
+                pList.add(
+                    TorrentPeerItem(
+                        addr = p.optString("addr"),
+                        client = p.optString("client"),
+                        have = p.optDouble("have", 0.0),
+                        down = p.optDouble("down", 0.0),
+                        up = p.optDouble("up", 0.0),
+                        flags = p.optString("flags"),
+                        marks = p.optString("marks"),
+                    )
+                )
+            }
+        }
+        return TorrentInfo(
+            hash = o.optString("hash"),
+            peers = o.optInt("peers", 0),
+            seeds = o.optInt("seeds", 0),
+            known = o.optInt("known", 0),
+            up = o.optDouble("up", 0.0),
+            uploaded = o.optLong("uploaded", 0L),
+            ratio = o.optDouble("ratio", 0.0),
+            seeding = o.optBoolean("seeding", false),
+            held = o.optBoolean("held", false),
+            needMeta = o.optBoolean("needMeta", false),
+            metaPct = o.optInt("metaPct", 0),
+            isPrivate = o.optBoolean("private", false),
+            pieceMap = mapBytes,
+            trackers = trList,
+            peerList = pList,
+            files = parseTorrentFiles(o.optJSONArray("files")),
+            fileCount = o.optInt("fileCount", 0),
+            magnet = o.optString("magnet"),
+            checking = o.optBoolean("checking", false),
+            checkPct = o.optInt("checkPct", 0),
+            seq = o.optBoolean("seq", false),
+            ends = o.optBoolean("ends", false),
+            stopRatio = o.optDouble("stopRatio", 0.0),
+        )
     }
 
     private fun parseDownload(o: JSONObject): DownloadItem = DownloadItem(
@@ -292,6 +528,7 @@ object ZiplineEngine {
         conns = o.optInt("conns", 16),
         kind = o.optString("kind"),
         added = o.optLong("added", 0L),
+        torrent = o.optJSONObject("torrent")?.let { parseTorrentInfo(it) },
     )
 
     private fun parseUpdate(o: JSONObject): UpdateInfo {

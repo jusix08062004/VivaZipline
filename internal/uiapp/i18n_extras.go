@@ -87,6 +87,9 @@ func registerDesktopEnhancementPacks() {
 		RefreshLinkBrowserM string
 		ChangelogLoading    string
 		ChangelogRefresh    string
+		CtxShowQR           string
+		QRModalTitle        string
+		QRModalDesc         string
 	}
 
 	en := extraStrings{
@@ -174,6 +177,9 @@ func registerDesktopEnhancementPacks() {
 		RefreshLinkBrowserM: "Source page opened — click the download link again",
 		ChangelogLoading:    "Loading changelog from GitHub...",
 		ChangelogRefresh:    "Refresh",
+		CtxShowQR:           "Show QR code...",
+		QRModalTitle:        "QR Code",
+		QRModalDesc:         "Scan with VivaZipline on Android to transfer this link",
 	}
 
 	ru := extraStrings{
@@ -261,6 +267,9 @@ func registerDesktopEnhancementPacks() {
 		RefreshLinkBrowserM: "Страница источника открыта — нажмите на ссылку скачивания снова",
 		ChangelogLoading:    "Загрузка истории версий с GitHub...",
 		ChangelogRefresh:    "Обновить",
+		CtxShowQR:           "Показать QR-код...",
+		QRModalTitle:        "QR-код ссылки",
+		QRModalDesc:         "Отсканируйте в VivaZipline на телефоне для передачи ссылки",
 	}
 
 	packs := map[string]extraStrings{
@@ -474,5 +483,8 @@ func registerDesktopEnhancementPacks() {
 		p.RefreshLinkBrowserMsg = pick(ex.RefreshLinkBrowserM, en.RefreshLinkBrowserM)
 		p.ChangelogLoading = pick(ex.ChangelogLoading, en.ChangelogLoading)
 		p.ChangelogRefresh = pick(ex.ChangelogRefresh, en.ChangelogRefresh)
+		p.CtxShowQR = pick(ex.CtxShowQR, en.CtxShowQR)
+		p.QRModalTitle = pick(ex.QRModalTitle, en.QRModalTitle)
+		p.QRModalDesc = pick(ex.QRModalDesc, en.QRModalDesc)
 	}
 }
