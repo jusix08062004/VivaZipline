@@ -123,7 +123,7 @@ jobs:
         run: |
           mkdir -p "$HOME"
           ./build/VivaZipline-linux-amd64 --version
-          xvfb-run -a go test -tags vivahead -count=1 . ./internal/uiapp
+          xvfb-run -a go test -tags vivahead -count=1 . ./internal/ui
           rm -rf build/VivaZipline-linux-amd64 build/VivaZipline-headless
 
       - name: Build release & headless binaries (Windows amd64)

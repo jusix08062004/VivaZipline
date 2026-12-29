@@ -2679,7 +2679,7 @@ private fun AddDownloadDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DetailBottomSheet(
     spec: GlassThemeSpec,
