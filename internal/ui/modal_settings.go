@@ -33,6 +33,7 @@ func (m *Model) OpenSettingsModal(tab int) {
 	s.Open = true
 	s.Tab = tab
 	s.Error = ""
+	s.LangOpen = false
 	s.LangIdx = LangIndex(m.Lang)
 	s.ThemeIdx = ThemeIndex(m.ThemeID)
 	s.IconIdx = AppIconIndex(m.IconID)
@@ -262,13 +263,85 @@ func (m *Model) paintSettingsModal() {
 						vivaui.Row().FillWidth().Gap(10).Items(vivaui.Center).Children(func() {
 							vivaui.Column().Grow(1).Gap(4).Children(func() {
 								vivaui.Text(t.SettingsLanguage).FontSize(12).Bold()
-								if vivaui.Select(&m.Settings.LangIdx, langIndices, langDisplayLabel).
-									Label(t.SettingsLanguage).
+								curIdx := min(max(m.Settings.LangIdx, 0), len(SupportedLanguages)-1)
+								curLang := SupportedLanguages[curIdx]
+								langBtn := vivaui.Row().
 									FillWidth().
-									ListMaxHeight(320).
-									Changed() {
-									m.SetLanguage(SupportedLanguages[m.Settings.LangIdx].Code)
+									Height(34).
+									PadX(10).
+									Gap(8).
+									Radius(theme.Metrics.RadiusControl).
+									Background(theme.Card).
+									Border(1, theme.Border).
+									Items(vivaui.Center).
+									Transition().
+									Hover(vivaui.Look{}.Background(theme.Hover).Border(theme.Primary.WithAlpha(0.55))).
+									Focus(vivaui.Look{}.Ring(2, theme.Ring)).
+									HitWith(vivaui.ID(), t.SettingsLanguage, gfx.HitOptions{
+										Role:     gfx.RoleButton,
+										Expanded: m.Settings.LangOpen,
+										Cursor:   gfx.PointerCursorHand,
+									})
+								langBtn.Children(func() {
+									code := curLang.Code
+									vivaui.Slot().Size(24, 16).Shrink(0).Draw(func(d *vivaui.DrawContext) {
+										paintLangFlagSlot(d, code)
+									})
+									vivaui.Text(curLang.NativeName).FontSize(12).Color(theme.Foreground).Grow(1).Ellipsis()
+									vivaui.Icon(iconChevronDown).Size(14, 14).Shrink(0).Color(theme.MutedForeground)
+								})
+								if langBtn.Clicked() {
+									m.Settings.LangOpen = !m.Settings.LangOpen
 								}
+								vivaui.Popover(langBtn, &m.Settings.LangOpen, vivaui.PopoverSpec{
+									Width: 260,
+									Align: vivaui.Start,
+								}, func() {
+									vivaui.Scroll().Scrollbars().FillWidth().Height(290).Pad(4).Gap(2).Children(func() {
+										for idx, info := range SupportedLanguages {
+											idx := idx
+											info := info
+											selected := idx == curIdx
+											rowBg := gfx.Color{}
+											rowFg := theme.Foreground
+											if selected {
+												rowBg = theme.Accent
+												rowFg = theme.AccentForeground
+											}
+											vivaui.Key("lang-opt-" + info.Code)
+											optRow := vivaui.Row().
+												FillWidth().
+												Height(32).
+												PadX(8).
+												Gap(8).
+												Radius(theme.Metrics.RadiusControl).
+												Background(rowBg).
+												Items(vivaui.Center).
+												Hover(vivaui.Look{}.Background(theme.Hover)).
+												HitWith(vivaui.ID(), info.NativeName, gfx.HitOptions{
+													Role:     gfx.RoleOption,
+													Selected: selected,
+													Cursor:   gfx.PointerCursorHand,
+												})
+											optRow.Children(func() {
+												code := info.Code
+												vivaui.Slot().Size(24, 16).Shrink(0).Draw(func(d *vivaui.DrawContext) {
+													paintLangFlagSlot(d, code)
+												})
+												vivaui.Text(info.NativeName).FontSize(12).Color(rowFg).Grow(1).Ellipsis()
+												vivaui.Text(info.ShortCode).FontSize(10).Mono().Muted().Shrink(0)
+												if selected {
+													vivaui.Icon(iconCheck).Size(13, 13).Shrink(0).Color(theme.Primary)
+												}
+											})
+											if optRow.Clicked() {
+												m.Settings.LangIdx = idx
+												m.Settings.LangOpen = false
+												m.SetLanguage(info.Code)
+											}
+										}
+									})
+								})
 							})
 							vivaui.Column().Grow(1).Gap(4).Children(func() {
 								vivaui.Text(t.ThemeLabel).FontSize(12).Bold()

@@ -160,6 +160,7 @@ data class MobileStrings(
     val autoGroupLabel: String = "Auto-group files by category folders",
     val autoUnpackLabel: String = "Auto-extract completed archives",
     val cloudFolderFmt: String = "%s folder • %d files",
+    val searchLanguageHint: String = "Search language...",
 )
 
 private val baseEnglish = MobileStrings(
@@ -363,6 +364,7 @@ private val packs: Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Автогруппировка по папкам категорий",
         autoUnpackLabel = "Автоматически распаковывать архивы",
         cloudFolderFmt = "Облачная папка (%s) • %d файлов",
+        searchLanguageHint = "Поиск языка...",
     ),
 ) + stringsGroupA() + stringsGroupB()
 

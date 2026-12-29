@@ -43,14 +43,19 @@ func (m *Model) exportDownloadsDialog(format string) {
 	}
 	t := m.T()
 	data, suggested := m.Manager.Export(format, nil, false)
+	title := t.CtxExportJSON
 	ext := "json"
+	filters := []app.FileFilter{{Name: "JSON (*.json)", Pattern: "*.json"}}
 	if format == "txt" {
+		title = t.CtxExportLinks
 		ext = "txt"
+		filters = []app.FileFilter{{Name: "Text (*.txt)", Pattern: "*.txt"}}
 	}
 	dest, err := app.SaveFile(app.SaveFileOptions{
-		Title:            t.CtxExportJSON,
+		Title:            title,
 		SuggestedName:    suggested,
 		DefaultExtension: ext,
+		Filters:          filters,
 	})
 	if err != nil || strings.TrimSpace(dest) == "" {
 		return

@@ -474,7 +474,7 @@ func (m *Manager) fetchAndInstall(v UpdateView) error {
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("couldn't download update: %v", err)
+		return fmt.Errorf("couldn't download update: %s", cleanUpdateErr(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -520,7 +520,7 @@ func (m *Manager) fetchAndInstall(v UpdateView) error {
 		if rerr != nil {
 			_ = f.Close()
 			_ = os.Remove(p)
-			return fmt.Errorf("couldn't download update: %v", rerr)
+			return fmt.Errorf("couldn't download update: %s", cleanUpdateErr(rerr))
 		}
 	}
 	if err := f.Close(); err != nil {
@@ -619,4 +619,20 @@ func stageWindowsPortableZip(zipPath string) (string, error) {
 		return "", errors.New("executable not found inside Windows update archive")
 	}
 	return staging, nil
+}
+
+func cleanUpdateErr(err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := err.Error()
+	if i := strings.Index(msg, "?sp="); i > 0 {
+		if j := strings.Index(msg[i:], "\": "); j > 0 {
+			msg = msg[:i] + msg[i+j:]
+		}
+	}
+	if len(msg) > 220 {
+		msg = msg[:217] + "..."
+	}
+	return msg
 }

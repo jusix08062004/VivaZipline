@@ -20,6 +20,7 @@ func (m *Model) OpenGrabModal(initialURL string) {
 	g := &m.Grab
 	g.Open = true
 	g.FromPage = false
+	g.ShowAdvanced = false
 	g.Title = t.GrabSiteTitle
 	g.URL = strings.TrimSpace(initialURL)
 	if g.URL == "" {
@@ -232,7 +233,7 @@ func (m *Model) paintGrabModal() {
 		case 1:
 			return t.CatVideo
 		case 2:
-			return "Audio"
+			return t.GrabCatMusic
 		case 3:
 			return t.GrabCatImages
 		case 4:
@@ -241,6 +242,25 @@ func (m *Model) paintGrabModal() {
 			return t.GrabCatDocs
 		case 6:
 			return t.GrabCatPrograms
+		default:
+			return ""
+		}
+	}
+
+	catPresetExts := func(i int) string {
+		switch i {
+		case 1:
+			return "mp4,mkv,webm,avi,mov"
+		case 2:
+			return "mp3,flac,wav,aac,ogg,m4a"
+		case 3:
+			return "jpg,jpeg,png,webp,gif,svg"
+		case 4:
+			return "zip,rar,7z,tar,gz,xz"
+		case 5:
+			return "pdf,docx,xlsx,pptx,epub,txt"
+		case 6:
+			return "exe,msi,dmg,pkg,deb,rpm,apk,AppImage"
 		default:
 			return ""
 		}
@@ -288,30 +308,58 @@ func (m *Model) paintGrabModal() {
 					}
 				})
 
-				vivaui.Row().FillWidth().Gap(10).Items(vivaui.Center).Children(func() {
-					if g.ScopeGroup != nil {
-						g.ScopeGroup.Items(t.GrabScopeSite, t.GrabScopeDomain, t.GrabScopeFolder).Single(&g.ScopeIdx).Small().SizeToFit()
-						g.ScopeGroup.View(t.GrabScopeSite)
+				vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
+					vivaui.TextField(&g.Exts, t.GrabExtsLabel, t.GrabExtsHolder).Grow(1)
+					advLbl := t.GrabAdvancedOpts
+					advBtn := vivaui.Button(advLbl).Icon(iconSettings).Outline().Small()
+					if g.ShowAdvanced {
+						advBtn = vivaui.Button(advLbl).Icon(iconSettings).ButtonRecipe(softPrimaryButtonRecipe).Small()
 					}
-					if g.DepthInput != nil {
-						vivaui.Text(t.GrabDepthLabel + ":").FontSize(11).Muted()
-						g.DepthInput.View(t.GrabDepthLabel, &g.Depth).Width(124)
-					}
-					if g.MaxPgInput != nil {
-						vivaui.Text(t.GrabMaxPagesLabel + ":").FontSize(11).Muted()
-						g.MaxPgInput.View(t.GrabMaxPagesLabel, &g.MaxPages).Width(144)
+					if advBtn.Clicked() {
+						g.ShowAdvanced = !g.ShowAdvanced
 					}
 				})
 
-				vivaui.Row().FillWidth().Gap(10).Items(vivaui.Center).Children(func() {
-					vivaui.Text(t.GrabExtsLabel + ":").FontSize(11).Bold()
-					vivaui.TextField(&g.Exts, t.GrabExtsLabel, t.GrabExtsHolder).Grow(1)
+				vivaui.Flow().FillWidth().Gap(6).Children(func() {
+					for i := 0; i <= 6; i++ {
+						i := i
+						lbl := catLabel(i)
+						btn := vivaui.Button(lbl).Outline().XSmall()
+						if g.CatFilter == i {
+							btn = vivaui.Button(lbl).ButtonRecipe(softPrimaryButtonRecipe).XSmall()
+						}
+						if btn.Clicked() {
+							g.CatFilter = i
+							if g.Job == nil {
+								g.Exts = catPresetExts(i)
+							}
+						}
+					}
 				})
-				vivaui.Flow().FillWidth().Gap(12).Children(func() {
-					vivaui.Checkbox(&g.Robots, t.GrabRobots)
-					vivaui.Checkbox(&g.Sitemap, t.GrabSitemap)
-					vivaui.Checkbox(&g.KeepDirs, t.GrabKeepDirs)
-				})
+
+				if g.ShowAdvanced {
+					vivaui.Column().FillWidth().Pad(10).Gap(8).Radius(8).Background(theme.Muted.WithAlpha(0.35)).Border(1, theme.Border).Children(func() {
+						vivaui.Row().FillWidth().Gap(10).Items(vivaui.Center).Children(func() {
+							if g.ScopeGroup != nil {
+								g.ScopeGroup.Items(t.GrabScopeSite, t.GrabScopeDomain, t.GrabScopeFolder).Single(&g.ScopeIdx).Small().SizeToFit()
+								g.ScopeGroup.View(t.GrabScopeSite)
+							}
+							if g.DepthInput != nil {
+								vivaui.Text(t.GrabDepthLabel + ":").FontSize(11).Muted()
+								g.DepthInput.View(t.GrabDepthLabel, &g.Depth).Width(124)
+							}
+							if g.MaxPgInput != nil {
+								vivaui.Text(t.GrabMaxPagesLabel + ":").FontSize(11).Muted()
+								g.MaxPgInput.View(t.GrabMaxPagesLabel, &g.MaxPages).Width(144)
+							}
+						})
+						vivaui.Flow().FillWidth().Gap(12).Children(func() {
+							vivaui.Checkbox(&g.Robots, t.GrabRobots)
+							vivaui.Checkbox(&g.Sitemap, t.GrabSitemap)
+							vivaui.Checkbox(&g.KeepDirs, t.GrabKeepDirs)
+						})
+					})
+				}
 			}
 
 			vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
@@ -361,6 +409,15 @@ func (m *Model) paintGrabModal() {
 						return
 					}
 					if len(filtered) == 0 {
+						if g.Job == nil {
+							vivaui.Column().FillWidth().Pad(12).Gap(6).Radius(8).Background(theme.Card).Border(1, theme.Border).Children(func() {
+								vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
+									vivaui.Icon(iconInfo).Size(15, 15).Color(theme.Primary)
+									vivaui.Text(t.GrabIntroTitle).FontSize(12).Bold().Color(theme.Foreground)
+								})
+								vivaui.Paragraph(t.GrabStepGuide, 3).FontSize(11).Muted().FillWidth()
+							})
+						}
 						if len(g.Projects) > 0 && g.Job == nil {
 							vivaui.Text(t.GrabProjectsHeader).FontSize(12).Bold().Color(theme.Foreground)
 							for i, p := range g.Projects {
@@ -385,7 +442,9 @@ func (m *Model) paintGrabModal() {
 							}
 							return
 						}
-						vivaui.Text(t.CmdPaletteEmpty).FontSize(12).Muted()
+						if g.Job != nil {
+							vivaui.Text(t.GrabNoFilesFound).FontSize(12).Muted()
+						}
 						return
 					}
 
@@ -408,7 +467,7 @@ func (m *Model) paintGrabModal() {
 								if vivaui.Checkbox(&checked, "").Label(f.Name).Shrink(0).Changed() {
 									g.Selected[f.URL] = checked
 								}
-								vivaui.Text(f.Name).FontSize(12).Color(theme.Foreground).Grow(1).Ellipsis()
+								vivaui.Text(middleEllipsisExt(f.Name, 44)).FontSize(12).Color(theme.Foreground).Grow(1).Ellipsis()
 								if f.Category != "" {
 									_ = tag.View(f.Category, tag.Spec{Size: tag.Small, Outlined: true})
 								}

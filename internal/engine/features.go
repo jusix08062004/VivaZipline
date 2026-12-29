@@ -399,9 +399,9 @@ func (m *Manager) Export(format string, ids []string, secrets bool) ([]byte, str
 		for _, d := range list {
 			b.WriteString(exportLink(d.URL, secrets) + "\r\n")
 		}
-		return []byte(b.String()), "zipline-links-" + stamp + ".txt"
+		return []byte(b.String()), "vivazipline-links-" + stamp + ".txt"
 	}
-	f := exportFile{App: "Zipline", Version: 1, Exported: time.Now(), Queues: m.settings.Queues}
+	f := exportFile{App: "VivaZipline", Version: 1, Exported: time.Now(), Queues: m.settings.Queues}
 	for _, d := range list {
 		h := map[string]string{}
 		for k, v := range d.Headers {
@@ -430,7 +430,7 @@ func (m *Manager) Export(format string, ids []string, secrets bool) ([]byte, str
 		f.Downloads = append(f.Downloads, it)
 	}
 	b, _ := json.MarshalIndent(f, "", "  ")
-	return b, "zipline-downloads-" + stamp + ".json"
+	return b, "vivazipline-downloads-" + stamp + ".json"
 }
 
 type ImportResult struct {
@@ -439,17 +439,17 @@ type ImportResult struct {
 	Format  string `json:"format"`
 }
 
-// Import reads a Zipline JSON export, an IDM-style .ef2 export, or plain links (one per line).
+// Import reads a VivaZipline JSON export, an IDM-style .ef2 export, or plain links (one per line).
 func (m *Manager) Import(content, queueID string, start, skipDup bool) (ImportResult, error) {
 	content = strings.TrimPrefix(content, "\uFEFF")
 	trim := strings.TrimSpace(content)
 	if strings.HasPrefix(trim, "{") {
 		var f exportFile
 		if err := json.Unmarshal([]byte(trim), &f); err != nil {
-			return ImportResult{}, fmt.Errorf("that JSON file isn't a Zipline export: %v", err)
+			return ImportResult{}, fmt.Errorf("that JSON file isn't a VivaZipline export: %v", err)
 		}
-		if f.App != "Zipline" {
-			return ImportResult{}, errors.New("that JSON file isn't a Zipline export")
+		if f.App != "VivaZipline" && f.App != "Zipline" {
+			return ImportResult{}, errors.New("that JSON file isn't a VivaZipline export")
 		}
 		return m.importZipline(f, skipDup)
 	}

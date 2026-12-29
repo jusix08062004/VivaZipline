@@ -531,7 +531,7 @@ func (m *Model) paintAddModal() {
 													if vivaui.Checkbox(&checked, "").Label(f.Path).Shrink(0).Changed() {
 														m.Add.TorSkip[f.Index] = !checked
 													}
-													vivaui.Text(f.Path).FontSize(11).Color(theme.Foreground).Grow(1).Ellipsis()
+													vivaui.Text(middleEllipsisExt(f.Path, 38)).FontSize(11).Color(theme.Foreground).Grow(1).Ellipsis()
 													if checked && f.Index < len(m.Add.TorPrio) {
 														vivaui.Key("prio")
 														prio := m.Add.TorPrio[f.Index]

@@ -126,6 +126,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Regrouper dans des dossiers par catégorie",
         autoUnpackLabel = "Extraire automatiquement les archives",
         cloudFolderFmt = "Dossier %s • %d fichiers",
+        searchLanguageHint = "Rechercher une langue...",
     ),
     "es" to MobileStrings(
         rtl = false,
@@ -252,6 +253,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Agrupar en carpetas por categoría",
         autoUnpackLabel = "Extraer archivos automáticamente",
         cloudFolderFmt = "Carpeta %s • %d archivos",
+        searchLanguageHint = "Buscar idioma...",
     ),
     "pt" to MobileStrings(
         rtl = false,
@@ -378,6 +380,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Agrupar em pastas por categoria",
         autoUnpackLabel = "Extrair arquivos automaticamente",
         cloudFolderFmt = "Pasta %s • %d arquivos",
+        searchLanguageHint = "Pesquisar idioma...",
     ),
     "it" to MobileStrings(
         rtl = false,
@@ -504,6 +507,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Raggruppa in cartelle per categoria",
         autoUnpackLabel = "Estrai automaticamente gli archivi",
         cloudFolderFmt = "Cartella %s • %d file",
+        searchLanguageHint = "Cerca lingua...",
     ),
     "pl" to MobileStrings(
         rtl = false,
@@ -630,6 +634,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Grupuj w folderach kategorii",
         autoUnpackLabel = "Rozpakowuj ukończone archiwa",
         cloudFolderFmt = "Folder %s • %d plików",
+        searchLanguageHint = "Szukaj języka...",
     ),
     "zh" to MobileStrings(
         rtl = false,
@@ -756,6 +761,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "按分类文件夹自动归类",
         autoUnpackLabel = "完成后自动解压压缩包",
         cloudFolderFmt = "%s 文件夹 • %d 个文件",
+        searchLanguageHint = "搜索语言...",
     ),
     "ja" to MobileStrings(
         rtl = false,
@@ -882,6 +888,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "カテゴリフォルダへ自動整理",
         autoUnpackLabel = "完了したアーカイブを自動展開",
         cloudFolderFmt = "%s フォルダ • %d 件",
+        searchLanguageHint = "言語を検索...",
     ),
     "ko" to MobileStrings(
         rtl = false,
@@ -1008,6 +1015,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "카테고리 폴더별로 자동 분류",
         autoUnpackLabel = "완료된 압축 파일 자동 해제",
         cloudFolderFmt = "%s 폴더 • %d개 파일",
+        searchLanguageHint = "언어 검색...",
     ),
     "ar" to MobileStrings(
         rtl = true,
@@ -1134,6 +1142,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "تجميع الملفات تلقائياً في مجلدات",
         autoUnpackLabel = "فك ضغط الأرشيفات تلقائياً",
         cloudFolderFmt = "مجلد %s • %d ملفات",
+        searchLanguageHint = "ابحث عن اللغة...",
     ),
     "hi" to MobileStrings(
         rtl = false,
@@ -1260,6 +1269,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "श्रेणी फ़ोल्डरों में स्वतः समूहन",
         autoUnpackLabel = "पूर्ण आर्काइव स्वतः निकालें",
         cloudFolderFmt = "%s फ़ोल्डर • %d फ़ाइलें",
+        searchLanguageHint = "भाषा खोजें...",
     ),
     "fa" to MobileStrings(
         rtl = true,
@@ -1386,6 +1396,7 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "گروه‌بندی خودکار در پوشه‌های دسته",
         autoUnpackLabel = "استخراج خودکار فایل‌های فشرده",
         cloudFolderFmt = "پوشه %s • %d فایل",
+        searchLanguageHint = "جستجوی زبان...",
     ),
     "id" to MobileStrings(
         rtl = false,
@@ -1512,5 +1523,6 @@ internal fun stringsGroupB(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Kelompokkan otomatis ke folder kategori",
         autoUnpackLabel = "Ekstrak arsip selesai secara otomatis",
         cloudFolderFmt = "Folder %s • %d file",
+        searchLanguageHint = "Cari bahasa...",
     ),
 )

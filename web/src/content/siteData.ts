@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.28";
+export const APP_VERSION = "0.4.29";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,26 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.29",
+    date: "2026-12-30",
+    sections: [
+      {
+        headingEn: "Command Palette, Real Language Flags, Torrent Extension Ellipsis & UX Polish",
+        headingRu: "Палитра команд, флаги языков, расширения торрентов и доработка UI",
+        itemsEn: [
+          "Fixed Command Palette (Ctrl+K) rendering, Update dialog button alignment, fixed top block in About with scrollable release history, and sidebar minimum width & button alignment.",
+          "Redesigned Site Grabber onboarding, preserved file extensions with middle ellipsis in torrent lists, routed QR codes into the detached Inspector window, and added VivaZipline export file filters.",
+          "Added crisp flag graphics for all 24 languages across desktop and Android and fixed the Android language search placeholder.",
+        ],
+        itemsRu: [
+          "Исправлены палитра команд (Ctrl+K), отступы окна обновлений, раздельная прокрутка истории в «О программе», выравнивание кнопок и минимальная ширина сайдбара.",
+          "Улучшен Граббер сайтов, добавлено отображение расширений у длинных имён файлов в торрентах, показ QR-кода в отдельном окне инспектора, фильтры типов и имя VivaZipline при экспорте.",
+          "Добавлены векторные флаги для всех 24 языков на ПК и Android и исправлена подсказка поиска языка.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.28",
     date: "2026-12-30",

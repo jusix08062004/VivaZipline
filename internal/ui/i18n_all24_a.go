@@ -34,37 +34,38 @@ type fullPackExtra struct {
 	RefreshLinkBrowserM, ChangelogLoading, ChangelogRefresh  string
 	CtxShowQR, QRModalTitle, QRModalDesc                     string
 	// Palette, Cloud, Grabber, Queues, Profiles, Quotas, Automation
-	CmdPaletteTitle, CmdPaletteHint, CmdPaletteEmpty               string
-	CmdGroupActions, CmdGroupProfiles, CmdGroupDownloads           string
-	AddCloudHeaderFmt, AddCloudMoreNote, AddErrInvalidURL          string
-	GrabSiteTitle, GrabSiteDesc, GrabLinksTitle                    string
-	GrabScopeSite, GrabScopeDomain, GrabScopeFolder                string
-	GrabDepthLabel, GrabMaxPagesLabel, GrabExtsLabel               string
-	GrabKeepDirs, GrabRobots, GrabSitemap                          string
-	GrabStartScan, GrabStopScan, GrabResumeScan, GrabStatsFmt      string
-	GrabFilterSearch, GrabDownloadSelFmt, GrabSaveProject          string
-	GrabProjectsHeader, GrabRunProject, GrabErrNoSelection         string
-	GrabCatAll, GrabCatImages, GrabCatDocs, GrabCatProgs, GrabArc  string
-	CtxUnpackNow, CtxScanNow, CtxMoveFolder, CtxMoveQueue          string
-	CtxMoveUp, CtxMoveDown, CtxImport, CtxExportJSON, CtxExportLn  string
-	ImportSuccessFmt, ExportSuccessFmt                             string
-	UnpackStartedToast, ScanStartedToast, MoveFolderTitle, MoveOk  string
-	PopconfirmDeleteTitle, PopconfirmDeleteDesc, PopconfirmConfirm string
-	ProfileHeader, ProfileAuto, QuotaHeader, QuotaCarryOn          string
-	PlanFreeHoursActive, PlanMeteredLabel                          string
-	QueueNewTitle, QueueNewPlaceholder, QueueCreateBtn, QStartAll  string
-	DetailConnsLabel, DetailSpeedLimitLabel                        string
-	TorStopSharing, TorShareAgain, TorCustomLimits                 string
-	TorTrackersEdit, TorTrackersSave, TorTrackersPlaceholder       string
-	TorTrackersSaved, TorShareToggled, BridgeHoverDesc             string
-	SettingsTabQueues, SettingsStartPaused, SettingsEarlyStart     string
-	SettingsChecksums, SettingsAutoRefresh, SettingsUnpackOn       string
-	SettingsUnpackDelete, SettingsScanOn, SettingsScanProgram      string
-	SettingsScanArgs, SettingsSoundsOn, SettingsSkipSites          string
-	SettingsSkipSitesHint, SettingsPlanFreeOn, SettingsPlanStart   string
-	SettingsPlanEnd, SettingsPlanMetered, SettingsQuotaLimitMB     string
-	SettingsMultiNetMode, SettingsKeyBypass                        string
-	ExtGuideStepTitle1, ExtGuideStepTitle2, ExtGuideStepTitle3     string
+	CmdPaletteTitle, CmdPaletteHint, CmdPaletteEmpty                            string
+	CmdGroupActions, CmdGroupProfiles, CmdGroupDownloads                        string
+	AddCloudHeaderFmt, AddCloudMoreNote, AddErrInvalidURL                       string
+	GrabSiteTitle, GrabSiteDesc, GrabLinksTitle                                 string
+	GrabScopeSite, GrabScopeDomain, GrabScopeFolder                             string
+	GrabDepthLabel, GrabMaxPagesLabel, GrabExtsLabel                            string
+	GrabKeepDirs, GrabRobots, GrabSitemap                                       string
+	GrabStartScan, GrabStopScan, GrabResumeScan, GrabStatsFmt                   string
+	GrabFilterSearch, GrabDownloadSelFmt, GrabSaveProject                       string
+	GrabProjectsHeader, GrabRunProject, GrabErrNoSelection                      string
+	GrabCatAll, GrabCatMusic, GrabCatImages, GrabCatDocs, GrabCatProgs, GrabArc string
+	GrabIntroTitle, GrabStepGuide, GrabAdvancedOpts, GrabNoFilesFound           string
+	CtxUnpackNow, CtxScanNow, CtxMoveFolder, CtxMoveQueue                       string
+	CtxMoveUp, CtxMoveDown, CtxImport, CtxExportJSON, CtxExportLn               string
+	ImportSuccessFmt, ExportSuccessFmt                                          string
+	UnpackStartedToast, ScanStartedToast, MoveFolderTitle, MoveOk               string
+	PopconfirmDeleteTitle, PopconfirmDeleteDesc, PopconfirmConfirm              string
+	ProfileHeader, ProfileAuto, QuotaHeader, QuotaCarryOn                       string
+	PlanFreeHoursActive, PlanMeteredLabel                                       string
+	QueueNewTitle, QueueNewPlaceholder, QueueCreateBtn, QStartAll               string
+	DetailConnsLabel, DetailSpeedLimitLabel                                     string
+	TorStopSharing, TorShareAgain, TorCustomLimits                              string
+	TorTrackersEdit, TorTrackersSave, TorTrackersPlaceholder                    string
+	TorTrackersSaved, TorShareToggled, BridgeHoverDesc                          string
+	SettingsTabQueues, SettingsStartPaused, SettingsEarlyStart                  string
+	SettingsChecksums, SettingsAutoRefresh, SettingsUnpackOn                    string
+	SettingsUnpackDelete, SettingsScanOn, SettingsScanProgram                   string
+	SettingsScanArgs, SettingsSoundsOn, SettingsSkipSites                       string
+	SettingsSkipSitesHint, SettingsPlanFreeOn, SettingsPlanStart                string
+	SettingsPlanEnd, SettingsPlanMetered, SettingsQuotaLimitMB                  string
+	SettingsMultiNetMode, SettingsKeyBypass                                     string
+	ExtGuideStepTitle1, ExtGuideStepTitle2, ExtGuideStepTitle3                  string
 }
 
 func applyFullPackExtra(code string, v fullPackExtra) {
@@ -189,10 +190,15 @@ func applyFullPackExtra(code string, v fullPackExtra) {
 	p.GrabRunProject = v.GrabRunProject
 	p.GrabErrNoSelection = v.GrabErrNoSelection
 	p.GrabCatAll = v.GrabCatAll
+	p.GrabCatMusic = v.GrabCatMusic
 	p.GrabCatImages = v.GrabCatImages
 	p.GrabCatDocs = v.GrabCatDocs
 	p.GrabCatPrograms = v.GrabCatProgs
 	p.GrabCatArchives = v.GrabArc
+	p.GrabIntroTitle = v.GrabIntroTitle
+	p.GrabStepGuide = v.GrabStepGuide
+	p.GrabAdvancedOpts = v.GrabAdvancedOpts
+	p.GrabNoFilesFound = v.GrabNoFilesFound
 	p.CtxUnpackNow = v.CtxUnpackNow
 	p.CtxScanNow = v.CtxScanNow
 	p.CtxMoveFolder = v.CtxMoveFolder
@@ -297,7 +303,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Skanerlash", GrabStopScan: "Toʻxtatish", GrabResumeScan: "Davom ettirish", GrabStatsFmt: "Sahifalar: %d • Topildi: %d • Navbatda: %d",
 		GrabFilterSearch: "Fayllarni filtrlash...", GrabDownloadSelFmt: "Yuklash (%d)", GrabSaveProject: "Loyihani saqlash",
 		GrabProjectsHeader: "Saqlangan grabber loyihalari", GrabRunProject: "Ishga tushirish", GrabErrNoSelection: "Kamida bitta fayl tanlang",
-		GrabCatAll: "Barchasi", GrabCatImages: "Rasmlar", GrabCatDocs: "Hujjatlar", GrabCatProgs: "Dasturlar", GrabArc: "Arxivlar",
+		GrabCatAll: "Barchasi", GrabCatMusic: "Musiqa", GrabCatImages: "Rasmlar", GrabCatDocs: "Hujjatlar", GrabCatProgs: "Dasturlar", GrabArc: "Arxivlar",
+		GrabIntroTitle: "Sayt grabberi qanday ishlaydi", GrabStepGuide: "1. Sahifa havolasini kiriting  •  2. Skanerlashni bosing  •  3. Kerakli fayllarni belgilab yuklab oling.",
+		GrabAdvancedOpts: "Qoʻshimcha sozlamalar", GrabNoFilesFound: "Tanlangan filtr boʻyicha bu sahifada fayl topilmadi.",
 		CtxUnpackNow: "Arxivni hozir ochish", CtxScanNow: "Antivirus bilan tekshirish", CtxMoveFolder: "Jildga koʻchirish...",
 		CtxMoveQueue: "Navbatga oʻtkazish", CtxMoveUp: "Yuqoriga", CtxMoveDown: "Pastga", CtxImport: "Roʻyxatni import qilish...",
 		CtxExportJSON: "Eksport (JSON)...", CtxExportLn: "Havolalarni eksport (.txt)...", ImportSuccessFmt: "%d ta havola import qilindi (%s)",
@@ -358,7 +366,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Skanirlemäge başla", GrabStopScan: "Duruz", GrabResumeScan: "Dowam et", GrabStatsFmt: "Sahypalar: %d • Tapyldy: %d • Nobatda: %d",
 		GrabFilterSearch: "Tapylan faýllary süz...", GrabDownloadSelFmt: "Ýükle (%d)", GrabSaveProject: "Taslamany sakla",
 		GrabProjectsHeader: "Saklanan grabber taslamalary", GrabRunProject: "Başlat", GrabErrNoSelection: "Iň az bir faýl saýlaň",
-		GrabCatAll: "Ählisi", GrabCatImages: "Suratlar", GrabCatDocs: "Resminamalar", GrabCatProgs: "Programmalar", GrabArc: "Arhiwler",
+		GrabCatAll: "Ählisi", GrabCatMusic: "Aýdym", GrabCatImages: "Suratlar", GrabCatDocs: "Resminamalar", GrabCatProgs: "Programmalar", GrabArc: "Arhiwler",
+		GrabIntroTitle: "Saýt grabberi nähili işleýär", GrabStepGuide: "1. Sahypa salgysyny giriziň  •  2. Skanirlemäge basyň  •  3. Gerekli faýllary saýlap ýükläň.",
+		GrabAdvancedOpts: "Goşmaça sazlamalar", GrabNoFilesFound: "Saýlanan süzgüç boýunça bu sahypada faýl tapylmady.",
 		CtxUnpackNow: "Arhiwi häzir aç", CtxScanNow: "Antiwarus bilen barla", CtxMoveFolder: "Bukja geçir...",
 		CtxMoveQueue: "Nobata geçir", CtxMoveUp: "Ýokary süýşür", CtxMoveDown: "Aşak süýşür", CtxImport: "Baglanyşyklary import et...",
 		CtxExportJSON: "Eksport (JSON)...", CtxExportLn: "Baglanyşyklary eksport (.txt)...", ImportSuccessFmt: "%d baglanyşyk import edildi (%s)",
@@ -419,7 +429,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Сканерлауны башлау", GrabStopScan: "Туктату", GrabResumeScan: "Дәвам итү", GrabStatsFmt: "Битләр: %d • Табылды: %d • Чиратта: %d",
 		GrabFilterSearch: "Файлларны фильтрлау...", GrabDownloadSelFmt: "Йөкләү (%d)", GrabSaveProject: "Проектны саклау",
 		GrabProjectsHeader: "Сакланган граббер проектлары", GrabRunProject: "Җибәрү", GrabErrNoSelection: "Ким дигәндә бер файл сайлагыз",
-		GrabCatAll: "Барысы", GrabCatImages: "Рәсемнәр", GrabCatDocs: "Документлар", GrabCatProgs: "Программалар", GrabArc: "Архивлар",
+		GrabCatAll: "Барысы", GrabCatMusic: "Музыка", GrabCatImages: "Рәсемнәр", GrabCatDocs: "Документлар", GrabCatProgs: "Программалар", GrabArc: "Архивлар",
+		GrabIntroTitle: "Сайт грабберы ничек эшли", GrabStepGuide: "1. Бит сылтамасын кертегез  •  2. «Сканерлау» басыгыз  •  3. Файлларны сайлап йөкләгез.",
+		GrabAdvancedOpts: "Тикшерү көйләүләре", GrabNoFilesFound: "Сайланган фильтр буенча бу биттә файл табылмады.",
 		CtxUnpackNow: "Архивны хәзер ачу", CtxScanNow: "Антивирус белән тикшерү", CtxMoveFolder: "Папкага күчерү...",
 		CtxMoveQueue: "Чиратка күчерү", CtxMoveUp: "Югарыга", CtxMoveDown: "Аска", CtxImport: "Сылтамаларны импортлау...",
 		CtxExportJSON: "Экспорт (JSON)...", CtxExportLn: "Сылтамаларны экспорт (.txt)...", ImportSuccessFmt: "%d сылтама импортланды (%s)",
@@ -480,7 +492,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Сканерлеуді бастау", GrabStopScan: "Тоқтату", GrabResumeScan: "Жалғастыру", GrabStatsFmt: "Беттер: %d • Табылды: %d • Кезекте: %d",
 		GrabFilterSearch: "Файлдарды сүзу...", GrabDownloadSelFmt: "Жүктеу (%d)", GrabSaveProject: "Жобаны сақтау",
 		GrabProjectsHeader: "Сақталған граббер жобалары", GrabRunProject: "Іске қосу", GrabErrNoSelection: "Кемінде бір файл таңдаңыз",
-		GrabCatAll: "Барлығы", GrabCatImages: "Суреттер", GrabCatDocs: "Құжаттар", GrabCatProgs: "Бағдарламалар", GrabArc: "Мұрағаттар",
+		GrabCatAll: "Барлығы", GrabCatMusic: "Музыка", GrabCatImages: "Суреттер", GrabCatDocs: "Құжаттар", GrabCatProgs: "Бағдарламалар", GrabArc: "Мұрағаттар",
+		GrabIntroTitle: "Сайт граббері қалай жұмыс істейді", GrabStepGuide: "1. Бет сілтемесін енгізіңіз  •  2. Сканерлеуді басыңыз  •  3. Файлдарды таңдап жүктеңіз.",
+		GrabAdvancedOpts: "Қосымша параметрлер", GrabNoFilesFound: "Берілген сүзгі бойынша осы беттен файл табылмады.",
 		CtxUnpackNow: "Мұрағатты қазір ашу", CtxScanNow: "Антивируспен тексеру", CtxMoveFolder: "Қапшыққа жылжыту...",
 		CtxMoveQueue: "Кезекке ауыстыру", CtxMoveUp: "Жоғары", CtxMoveDown: "Төмен", CtxImport: "Сілтемелерді импорттау...",
 		CtxExportJSON: "Экспорт (JSON)...", CtxExportLn: "Сілтемелерді экспорт (.txt)...", ImportSuccessFmt: "%d сілтеме импортталды (%s)",
@@ -541,7 +555,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Сканерлөөнү баштоо", GrabStopScan: "Токтотуу", GrabResumeScan: "Улантуу", GrabStatsFmt: "Беттер: %d • Табылды: %d • Кезекте: %d",
 		GrabFilterSearch: "Файлдарды чыпкалоо...", GrabDownloadSelFmt: "Жүктөө (%d)", GrabSaveProject: "Долбоорду сактоо",
 		GrabProjectsHeader: "Сакталган граббер долбоорлору", GrabRunProject: "Иштетүү", GrabErrNoSelection: "Кеминде бир файл тандаңыз",
-		GrabCatAll: "Баары", GrabCatImages: "Сүрөттөр", GrabCatDocs: "Документтер", GrabCatProgs: "Программалар", GrabArc: "Архивдер",
+		GrabCatAll: "Баары", GrabCatMusic: "Музыка", GrabCatImages: "Сүрөттөр", GrabCatDocs: "Документтер", GrabCatProgs: "Программалар", GrabArc: "Архивдер",
+		GrabIntroTitle: "Сайт граббери кантип иштейт", GrabStepGuide: "1. Барактын дарегин киргизиңиз  •  2. Скандоону басыңыз  •  3. Файлдарды тандап жүктөңүз.",
+		GrabAdvancedOpts: "Кошумча жөндөөлөр", GrabNoFilesFound: "Тандалган чыпка боюнча бул баракта файл табылган жок.",
 		CtxUnpackNow: "Архивди азыр ачуу", CtxScanNow: "Антивирус менен текшерүү", CtxMoveFolder: "Папкага жылдыруу...",
 		CtxMoveQueue: "Кезекке жылдыруу", CtxMoveUp: "Жогору", CtxMoveDown: "Төмөн", CtxImport: "Шилтемелерди импорттоо...",
 		CtxExportJSON: "Экспорт (JSON)...", CtxExportLn: "Шилтемелерди экспорт (.txt)...", ImportSuccessFmt: "%d шилтеме импорттолду (%s)",
@@ -602,7 +618,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Skan et", GrabStopScan: "Dayandır", GrabResumeScan: "Davam et", GrabStatsFmt: "Səhifələr: %d • Tapıldı: %d • Növbədə: %d",
 		GrabFilterSearch: "Faylları süz...", GrabDownloadSelFmt: "Yüklə (%d)", GrabSaveProject: "Layihəni saxla",
 		GrabProjectsHeader: "Saxlanılmış grabber layihələri", GrabRunProject: "İşə sal", GrabErrNoSelection: "Ən azı bir fayl seçin",
-		GrabCatAll: "Hamısı", GrabCatImages: "Şəkillər", GrabCatDocs: "Sənədlər", GrabCatProgs: "Proqramlar", GrabArc: "Arxivlər",
+		GrabCatAll: "Hamısı", GrabCatMusic: "Musiqi", GrabCatImages: "Şəkillər", GrabCatDocs: "Sənədlər", GrabCatProgs: "Proqramlar", GrabArc: "Arxivlər",
+		GrabIntroTitle: "Sayt grabberi necə işləyir", GrabStepGuide: "1. Səhifə keçidini daxil edin  •  2. Skan et düyməsini basın  •  3. İstədiyiniz faylları seçib yükləyin.",
+		GrabAdvancedOpts: "Əlavə parametrlər", GrabNoFilesFound: "Seçilmiş filtr üzrə bu səhifədə fayl tapılmadı.",
 		CtxUnpackNow: "Arxivi indi aç", CtxScanNow: "Antivirusla yoxla", CtxMoveFolder: "Qovluğa köçür...",
 		CtxMoveQueue: "Növbəyə köçür", CtxMoveUp: "Yuxarı", CtxMoveDown: "Aşağı", CtxImport: "Keçidləri idxal et...",
 		CtxExportJSON: "İxrac et (JSON)...", CtxExportLn: "Keçidləri ixrac et (.txt)...", ImportSuccessFmt: "%d keçid idxal olundu (%s)",
@@ -663,7 +681,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Taramayı başlat", GrabStopScan: "Durdur", GrabResumeScan: "Sürdür", GrabStatsFmt: "Sayfalar: %d • Bulunan: %d • Kuyrukta: %d",
 		GrabFilterSearch: "Bulunan dosyaları filtrele...", GrabDownloadSelFmt: "İndir (%d)", GrabSaveProject: "Projeyi kaydet",
 		GrabProjectsHeader: "Kayıtlı yakalayıcı projeleri", GrabRunProject: "Çalıştır", GrabErrNoSelection: "En az bir dosya seçin",
-		GrabCatAll: "Tümü", GrabCatImages: "Görseller", GrabCatDocs: "Belgeler", GrabCatProgs: "Programlar", GrabArc: "Arşivler",
+		GrabCatAll: "Tümü", GrabCatMusic: "Müzik", GrabCatImages: "Görseller", GrabCatDocs: "Belgeler", GrabCatProgs: "Programlar", GrabArc: "Arşivler",
+		GrabIntroTitle: "Site Toplayıcı Nasıl Çalışır", GrabStepGuide: "1. Sayfa adresini yapıştırın  •  2. Taramayı başlatın  •  3. İstediğiniz dosyaları seçip indirin.",
+		GrabAdvancedOpts: "Tarama seçenekleri", GrabNoFilesFound: "Bu sayfada seçilen filtreyle eşleşen indirilebilir dosya bulunamadı.",
 		CtxUnpackNow: "Arşivi şimdi çıkar", CtxScanNow: "Antivirüs ile tara", CtxMoveFolder: "Klasöre taşı...",
 		CtxMoveQueue: "Kuyruğa taşı", CtxMoveUp: "Yukarı taşı", CtxMoveDown: "Aşağı taşı", CtxImport: "Listeyi içe aktar...",
 		CtxExportJSON: "Dışa aktar (JSON)...", CtxExportLn: "Bağlantıları dışa aktar (.txt)...", ImportSuccessFmt: "%d bağlantı içe aktarıldı (%s)",
@@ -724,7 +744,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Почати скан", GrabStopScan: "Зупинити", GrabResumeScan: "Продовжити", GrabStatsFmt: "Сторінок: %d • Знайдено: %d • В черзі: %d",
 		GrabFilterSearch: "Фільтр знайдених файлів...", GrabDownloadSelFmt: "Завантажити (%d)", GrabSaveProject: "Зберегти проєкт",
 		GrabProjectsHeader: "Збережені проєкти грабера", GrabRunProject: "Запуск", GrabErrNoSelection: "Оберіть хоча б один файл",
-		GrabCatAll: "Усі", GrabCatImages: "Зображення", GrabCatDocs: "Документи", GrabCatProgs: "Програми", GrabArc: "Архіви",
+		GrabCatAll: "Усі", GrabCatMusic: "Музика", GrabCatImages: "Зображення", GrabCatDocs: "Документи", GrabCatProgs: "Програми", GrabArc: "Архіви",
+		GrabIntroTitle: "Як працює грабер сайтів", GrabStepGuide: "1. Вставте URL сторінки або каталогу  •  2. Натисніть «Сканувати»  •  3. Позначте потрібні файли й завантажте.",
+		GrabAdvancedOpts: "Параметри обходу", GrabNoFilesFound: "За вибраним фільтром на сторінці не знайдено файлів для завантаження.",
 		CtxUnpackNow: "Розпакувати архів зараз", CtxScanNow: "Перевірити антивірусом", CtxMoveFolder: "Перемістити до теки...",
 		CtxMoveQueue: "Перенести в чергу", CtxMoveUp: "Вгору", CtxMoveDown: "Вниз", CtxImport: "Імпорт посилань / списку...",
 		CtxExportJSON: "Експорт списку (JSON)...", CtxExportLn: "Експорт посилань (.txt)...", ImportSuccessFmt: "Імпортовано посилань: %d (%s)",
@@ -785,7 +807,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Пачаць скан", GrabStopScan: "Спыніць", GrabResumeScan: "Працягнуць", GrabStatsFmt: "Старонак: %d • Знойдзена: %d • У чарзе: %d",
 		GrabFilterSearch: "Фільтр знойдзеных файлаў...", GrabDownloadSelFmt: "Спампаваць (%d)", GrabSaveProject: "Захаваць праект",
 		GrabProjectsHeader: "Захаваныя праекты грабера", GrabRunProject: "Запуск", GrabErrNoSelection: "Выберыце хаця б адзін файл",
-		GrabCatAll: "Усе", GrabCatImages: "Выявы", GrabCatDocs: "Дакументы", GrabCatProgs: "Праграмы", GrabArc: "Архівы",
+		GrabCatAll: "Усе", GrabCatMusic: "Музыка", GrabCatImages: "Выявы", GrabCatDocs: "Дакументы", GrabCatProgs: "Праграмы", GrabArc: "Архівы",
+		GrabIntroTitle: "Як працуе грабер сайтаў", GrabStepGuide: "1. Устаўце адрас старонкі  •  2. Націсніце «Сканаваць»  •  3. Адзначце патрэбныя файлы і спампуйце.",
+		GrabAdvancedOpts: "Параметры абходу", GrabNoFilesFound: "Па абраным фільтры на старонцы не знойдзена файлаў для спампоўкі.",
 		CtxUnpackNow: "Распакаваць архіў зараз", CtxScanNow: "Праверыць антывірусам", CtxMoveFolder: "Перамясціць у папку...",
 		CtxMoveQueue: "Перанесці ў чаргу", CtxMoveUp: "Вышэй", CtxMoveDown: "Ніжэй", CtxImport: "Імпарт спасылак / спісу...",
 		CtxExportJSON: "Экспарт спісу (JSON)...", CtxExportLn: "Экспарт спасылак (.txt)...", ImportSuccessFmt: "Імпартавана спасылак: %d (%s)",
@@ -846,7 +870,9 @@ func registerAll24PacksA() {
 		GrabStartScan: "Scan starten", GrabStopScan: "Stopp", GrabResumeScan: "Fortsetzen", GrabStatsFmt: "Seiten: %d • Gefunden: %d • Warteschlange: %d",
 		GrabFilterSearch: "Gefundene Dateien filtern...", GrabDownloadSelFmt: "Laden (%d)", GrabSaveProject: "Projekt speichern",
 		GrabProjectsHeader: "Gespeicherte Grabber-Projekte", GrabRunProject: "Starten", GrabErrNoSelection: "Mindestens eine Datei auswählen",
-		GrabCatAll: "Alle", GrabCatImages: "Bilder", GrabCatDocs: "Dokumente", GrabCatProgs: "Programme", GrabArc: "Archive",
+		GrabCatAll: "Alle", GrabCatMusic: "Musik", GrabCatImages: "Bilder", GrabCatDocs: "Dokumente", GrabCatProgs: "Programme", GrabArc: "Archive",
+		GrabIntroTitle: "So funktioniert der Site Grabber", GrabStepGuide: "1. Seiten-URL einfügen  •  2. Scan starten (optional Dateityp wählen)  •  3. Gewünschte Dateien auswählen und laden.",
+		GrabAdvancedOpts: "Crawler-Optionen", GrabNoFilesFound: "Keine passenden herunterladbaren Dateien auf dieser Seite gefunden.",
 		CtxUnpackNow: "Archiv jetzt entpacken", CtxScanNow: "Mit Antivirus prüfen", CtxMoveFolder: "In Ordner verschieben...",
 		CtxMoveQueue: "In Warteschlange verschieben", CtxMoveUp: "Nach oben", CtxMoveDown: "Nach unten", CtxImport: "Links importieren...",
 		CtxExportJSON: "Liste exportieren (JSON)...", CtxExportLn: "Links exportieren (.txt)...", ImportSuccessFmt: "%d Links importiert (%s)",

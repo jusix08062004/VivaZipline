@@ -9,29 +9,39 @@ import (
 
 // QRDialogState holds state for rendering a scannable QR code modal (powered by internal/qr).
 type QRDialogState struct {
-	Open  bool
-	Title string
-	Text  string
-	Error string
-	Code  *qr.Code
+	Open     bool
+	Detached bool
+	Title    string
+	Text     string
+	Error    string
+	Code     *qr.Code
 }
 
 // OpenQRModal encodes target text into a QR matrix and displays it for quick phone scanning.
 func (m *Model) OpenQRModal(title, text string) {
+	m.OpenQRModalIn(title, text, false)
+}
+
+// OpenQRModalIn opens the QR modal in either the main window or the detached inspector window.
+func (m *Model) OpenQRModalIn(title, text string, detached bool) {
 	if text == "" {
 		return
 	}
 	code, err := qr.Encode(text)
 	st := QRDialogState{
-		Open:  true,
-		Title: title,
-		Text:  text,
-		Code:  code,
+		Open:     true,
+		Detached: detached,
+		Title:    title,
+		Text:     text,
+		Code:     code,
 	}
 	if err != nil {
 		st.Error = err.Error()
 	}
 	m.QR = st
+	if detached && m.InspInvalidator != nil {
+		m.InspInvalidator.Invalidate()
+	}
 }
 
 func (m *Model) paintQRModal() {
@@ -104,7 +114,14 @@ func (m *Model) paintQRModal() {
 				txt := m.QR.Text
 				vivaui.After(func() {
 					_ = copyClipboardText(txt)
-					m.ShowToast(t.CtxCopyURL)
+					if m.QR.Detached && m.InspectorWindow != nil && !m.InspectorWindow.Closed() {
+						m.InspToaster.Show(t.CtxCopyURL, "", vivaui.ToastSuccess)
+						if m.InspInvalidator != nil {
+							m.InspInvalidator.Invalidate()
+						}
+					} else {
+						m.ShowToast(t.CtxCopyURL)
+					}
 				})
 			}
 		}

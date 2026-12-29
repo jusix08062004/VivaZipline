@@ -523,8 +523,8 @@ func TestHeadlessLayoutCleanAcrossSizesAndLanguages(t *testing.T) {
 	assertLayoutClean(t, driver, "modal-settings-browser")
 	clickLabel(t, driver, m.T().Cancel)
 
-	// About Modal (uses localized Close label instead of Cancel)
-	clickLabel(t, driver, m.T().AboutTitle)
+	// About Modal (opened via titlebar VivaZipline logo since About button was removed from left sidebar)
+	clickLabel(t, driver, "VivaZipline")
 	if !m.AboutOpen {
 		t.Fatal("About modal did not open")
 	}
@@ -1847,17 +1847,50 @@ func TestCommandPaletteGrabberAndCloudFolderModals(t *testing.T) {
 	}
 	defer driver.Close()
 
-	// 1. Command Palette opens with Ctrl+K / OpenPalette and lays out cleanly.
+	// 1. Command Palette opens with Ctrl+K / OpenPalette, paints above the Dialog surface (Layer >= 20), and lays out cleanly.
 	m.OpenPalette()
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
 	if !m.Palette.Open || len(m.Palette.Entries) < 5 {
 		t.Fatalf("expected Command Palette open with populated entries, got open=%v count=%d", m.Palette.Open, len(m.Palette.Entries))
 	}
+	cmdItemHit := false
+	for _, h := range driver.Snapshot().Hits {
+		if h.Label == m.T().AddLink && h.Layer >= 20 {
+			cmdItemHit = true
+			break
+		}
+	}
+	if !cmdItemHit {
+		t.Fatal("expected Command Palette item hit on overlay Layer >= 20 above dialog surface")
+	}
 	assertLayoutClean(t, driver, "command-palette-modal")
 	m.Palette.Open = false
 
-	// 2. Site Grabber modal opens, populates controls, and lays out cleanly.
+	// 1b. Sidebar bottom Settings & Grabber buttons share equal height (34px), min width >= 244, and no About button in sidebar.
+	var settingsH, grabH float32
+	for _, h := range driver.Snapshot().Hits {
+		if h.IsLabel || h.Bounds.Y < 500 {
+			continue
+		}
+		if h.Label == m.T().Settings {
+			settingsH = h.Bounds.Height
+		}
+		if h.Label == m.T().GrabSiteTitle {
+			grabH = h.Bounds.Height
+		}
+		if h.Label == m.T().AboutTitle {
+			t.Fatal("unexpected About button in bottom left sidebar")
+		}
+	}
+	if settingsH < 33 || grabH < 33 || settingsH != grabH {
+		t.Fatalf("expected equal Settings (%.1f) and Grabber (%.1f) sidebar button heights == 34", settingsH, grabH)
+	}
+	if m.SidebarSpt.Pos < sidebarMinW {
+		t.Fatalf("expected sidebar width >= %.0f, got %.1f", sidebarMinW, m.SidebarSpt.Pos)
+	}
+
+	// 2. Site Grabber modal opens with beginner guide + crawler toggle and lays out cleanly.
 	m.OpenGrabModal("https://example.com/files/")
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
@@ -1887,4 +1920,45 @@ func TestCommandPaletteGrabberAndCloudFolderModals(t *testing.T) {
 	_ = driver.Pump()
 	assertLayoutClean(t, driver, "cloud-folder-add-modal")
 	clickLabel(t, driver, m.T().Cancel)
+
+	// 4. Middle ellipsis keeps file extensions visible, Export uses vivazipline- prefix, and Detached QR renders in inspectorPage.
+	shortISO := middleEllipsisExt("Adobe.Photoshop.2027.Multilingual.Enterprise.x64.iso", 34)
+	if !strings.HasSuffix(shortISO, ".iso") || !strings.Contains(shortISO, "...") {
+		t.Fatalf("middleEllipsisExt failed to keep .iso suffix: %q", shortISO)
+	}
+	shortSHA := middleEllipsisExt("Adobe.Photoshop.2027.Multilingual.Enterprise.sha256", 34)
+	if !strings.HasSuffix(shortSHA, ".sha256") || !strings.Contains(shortSHA, "...") {
+		t.Fatalf("middleEllipsisExt failed to keep .sha256 suffix: %q", shortSHA)
+	}
+
+	_, jsonName := mgr.Export("json", nil, false)
+	_, txtName := mgr.Export("txt", nil, false)
+	if !strings.HasPrefix(jsonName, "vivazipline-") || !strings.HasPrefix(txtName, "vivazipline-") {
+		t.Fatalf("expected vivazipline- export names, got %q and %q", jsonName, txtName)
+	}
+
+	m.SelectedID = m.AllRows[0].View.ID
+	m.OpenQRModalIn("sdk-pack.zip", "https://example.com/sdk-pack.zip", true)
+	var inspCanvas gfx.Canvas
+	inspPage := vivaui.NewPage(vivaui.PageConfig{View: m.inspectorPage, Theme: &m.ThemeVal})
+	inspCanvas.BeginFrame()
+	inspPage.Draw(&inspCanvas, gfx.Rect{Width: 820, Height: 520}, m.inspectorPage)
+	inspCanvas.EndFrame()
+	inspHasQRTitle, inspHasQRCopy := false, false
+	for _, tr := range inspCanvas.Texts() {
+		if tr.Value == m.T().QRModalTitle && tr.Layer >= 2 {
+			inspHasQRTitle = true
+			break
+		}
+	}
+	for _, h := range inspCanvas.Hits() {
+		if h.Label == m.T().CtxCopyURL && h.Layer >= 2 {
+			inspHasQRCopy = true
+			break
+		}
+	}
+	if !inspHasQRTitle || !inspHasQRCopy {
+		t.Fatalf("expected QR modal inside detached inspectorPage (title=%v, copy=%v)", inspHasQRTitle, inspHasQRCopy)
+	}
+	m.QR.Open = false
 }

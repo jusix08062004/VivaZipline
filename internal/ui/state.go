@@ -126,6 +126,7 @@ type SettingsDialogState struct {
 	ExtAutoStart    bool
 	AutoUpdate      bool
 	LangIdx         int
+	LangOpen        bool
 	ThemeIdx        int
 	IconIdx         int
 	FontIdx         int
@@ -184,34 +185,35 @@ type PaletteState struct {
 
 // GrabDialogState holds state for the Site Grabber & Browser Page Links modal.
 type GrabDialogState struct {
-	Open       bool
-	FromPage   bool
-	Title      string
-	URL        string
-	Dir        string
-	Exts       string
-	Search     string
-	ScopeIdx   int
-	ScopeGroup *togglegroup.Group
-	Depth      float64
-	DepthInput *inputnumber.InputNumber
-	MaxPages   float64
-	MaxPgInput *inputnumber.InputNumber
-	KeepDirs   bool
-	Robots     bool
-	Sitemap    bool
-	QueueIdx   int
-	CatFilter  int
-	SessionID  string
-	JobID      string
-	Job        *engine.GrabJobView
-	Selected   map[string]bool
-	Error      string
-	Alert      *alert.Alert
-	Skel1      *skeleton.State
-	Skel2      *skeleton.State
-	Projects   []*engine.GrabProject
-	LastPoll   time.Time
+	Open         bool
+	FromPage     bool
+	ShowAdvanced bool
+	Title        string
+	URL          string
+	Dir          string
+	Exts         string
+	Search       string
+	ScopeIdx     int
+	ScopeGroup   *togglegroup.Group
+	Depth        float64
+	DepthInput   *inputnumber.InputNumber
+	MaxPages     float64
+	MaxPgInput   *inputnumber.InputNumber
+	KeepDirs     bool
+	Robots       bool
+	Sitemap      bool
+	QueueIdx     int
+	CatFilter    int
+	SessionID    string
+	JobID        string
+	Job          *engine.GrabJobView
+	Selected     map[string]bool
+	Error        string
+	Alert        *alert.Alert
+	Skel1        *skeleton.State
+	Skel2        *skeleton.State
+	Projects     []*engine.GrabProject
+	LastPoll     time.Time
 }
 
 // Model owns all Viva UI state, read strictly on the window thread during page paint.
@@ -227,12 +229,13 @@ type Model struct {
 	InspInvalidator *app.Invalidator
 
 	// Theme & Page state
-	ThemeVal   vivaui.Theme
-	SidebarSpt vivaui.SplitterState
-	DetailSpt  vivaui.SplitterState
-	List       vivaui.ListState
-	Drop       vivaui.FileDropState
-	Toaster    vivaui.Toaster
+	ThemeVal    vivaui.Theme
+	SidebarSpt  vivaui.SplitterState
+	DetailSpt   vivaui.SplitterState
+	List        vivaui.ListState
+	Drop        vivaui.FileDropState
+	Toaster     vivaui.Toaster
+	InspToaster vivaui.Toaster
 
 	// Appearance & Language
 	Dark    bool

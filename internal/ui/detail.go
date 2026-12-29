@@ -109,8 +109,9 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 				refreshBtn := vivaui.Button(t.CtxUpdateLink).Icon(iconRefresh).Outline().XSmall()
 				if hoverRotateIcon(refreshBtn, 180).Clicked() {
 					dl := r.View
+					det := detached
 					vivaui.After(func() {
-						m.OpenRefreshLinkModal(dl)
+						m.OpenRefreshLinkModalIn(dl, det)
 					})
 				}
 			}
@@ -125,9 +126,9 @@ func (m *Model) paintDetailPanel(tabIdx *int, chartView *chart.AreaChartView, de
 			if qrTarget != "" {
 				qrBtn := vivaui.Button(t.QRModalTitle).Icon(iconQR).Outline().XSmall().IconOnly().Tooltip(t.CtxShowQR)
 				if hoverScaleIcon(qrBtn, 0.14).Clicked() {
-					name, target := r.View.Name, qrTarget
+					name, target, det := r.View.Name, qrTarget, detached
 					vivaui.After(func() {
-						m.OpenQRModal(name, target)
+						m.OpenQRModalIn(name, target, det)
 					})
 				}
 			}
@@ -557,7 +558,9 @@ func (m *Model) paintTorrentFilesTab(r RowVM, tv *engine.TorrentView) {
 						if f.Skip {
 							nameCol = theme.MutedForeground
 						}
-						vivaui.Text(f.Path).FontSize(12).Color(nameCol).Grow(1).Ellipsis()
+						maxNameRunes := int(max(vivaui.PageBounds().Width-380, 220) / 7.5)
+						dispName := middleEllipsisExt(f.Path, max(maxNameRunes, 24))
+						vivaui.Text(dispName).FontSize(12).Color(nameCol).Grow(1).Ellipsis()
 
 						if !f.Skip {
 							pBtn := vivaui.Button(torrentPrioLabel(t, f.Prio)).Ghost().XSmall()
@@ -843,8 +846,32 @@ func toInt64(v any) int64 {
 
 func (m *Model) inspectorPage() {
 	theme := vivaui.PageTheme()
-	vivaui.Column().Fill().Background(theme.Background).Children(func() {
-		m.paintDetailPanel(&m.InspTab, &m.InspChartView, true)
+	vivaui.Stack().Fill().Background(theme.Background).Children(func() {
+		vivaui.Column().Fill().Children(func() {
+			m.paintDetailPanel(&m.InspTab, &m.InspChartView, true)
+		})
+
+		qrDet := m.QR.Open && m.QR.Detached
+		rlDet := m.RefreshLink.Open && m.RefreshLink.Detached
+		if qrDet || rlDet {
+			scrimCol := gfx.RGBA(15, 23, 42, 0.44)
+			if m.Dark {
+				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
+			}
+			vivaui.Overlay(vivaui.OverlaySpec{
+				Band:   vivaui.LayerDrag,
+				Bounds: vivaui.PageBounds(),
+			}).Children(func() {
+				vivaui.Row().Fill().Background(scrimCol)
+			})
+		}
+		if rlDet {
+			m.paintRefreshLinkModal()
+		}
+		if qrDet {
+			m.paintQRModal()
+		}
+		vivaui.Toasts(&m.InspToaster)
 	})
 }
 

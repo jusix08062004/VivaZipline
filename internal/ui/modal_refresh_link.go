@@ -14,6 +14,7 @@ import (
 // RefreshLinkDialogState holds state for updating a time-limited/expired HTTP download URL.
 type RefreshLinkDialogState struct {
 	Open     bool
+	Detached bool
 	Applying bool
 	DLID     string
 	Name     string
@@ -25,14 +26,20 @@ type RefreshLinkDialogState struct {
 
 // OpenRefreshLinkModal opens the Update Link dialog for a resumable/unfinished HTTP download.
 func (m *Model) OpenRefreshLinkModal(dl engine.DLView) {
+	m.OpenRefreshLinkModalIn(dl, false)
+}
+
+// OpenRefreshLinkModalIn opens the Update Link dialog in the main or detached inspector window.
+func (m *Model) OpenRefreshLinkModalIn(dl engine.DLView, detached bool) {
 	if dl.ID == "" || dl.Torrent != nil || dl.Status == engine.StCompleted {
 		return
 	}
 	st := RefreshLinkDialogState{
-		Open:   true,
-		DLID:   dl.ID,
-		Name:   dl.Name,
-		OldURL: dl.URL,
+		Open:     true,
+		Detached: detached,
+		DLID:     dl.ID,
+		Name:     dl.Name,
+		OldURL:   dl.URL,
 	}
 	if clip, err := app.ClipboardText(); err == nil {
 		if parsed, ok := engine.ParseHTTPURL(clip); ok && !engine.IsMagnet(parsed) && parsed != dl.URL {
@@ -40,6 +47,9 @@ func (m *Model) OpenRefreshLinkModal(dl engine.DLView) {
 		}
 	}
 	m.RefreshLink = st
+	if detached && m.InspInvalidator != nil {
+		m.InspInvalidator.Invalidate()
+	}
 }
 
 func (m *Model) pasteRefreshLinkFromClipboard() {

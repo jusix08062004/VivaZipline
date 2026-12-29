@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/vivaui/viva/components"
@@ -12,12 +13,12 @@ import (
 
 const (
 	// AppVersion follows Zero-based SemVer (0.Y.Z) and stays synced with viva.toml.
-	AppVersion = "0.4.28"
+	AppVersion = "0.4.29"
 
 	titlebarHeight   float32 = 44
 	dlRowHeight      float32 = 72
 	sidebarDefaultW  float32 = 256
-	sidebarMinW      float32 = 188
+	sidebarMinW      float32 = 244
 	sidebarWorkspace float32 = 520
 	detailDefaultH   float32 = 316
 	detailMinH       float32 = 180
@@ -161,4 +162,25 @@ func applyActionButtonState(b vivaui.Box, label string, disabled bool) vivaui.Bo
 		Disabled: disabled,
 		Cursor:   cursor,
 	})
+}
+
+// middleEllipsisExt truncates long file paths in the middle while keeping the trailing extension visible.
+func middleEllipsisExt(path string, maxRunes int) string {
+	r := []rune(path)
+	if maxRunes < 14 || len(r) <= maxRunes {
+		return path
+	}
+	tail := 14
+	if dot := strings.LastIndex(path, "."); dot >= 0 && len(path)-dot <= 12 {
+		extRunes := len([]rune(path[dot:]))
+		tail = max(extRunes+8, 14)
+	}
+	if tail > maxRunes-7 {
+		tail = maxRunes - 7
+	}
+	head := maxRunes - tail - 3
+	if head < 4 {
+		head = 4
+	}
+	return string(r[:head]) + "..." + string(r[len(r)-tail:])
 }

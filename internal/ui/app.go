@@ -110,7 +110,10 @@ func (m *Model) page() {
 				})
 		}
 
-		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.UpdateModalOpen || m.ClearConfirmOpen || m.Pair.Open || m.ExtGuideOpen || m.RefreshLink.Open || m.QR.Open || m.Grab.Open || m.Palette.Open {
+		inspAlive := m.InspectorWindow != nil && !m.InspectorWindow.Closed()
+		qrMain := m.QR.Open && (!m.QR.Detached || !inspAlive)
+		rlMain := m.RefreshLink.Open && (!m.RefreshLink.Detached || !inspAlive)
+		if m.Settings.Open || m.Add.Open || m.AboutOpen || m.UpdateModalOpen || m.ClearConfirmOpen || m.Pair.Open || m.ExtGuideOpen || rlMain || qrMain || m.Grab.Open || m.Palette.Open {
 			scrimCol := gfx.RGBA(15, 23, 42, 0.44)
 			if m.Dark {
 				scrimCol = gfx.RGBA(4, 7, 14, 0.62)
@@ -130,8 +133,12 @@ func (m *Model) page() {
 		m.paintClearHistoryModal()
 		m.paintPairModal()
 		m.paintExtGuideModal()
-		m.paintRefreshLinkModal()
-		m.paintQRModal()
+		if rlMain {
+			m.paintRefreshLinkModal()
+		}
+		if qrMain {
+			m.paintQRModal()
+		}
 		m.paintGrabModal()
 		m.paintPaletteModal()
 
@@ -152,7 +159,7 @@ func NewMainConfig(m *Model) app.Config {
 		Icon:           m.AppWindowIcon(),
 		Width:          1160,
 		Height:         740,
-		MinWidth:       820,
+		MinWidth:       900,
 		MinHeight:      500,
 		WindowMode:     app.WindowCustomTitlebar,
 		TitlebarHeight: titlebarHeight,

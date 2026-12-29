@@ -70,15 +70,26 @@ func (m *Model) paintAboutModal() {
 	isChecking := upd != nil && upd.Checking
 	isBusy := isChecking || (upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing"))
 
-	modalH := min(float32(650), max(vivaui.PageBounds().Height-36, 320))
+	modalH := min(float32(680), max(vivaui.PageBounds().Height-28, 320))
+	compact := vivaui.PageBounds().Height < 580
+	linkH := float32(32)
+	linkPad := float32(14)
+	iconSz := float32(56)
+	gapSz := float32(10)
+	if compact {
+		linkH = 26
+		linkPad = 8
+		iconSz = 42
+		gapSz = 6
+	}
 	vivaui.Modal(&m.AboutOpen, t.AboutTitle, vivaui.ModalSpec{
 		Width:  560,
 		Height: modalH,
 	}, func() {
-		vivaui.Scroll().Scrollbars().Fill().PadSides(2, 12, 8, 2).Children(func() {
-			vivaui.Column().FillWidth().Gap(10).PadY(2).Children(func() {
+		vivaui.Column().Fill().Clip().Gap(gapSz).PadY(2).Children(func() {
+			vivaui.Column().FillWidth().Gap(gapSz).Shrink(0).Children(func() {
 				vivaui.Row().FillWidth().Gap(14).Items(vivaui.Center).Children(func() {
-					vivaui.Image(m.AppIconBitmap()).Size(56, 56)
+					vivaui.Image(m.AppIconBitmap()).Size(iconSz, iconSz)
 					vivaui.Column().Grow(1).Gap(4).Items(vivaui.Start).Children(func() {
 						vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
 							vivaui.Text("VivaZipline").FontSize(20).Bold().Color(theme.Foreground)
@@ -93,20 +104,24 @@ func (m *Model) paintAboutModal() {
 								PadY(3)
 						})
 						vivaui.Text(engine.VersionText()).FontSize(11).Mono().Muted()
-						vivaui.Paragraph(t.AboutDesc, 3).
+						maxDescLines := 3
+						if compact {
+							maxDescLines = 2
+						}
+						vivaui.Paragraph(t.AboutDesc, maxDescLines).
 							FontSize(12).
 							Color(theme.Foreground.WithAlpha(0.86)).
 							FillWidth()
 					})
 				})
 
-				m.paintUpdateCard(upd)
+				m.paintUpdateCard(upd, compact)
 
 				vivaui.Column().
 					FillWidth().
 					Items(vivaui.Start).
-					Pad(14).
-					Gap(8).
+					Pad(linkPad).
+					Gap(6).
 					Radius(10).
 					Background(theme.Muted.WithAlpha(0.45)).
 					Border(1, theme.Border).
@@ -116,7 +131,7 @@ func (m *Model) paintAboutModal() {
 							repoBtn := vivaui.Button(t.AboutRepo).
 								Icon(iconGitHub).
 								Outline().
-								Height(32).
+								Height(linkH).
 								Basis(0).
 								Grow(1).
 								Tooltip(repoURL)
@@ -126,7 +141,7 @@ func (m *Model) paintAboutModal() {
 							authorBtn := vivaui.Button(t.AboutAuthor + ": jusix08062004").
 								Icon(iconExternal).
 								Outline().
-								Height(32).
+								Height(linkH).
 								Basis(0).
 								Grow(1).
 								Tooltip(authorURL)
@@ -138,7 +153,7 @@ func (m *Model) paintAboutModal() {
 							vivaBtn := vivaui.Button("Viva").
 								Icon(iconExternal).
 								Outline().
-								Height(32).
+								Height(linkH).
 								Basis(0).
 								Grow(1).
 								Tooltip(vivaRepoURL)
@@ -148,7 +163,7 @@ func (m *Model) paintAboutModal() {
 							licBtn := vivaui.Button(t.AboutLicense + ": MIT").
 								Icon(iconExternal).
 								Outline().
-								Height(32).
+								Height(linkH).
 								Basis(0).
 								Grow(1).
 								Tooltip(licenseURL)
@@ -157,9 +172,9 @@ func (m *Model) paintAboutModal() {
 							}
 						})
 					})
-
-				m.paintAboutChangelogCard()
 			})
+
+			m.paintAboutChangelogCard()
 		})
 	}, func() {
 		chkBtn := applyActionButtonState(
@@ -179,14 +194,20 @@ func (m *Model) paintAboutModal() {
 	})
 }
 
-func (m *Model) paintUpdateCard(upd *engine.UpdateView) {
+func (m *Model) paintUpdateCard(upd *engine.UpdateView, compact bool) {
 	t := m.T()
 	theme := vivaui.PageTheme()
 
+	pad := float32(12)
+	gap := float32(8)
+	if compact {
+		pad = 8
+		gap = 4
+	}
 	vivaui.Column().
 		FillWidth().
-		Pad(12).
-		Gap(8).
+		Pad(pad).
+		Gap(gap).
 		Radius(10).
 		Background(theme.Muted.WithAlpha(0.55)).
 		Border(1, theme.Border).
@@ -228,8 +249,12 @@ func (m *Model) paintUpdateCard(upd *engine.UpdateView) {
 					vivaui.Icon(iconDownload).Size(15, 15).Color(theme.Primary)
 					vivaui.Text(fmt.Sprintf(t.UpdateAvailableFmt, upd.Version)).FontSize(13).Bold().Color(theme.Primary).Grow(1)
 				})
+				maxNotes := 3
+				if compact {
+					maxNotes = 1
+				}
 				for i, note := range upd.Notes {
-					if i >= 4 {
+					if i >= maxNotes {
 						break
 					}
 					vivaui.Paragraph("• "+note, 2).FontSize(11).Muted().FillWidth()
@@ -282,7 +307,7 @@ func (m *Model) paintUpdateModal() {
 	}
 
 	vivaui.Modal(&m.UpdateModalOpen, t.UpdateModalTitle, vivaui.ModalSpec{
-		Width: 480,
+		Width: min(float32(580), max(vivaui.PageBounds().Width-32, 360)),
 	}, func() {
 		vivaui.Column().FillWidth().Gap(12).Children(func() {
 			if upd == nil || upd.Checking {
@@ -365,7 +390,7 @@ func (m *Model) paintUpdateModal() {
 		})
 	}, func() {
 		if upd != nil && upd.Page != "" {
-			if vivaui.Button(t.UpdateOpenRelease).Icon(iconExternal).Outline().Clicked() {
+			if vivaui.Button(t.UpdateOpenRelease).Icon(iconExternal).Outline().Small().Clicked() {
 				m.OpenUpdateReleasePage()
 			}
 		}
@@ -375,11 +400,11 @@ func (m *Model) paintUpdateModal() {
 				btnLbl = t.UpdateRetry
 			}
 			if upd.Install {
-				if vivaui.Button(btnLbl).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Transition().Clicked() {
+				if vivaui.Button(btnLbl).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Small().Transition().Clicked() {
 					m.TriggerUpdateInstall()
 				}
 			} else if upd.URL != "" {
-				if vivaui.Button(t.UpdateDownloadPkg).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Clicked() {
+				if vivaui.Button(t.UpdateDownloadPkg).Icon(iconDownload).ButtonRecipe(softPrimaryButtonRecipe).Small().Clicked() {
 					m.TriggerUpdateDownload()
 					m.UpdateModalOpen = false
 				}
@@ -389,7 +414,7 @@ func (m *Model) paintUpdateModal() {
 		if upd != nil && (upd.State == "downloading" || upd.State == "verifying" || upd.State == "installing") {
 			closeLbl = t.UpdateHide
 		}
-		if vivaui.Button(closeLbl).Outline().Clicked() {
+		if vivaui.Button(closeLbl).Outline().Small().Clicked() {
 			m.UpdateModalOpen = false
 		}
 	})
@@ -404,6 +429,15 @@ type aboutChangelogEntry struct {
 func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
+			{
+				Version: "v0.4.29",
+				Date:    "2026-12-30",
+				Items: []string{
+					"Исправлена палитра команд (Ctrl+K), окно обновлений, прокрутка истории версий в «О программе», выравнивание и минимальная ширина левой панели.",
+					"Улучшен Граббер сайтов, добавлен показ расширений в длинных именах торрент-файлов, QR-код в отдельном окне инспектора, фильтры типов и имя VivaZipline при экспорте.",
+					"Добавлены векторные флаги языков на ПК и Android, а также исправлен поиск языка в приложении Android.",
+				},
+			},
 			{
 				Version: "v0.4.28",
 				Date:    "2026-12-30",
@@ -495,6 +529,15 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.29",
+			Date:    "2026-12-30",
+			Items: []string{
+				"Fixed Command Palette (Ctrl+K), Update modal layout, About modal changelog scrolling, sidebar button heights & minimum width.",
+				"Clarified Site Grabber workflow, preserved file extensions with middle ellipsis in torrent file lists, fixed QR code display in detached Inspector windows, and added VivaZipline export file filters.",
+				"Added vector country flag graphics for all 24 languages on desktop and Android and fixed the Android language search hint.",
+			},
+		},
 		{
 			Version: "v0.4.28",
 			Date:    "2026-12-30",
@@ -614,15 +657,19 @@ func (m *Model) paintAboutChangelogCard() {
 	_ = alert.Spec{}
 
 	vivaui.Column().
+		Basis(0).
+		Grow(1).
+		Shrink(1).
 		FillWidth().
+		Clip().
 		Items(vivaui.Start).
-		Pad(14).
-		Gap(10).
+		Pad(12).
+		Gap(8).
 		Radius(10).
 		Background(theme.Muted.WithAlpha(0.45)).
 		Border(1, theme.Border).
 		Children(func() {
-			vivaui.Row().FillWidth().Gap(6).Items(vivaui.Center).Children(func() {
+			vivaui.Row().FillWidth().Gap(6).Items(vivaui.Center).Shrink(0).Children(func() {
 				vivaui.Text(t.AboutChangelogHeader).FontSize(12).Bold().Color(theme.Foreground).Grow(1)
 				if m.ReleasesLoading {
 					vivaui.Spinner().Small()
@@ -649,60 +696,62 @@ func (m *Model) paintAboutChangelogCard() {
 				}
 			})
 
-			if m.ReleasesLoading && len(m.RemoteReleases) == 0 && m.ChangelogSkel1 != nil && m.ChangelogSkel2 != nil {
-				m.ChangelogSkel1.Reset().Text().Size(280, 14).Radius(4)
-				skeleton.View("Changelog loading line 1", m.ChangelogSkel1)
-				m.ChangelogSkel2.Reset().Text().Size(210, 12).Radius(4)
-				skeleton.View("Changelog loading line 2", m.ChangelogSkel2)
-			}
-
-			for idx, entry := range entries {
-				if idx > 0 {
-					vivaui.Divider()
+			vivaui.Scroll().Scrollbars().Basis(0).Grow(1).Shrink(1).FillWidth().Clip().PadSides(0, 8, 2, 0).Gap(10).Children(func() {
+				if m.ReleasesLoading && len(m.RemoteReleases) == 0 && m.ChangelogSkel1 != nil && m.ChangelogSkel2 != nil {
+					m.ChangelogSkel1.Reset().Text().Size(280, 14).Radius(4)
+					skeleton.View("Changelog loading line 1", m.ChangelogSkel1)
+					m.ChangelogSkel2.Reset().Text().Size(210, 12).Radius(4)
+					skeleton.View("Changelog loading line 2", m.ChangelogSkel2)
 				}
-				vivaui.Column().FillWidth().Gap(4).Children(func() {
-					vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
-						verBg := theme.Muted
-						verFg := theme.Foreground
-						if idx == 0 {
-							verBg = theme.Primary.WithAlpha(0.16)
-							verFg = theme.Primary
-						}
-						vivaui.Text(entry.Version).
-							FontSize(11).
-							Bold().
-							Mono().
-							Color(verFg).
-							Background(verBg).
-							Radius(5).
-							PadX(7).
-							PadY(2)
-						vivaui.Text(entry.Date).FontSize(11).Muted()
-					})
-					if idx == 0 && len(entry.Items) > 0 {
-						var md strings.Builder
-						for _, note := range entry.Items {
-							md.WriteString("- " + note + "\n")
-						}
-						m.ChangelogMD.Source = md.String()
-						m.ChangelogMD.Style = markdown.Style{
-							Size:       theme.Metrics.FontSizeS,
-							LineHeight: 18,
-						}
-						h := m.ChangelogMD.Height()
-						if h < 24 {
-							h = float32(len(entry.Items) * 20)
-						}
-						markdown.View("Latest release notes", &m.ChangelogMD).FillWidth().Height(h)
-					} else {
-						for _, note := range entry.Items {
-							vivaui.Paragraph("• "+note, 3).
-								FontSize(11).
-								Color(theme.Foreground.WithAlpha(0.84)).
-								FillWidth()
-						}
+
+				for idx, entry := range entries {
+					if idx > 0 {
+						vivaui.Divider()
 					}
-				})
-			}
+					vivaui.Column().FillWidth().Gap(4).Children(func() {
+						vivaui.Row().FillWidth().Gap(8).Items(vivaui.Center).Children(func() {
+							verBg := theme.Muted
+							verFg := theme.Foreground
+							if idx == 0 {
+								verBg = theme.Primary.WithAlpha(0.16)
+								verFg = theme.Primary
+							}
+							vivaui.Text(entry.Version).
+								FontSize(11).
+								Bold().
+								Mono().
+								Color(verFg).
+								Background(verBg).
+								Radius(5).
+								PadX(7).
+								PadY(2)
+							vivaui.Text(entry.Date).FontSize(11).Muted()
+						})
+						if idx == 0 && len(entry.Items) > 0 {
+							var md strings.Builder
+							for _, note := range entry.Items {
+								md.WriteString("- " + note + "\n")
+							}
+							m.ChangelogMD.Source = md.String()
+							m.ChangelogMD.Style = markdown.Style{
+								Size:       theme.Metrics.FontSizeS,
+								LineHeight: 18,
+							}
+							h := m.ChangelogMD.Height()
+							if h < 24 {
+								h = float32(len(entry.Items) * 20)
+							}
+							markdown.View("Latest release notes", &m.ChangelogMD).FillWidth().Height(h)
+						} else {
+							for _, note := range entry.Items {
+								vivaui.Paragraph("• "+note, 3).
+									FontSize(11).
+									Color(theme.Foreground.WithAlpha(0.84)).
+									FillWidth()
+							}
+						}
+					})
+				}
+			})
 		})
 }

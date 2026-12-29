@@ -27,7 +27,8 @@ func (m *Model) paintSidebar() {
 		{CatVideo, t.CatVideo, iconFilm},
 	}
 
-	vivaui.Row().Width(m.SidebarSpt.Pos).FillHeight().Children(func() {
+	sidebarW := max(m.SidebarSpt.Pos, sidebarMinW)
+	vivaui.Row().Width(sidebarW).MinWidth(sidebarMinW).FillHeight().Children(func() {
 		vivaui.Column().
 			Grow(1).
 			FillHeight().
@@ -251,17 +252,13 @@ func (m *Model) paintSidebar() {
 				}
 
 				vivaui.Row().FillWidth().Gap(6).Items(vivaui.Center).Children(func() {
-					settingsBtn := vivaui.Button(t.Settings).Icon(iconSettings).Outline().Grow(1).Small().Tooltip(t.Settings + shortcutHint(","))
+					settingsBtn := vivaui.Button(t.Settings).Icon(iconSettings).Outline().Grow(1).Height(34).Tooltip(t.Settings + shortcutHint(","))
 					if hoverRotateIcon(settingsBtn, 45).Clicked() {
 						m.OpenSettingsModal(0)
 					}
-					grabBtn := vivaui.Button(t.GrabSiteTitle).Icon(iconGlobe).Outline().Small().IconOnly().Tooltip(t.GrabSiteTitle)
+					grabBtn := vivaui.Button(t.GrabSiteTitle).Icon(iconGlobe).Outline().Width(34).Height(34).IconOnly().Tooltip(t.GrabSiteTitle)
 					if hoverScaleIcon(grabBtn, 0.14).Clicked() {
 						m.OpenGrabModal("")
-					}
-					aboutBtn := vivaui.Button(t.AboutTitle).Icon(iconInfo).Outline().Small().IconOnly().Tooltip(t.AboutTitle + " (F1)")
-					if hoverScaleIcon(aboutBtn, 0.14).Clicked() {
-						m.OpenAboutModal()
 					}
 				})
 			})

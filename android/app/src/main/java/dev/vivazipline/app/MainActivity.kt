@@ -30,6 +30,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -126,8 +127,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -1374,10 +1377,11 @@ private fun SettingsTabContent(
                         border = BorderStroke(1.dp, spec.scheme.outline),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            LanguageFlag(currentLang.code)
                             Text(
                                 currentLang.code.uppercase(Locale.ROOT),
                                 style = MaterialTheme.typography.labelSmall,
@@ -1500,7 +1504,7 @@ private fun SettingsTabContent(
                     OutlinedTextField(
                         value = langQuery,
                         onValueChange = { langQuery = it },
-                        placeholder = { Text(str.searchHint) },
+                        placeholder = { Text(str.searchLanguageHint) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -1526,25 +1530,18 @@ private fun SettingsTabContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = spec.scheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, spec.scheme.outline),
-                                ) {
-                                    Text(
-                                        text = option.code.uppercase(Locale.ROOT),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                    )
-                                }
+                                LanguageFlag(option.code)
                                 Text(
                                     text = option.nativeName,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = option.code.uppercase(Locale.ROOT),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 if (selected) {
                                     Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -1734,7 +1731,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.28" }}",
+                            text = "v${version.ifBlank { "0.4.29" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1858,6 +1855,14 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.29",
+                            "2026-12-30",
+                            listOf(
+                                "Добавлены цветные векторные флаги для всех 24 языков и исправлена подсказка поиска языка.",
+                                "Длинные имена торрент-файлов теперь сокращаются в середине с сохранением расширения, а на ПК исправлены палитра команд, отступы, QR-код в отдельном окне, Граббер и экспорт.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.28",
                             "2026-12-30",
                             listOf(
@@ -1942,6 +1947,14 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.29",
+                            "2026-12-30",
+                            listOf(
+                                "Added colored vector flags for all 24 languages and fixed the language picker search hint.",
+                                "Long torrent file names now keep extensions visible via middle ellipsis, alongside desktop fixes for Command Palette, Site Grabber, detached QR code, About/Update layout, and export filters.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.28",
                             "2026-12-30",
@@ -2475,11 +2488,10 @@ private fun AddDownloadDialog(
                                                     },
                                                     modifier = Modifier.size(20.dp),
                                                 )
-                                                Text(
+                                                MiddleEllipsisFileName(
                                                     text = tf.path,
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                     modifier = Modifier.weight(1f),
                                                 )
                                                 Text(
@@ -3118,12 +3130,11 @@ private fun DetailBottomSheet(
                                                 },
                                                 modifier = Modifier.size(22.dp),
                                             )
-                                            Text(
+                                            MiddleEllipsisFileName(
                                                 text = tf.path,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontWeight = FontWeight.Medium,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f),
                                             )
                                             Text(
@@ -3517,3 +3528,57 @@ private fun fetchRemoteChangelogEntries(isRu: Boolean): List<Triple<String, Stri
         conn.disconnect()
     }
 }.getOrDefault(emptyList())
+
+@Composable
+private fun MiddleEllipsisFileName(
+    text: String,
+    style: TextStyle,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    val effectiveStyle = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
+    BoxWithConstraints(modifier = modifier) {
+        val maxPx = constraints.maxWidth
+        val display = remember(text, maxPx, effectiveStyle) {
+            if (maxPx <= 0 || text.isEmpty()) {
+                text
+            } else if (measurer.measure(text, effectiveStyle, maxLines = 1).size.width <= maxPx) {
+                text
+            } else {
+                val dot = text.lastIndexOf('.')
+                val extLen = if (dot > 0 && text.length - dot <= 12) text.length - dot else 0
+                val tailTarget = (extLen + 5).coerceAtLeast(10).coerceAtMost((text.length / 2).coerceAtLeast(extLen))
+                val tail = if (tailTarget < text.length) text.substring(text.length - tailTarget) else text
+                var lo = 1
+                var hi = (text.length - tailTarget - 1).coerceAtLeast(1)
+                var best = text
+                while (lo <= hi) {
+                    val mid = (lo + hi) / 2
+                    val cand = text.substring(0, mid) + "..." + tail
+                    val w = measurer.measure(cand, effectiveStyle, maxLines = 1).size.width
+                    if (w <= maxPx) {
+                        best = cand
+                        lo = mid + 1
+                    } else {
+                        hi = mid - 1
+                    }
+                }
+                if (best == text && text.length > 6) {
+                    text.take(4) + "..." + tail.takeLast(6.coerceAtMost(tail.length))
+                } else {
+                    best
+                }
+            }
+        }
+        Text(
+            text = display,
+            style = effectiveStyle,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
+    }
+}

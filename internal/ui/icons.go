@@ -492,4 +492,24 @@ var (
 			gfx.MoveTo(4, 17), gfx.LineTo(4, 20), gfx.LineTo(20, 20), gfx.LineTo(20, 17),
 		},
 	}
+
+	iconChevronDown = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  2,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(6, 9), gfx.LineTo(12, 15), gfx.LineTo(18, 9),
+		},
+	}
+
+	iconCheck = gfx.Icon{
+		ViewBox: 24,
+		Stroke:  2.2,
+		Cap:     gfx.CapRound,
+		Join:    gfx.JoinRound,
+		Commands: []gfx.PathCommand{
+			gfx.MoveTo(5, 13), gfx.LineTo(9.5, 17.5), gfx.LineTo(19, 7),
+		},
+	}
 )

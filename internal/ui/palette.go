@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/vivaui/viva/gfx"
 	vivaui "github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/alert"
 	"github.com/vivaui/viva/ui/command"
@@ -87,7 +88,8 @@ func (m *Model) rebuildPalette(query string) {
 	cmd.Options = command.Options{
 		Placeholder: t.CmdPaletteHint,
 		Hint:        t.CmdPaletteEmpty,
-	}
+		Layer:       24,
+	}.Dialog()
 	m.Palette.Entries = m.Palette.Entries[:0]
 
 	addEntry := func(group, label, shortcut string, act func()) {
@@ -175,12 +177,18 @@ func (m *Model) rebuildPalette(query string) {
 	}
 
 	lastGroup := ""
+	itemIdx := 0
 	for _, e := range m.Palette.Entries {
 		if e.Group != lastGroup {
 			cmd.Group(e.Group)
 			lastGroup = e.Group
 		}
-		cmd.Item(e.Label, e.Shortcut)
+		cmd.Results = append(cmd.Results, command.Result{
+			ID:       gfx.Item(itemIdx + 100),
+			Label:    e.Label,
+			Shortcut: e.Shortcut,
+		})
+		itemIdx++
 	}
 	if len(m.Palette.Entries) == 0 {
 		cmd.Empty(t.CmdPaletteEmpty)
@@ -194,11 +202,13 @@ func (m *Model) paintPaletteModal() {
 	t := m.T()
 	w := min(float32(560), max(vivaui.PageBounds().Width-32, 340))
 	h := min(float32(430), max(vivaui.PageBounds().Height-64, 260))
+	bodyH := max(h-92, 200)
 
 	vivaui.Modal(&m.Palette.Open, t.CmdPaletteTitle, vivaui.ModalSpec{
-		Width:  w,
-		Height: h,
+		Width:        w,
+		Height:       h,
+		InitialFocus: m.Palette.Cmd.InputID(),
 	}, func() {
-		m.Palette.Cmd.View(t.CmdPaletteTitle).Fill()
+		m.Palette.Cmd.View(t.CmdPaletteTitle).FillWidth().Height(bodyH)
 	}, nil)
 }

@@ -346,10 +346,15 @@ type Strings struct {
 	GrabRunProject         string
 	GrabErrNoSelection     string
 	GrabCatAll             string
+	GrabCatMusic           string
 	GrabCatImages          string
 	GrabCatDocs            string
 	GrabCatPrograms        string
 	GrabCatArchives        string
+	GrabIntroTitle         string
+	GrabStepGuide          string
+	GrabAdvancedOpts       string
+	GrabNoFilesFound       string
 	CtxUnpackNow           string
 	CtxScanNow             string
 	CtxMoveFolder          string

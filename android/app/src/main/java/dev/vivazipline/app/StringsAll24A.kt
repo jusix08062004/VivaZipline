@@ -126,6 +126,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Toifa jildlariga avto-guruhlash",
         autoUnpackLabel = "Arxivlarni avtomatik ochish",
         cloudFolderFmt = "%s jildi • %d fayl",
+        searchLanguageHint = "Tilni qidirish...",
     ),
     "tk" to MobileStrings(
         rtl = false,
@@ -252,6 +253,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Kategoriýa bukjalaryna awto-toparlamak",
         autoUnpackLabel = "Arhiwleri awtomatik açmak",
         cloudFolderFmt = "%s bukjasy • %d faýl",
+        searchLanguageHint = "Dil gözle...",
     ),
     "tt" to MobileStrings(
         rtl = false,
@@ -378,6 +380,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Категория папкаларына авто-төркемләү",
         autoUnpackLabel = "Архивларны автоматик ачу",
         cloudFolderFmt = "%s папкасы • %d файл",
+        searchLanguageHint = "Тел эзләү...",
     ),
     "kk" to MobileStrings(
         rtl = false,
@@ -504,6 +507,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Санат қапшықтарына авто-топтау",
         autoUnpackLabel = "Мұрағаттарды автоматты ашу",
         cloudFolderFmt = "%s қапшығы • %d файл",
+        searchLanguageHint = "Тілді іздеу...",
     ),
     "ky" to MobileStrings(
         rtl = false,
@@ -630,6 +634,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Категория папкаларына авто-топтоо",
         autoUnpackLabel = "Архивдерди автоматтык ачуу",
         cloudFolderFmt = "%s папкасы • %d файл",
+        searchLanguageHint = "Тил издөө...",
     ),
     "az" to MobileStrings(
         rtl = false,
@@ -756,6 +761,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Kateqoriya qovluqlarına avto-qruplaşdır",
         autoUnpackLabel = "Bitmiş arxivləri avtomatik aç",
         cloudFolderFmt = "%s qovluğu • %d fayl",
+        searchLanguageHint = "Dil axtar...",
     ),
     "tr" to MobileStrings(
         rtl = false,
@@ -882,6 +888,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Dosyaları kategori klasörlerine grupla",
         autoUnpackLabel = "Biten arşivleri otomatik çıkar",
         cloudFolderFmt = "%s klasörü • %d dosya",
+        searchLanguageHint = "Dil ara...",
     ),
     "uk" to MobileStrings(
         rtl = false,
@@ -1008,6 +1015,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Автогрупування за теками категорій",
         autoUnpackLabel = "Автоматично розпаковувати архіви",
         cloudFolderFmt = "Хмарна тека (%s) • %d файлів",
+        searchLanguageHint = "Пошук мови...",
     ),
     "be" to MobileStrings(
         rtl = false,
@@ -1134,6 +1142,7 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Аўтагрупоўка па папках катэгорый",
         autoUnpackLabel = "Аўтаматычна распакоўваць архівы",
         cloudFolderFmt = "Воблачная папка (%s) • %d файлаў",
+        searchLanguageHint = "Пошук мовы...",
     ),
     "de" to MobileStrings(
         rtl = false,
@@ -1260,5 +1269,6 @@ internal fun stringsGroupA(): Map<String, MobileStrings> = mapOf(
         autoGroupLabel = "Nach Kategorieordnern automatisch gruppieren",
         autoUnpackLabel = "Fertige Archive automatisch entpacken",
         cloudFolderFmt = "%s Ordner • %d Dateien",
+        searchLanguageHint = "Sprache suchen...",
     ),
 )
