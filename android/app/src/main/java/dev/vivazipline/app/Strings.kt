@@ -161,6 +161,12 @@ data class MobileStrings(
     val autoUnpackLabel: String = "Auto-extract completed archives",
     val cloudFolderFmt: String = "%s folder • %d files",
     val searchLanguageHint: String = "Search language...",
+    val scanQrTitle: String = "Scan QR Code",
+    val scanQrHint: String = "Point your camera at a QR code from VivaZipline Desktop or any download link",
+    val scanQrPermission: String = "Camera permission is required to scan QR codes directly, or you can pick a QR image from your gallery.",
+    val scanQrGrant: String = "Allow camera",
+    val scanQrFromImage: String = "From gallery",
+    val scanQrNotFound: String = "No QR code found in the selected image",
 )
 
 private val baseEnglish = MobileStrings(
@@ -365,6 +371,12 @@ private val packs: Map<String, MobileStrings> = mapOf(
         autoUnpackLabel = "Автоматически распаковывать архивы",
         cloudFolderFmt = "Облачная папка (%s) • %d файлов",
         searchLanguageHint = "Поиск языка...",
+        scanQrTitle = "Сканер QR-кода",
+        scanQrHint = "Наведите камеру на QR-код из VivaZipline на ПК или любую ссылку",
+        scanQrPermission = "Для сканирования QR-кода требуется доступ к камере, либо выберите изображение из галереи.",
+        scanQrGrant = "Разрешить камеру",
+        scanQrFromImage = "Из галереи",
+        scanQrNotFound = "QR-код не найден на выбранном изображении",
     ),
 ) + stringsGroupA() + stringsGroupB()
 

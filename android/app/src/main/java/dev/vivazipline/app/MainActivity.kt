@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -270,6 +271,7 @@ private fun VivaZiplineMobileApp(
     var addInitialUrl by remember { mutableStateOf("") }
     var addInitialName by remember { mutableStateOf("") }
     var addInitialTorrent by remember { mutableStateOf("") }
+    var scannerOpen by remember { mutableStateOf(false) }
 
     var selectedDetailId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<DownloadItem?>(null) }
@@ -449,6 +451,12 @@ private fun VivaZiplineMobileApp(
                                     }
                                 }
                                 if (activeTab == MainTab.DOWNLOADS) {
+                                    IconButton(
+                                        onClick = { scannerOpen = true },
+                                        modifier = Modifier.size(36.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = str.scanQrTitle, modifier = Modifier.size(20.dp))
+                                    }
                                     IconButton(
                                         onClick = { showSearch = !showSearch },
                                         modifier = Modifier.size(36.dp),
@@ -682,6 +690,7 @@ private fun VivaZiplineMobileApp(
                     initialTorrent = addInitialTorrent,
                     defaultConns = settings.conns.coerceIn(1, 32),
                     queues = snap.queues,
+                    onScanQr = { scannerOpen = true },
                     onDismiss = { addOpen = false },
                     onSubmit = { url, torrent, name, queueId, conns, variant, startNow, selectFiles, seq, ends, isCloudFolder ->
                         scope.launch(Dispatchers.IO) {
@@ -706,6 +715,23 @@ private fun VivaZiplineMobileApp(
                                     activeTab = MainTab.DOWNLOADS
                                 }
                             }
+                        }
+                    },
+                )
+            }
+
+            if (scannerOpen) {
+                QrScannerDialog(
+                    str = str,
+                    onDismiss = { scannerOpen = false },
+                    onScanned = { scanned ->
+                        scannerOpen = false
+                        val trimmed = scanned.trim()
+                        if (trimmed.isNotBlank()) {
+                            addInitialUrl = trimmed
+                            addInitialName = ""
+                            addInitialTorrent = ""
+                            addOpen = true
                         }
                     },
                 )
@@ -1731,7 +1757,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.29" }}",
+                            text = "v${version.ifBlank { "0.4.30" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1855,6 +1881,14 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.30",
+                            "2026-12-30",
+                            listOf(
+                                "Добавлен встроенный сканер QR-кода (камера с фонариком + выбор из галереи) для мгновенной загрузки ссылок с ПК.",
+                                "Установлены официальные флаги 4:3 из flag-icons для всех 24 языков и исправлена Палитра команд (Ctrl+K) на ПК.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.29",
                             "2026-12-30",
                             listOf(
@@ -1947,6 +1981,14 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.30",
+                            "2026-12-30",
+                            listOf(
+                                "Added a built-in QR Code Scanner (live camera with torch + gallery image scan) for instant link transfer from PC.",
+                                "Upgraded all 24 language flags using lipis/flag-icons and fixed the Desktop Command Palette (Ctrl+K).",
+                            ),
+                        ),
                         Triple(
                             "v0.4.29",
                             "2026-12-30",
@@ -2147,6 +2189,7 @@ private fun AddDownloadDialog(
     initialTorrent: String,
     defaultConns: Int,
     queues: List<QueueItem>,
+    onScanQr: () -> Unit,
     onDismiss: () -> Unit,
     onSubmit: (url: String, torrent: String, name: String, queueId: String, conns: Int, variant: Int, startNow: Boolean, selectFiles: List<Int>?, seq: Boolean, ends: Boolean, isCloudFolder: Boolean) -> Unit,
 ) {
@@ -2188,11 +2231,24 @@ private fun AddDownloadDialog(
 
     LaunchedEffect(initialUrl) {
         val u = initialUrl.trim()
-        if (u.startsWith("magnet:", ignoreCase = true) || u.endsWith(".torrent", ignoreCase = true)) {
+        if (u.startsWith("http://", ignoreCase = true) ||
+            u.startsWith("https://", ignoreCase = true) ||
+            u.startsWith("ftp://", ignoreCase = true) ||
+            u.startsWith("magnet:", ignoreCase = true) ||
+            u.endsWith(".torrent", ignoreCase = true)
+        ) {
             probing = true
             val res = withContext(Dispatchers.IO) { ZiplineEngine.probe(u) }
             probing = false
             probeRes = res
+            cloudFolder = res.cloud
+            skippedCloud = emptySet()
+            if (res.name.isNotBlank() && name.isBlank()) {
+                name = res.name
+            }
+            if (res.variants.isNotEmpty()) {
+                selectedVariant = 0
+            }
             res.torrent?.let { applyTorrentMetadata(it) }
         }
     }
@@ -2258,6 +2314,11 @@ private fun AddDownloadDialog(
                         }
                     },
                     label = { Text(str.urlHint) },
+                    trailingIcon = {
+                        IconButton(onClick = onScanQr) {
+                            Icon(Icons.Rounded.QrCodeScanner, contentDescription = str.scanQrTitle)
+                        }
+                    },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),

@@ -283,10 +283,7 @@ func (m *Model) paintSettingsModal() {
 										Cursor:   gfx.PointerCursorHand,
 									})
 								langBtn.Children(func() {
-									code := curLang.Code
-									vivaui.Slot().Size(24, 16).Shrink(0).Draw(func(d *vivaui.DrawContext) {
-										paintLangFlagSlot(d, code)
-									})
+									paintLangFlagBadge(curLang.Code)
 									vivaui.Text(curLang.NativeName).FontSize(12).Color(theme.Foreground).Grow(1).Ellipsis()
 									vivaui.Icon(iconChevronDown).Size(14, 14).Shrink(0).Color(theme.MutedForeground)
 								})
@@ -324,10 +321,7 @@ func (m *Model) paintSettingsModal() {
 													Cursor:   gfx.PointerCursorHand,
 												})
 											optRow.Children(func() {
-												code := info.Code
-												vivaui.Slot().Size(24, 16).Shrink(0).Draw(func(d *vivaui.DrawContext) {
-													paintLangFlagSlot(d, code)
-												})
+												paintLangFlagBadge(info.Code)
 												vivaui.Text(info.NativeName).FontSize(12).Color(rowFg).Grow(1).Ellipsis()
 												vivaui.Text(info.ShortCode).FontSize(10).Mono().Muted().Shrink(0)
 												if selected {

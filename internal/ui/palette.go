@@ -7,7 +7,6 @@ import (
 	"github.com/vivaui/viva/gfx"
 	vivaui "github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/alert"
-	"github.com/vivaui/viva/ui/command"
 	"github.com/vivaui/viva/ui/inputnumber"
 	"github.com/vivaui/viva/ui/inputtag"
 	"github.com/vivaui/viva/ui/popconfirm"
@@ -55,44 +54,34 @@ func (m *Model) initExtraControls() {
 			return ""
 		},
 	}
-
-	m.Palette.Cmd = command.State{
-		Filter: func(query string) {
-			m.rebuildPalette(query)
-		},
-		Choose: func(idx int) {
-			if idx >= 0 && idx < len(m.Palette.Entries) {
-				act := m.Palette.Entries[idx].Action
-				m.Palette.Open = false
-				if act != nil {
-					vivaui.After(act)
-				}
-			}
-		},
-	}
 }
 
 // OpenPalette opens the Command Palette (Ctrl+K / Cmd+K) populated with actions, profiles, and downloads.
 func (m *Model) OpenPalette() {
 	m.Palette.Open = true
-	m.Palette.Cmd.Query = ""
-	m.Palette.Cmd.Selected = 0
+	m.Palette.Query = ""
+	m.Palette.lastQuery = ""
+	m.Palette.Selected = 0
 	m.rebuildPalette("")
+}
+
+func (m *Model) runPaletteEntry(idx int) {
+	if idx < 0 || idx >= len(m.Palette.Entries) {
+		return
+	}
+	act := m.Palette.Entries[idx].Action
+	m.Palette.Open = false
+	if act != nil {
+		vivaui.After(act)
+	}
 }
 
 func (m *Model) rebuildPalette(query string) {
 	t := m.T()
 	q := strings.ToLower(strings.TrimSpace(query))
-	cmd := &m.Palette.Cmd
-	cmd.Clear()
-	cmd.Options = command.Options{
-		Placeholder: t.CmdPaletteHint,
-		Hint:        t.CmdPaletteEmpty,
-		Layer:       24,
-	}.Dialog()
 	m.Palette.Entries = m.Palette.Entries[:0]
 
-	addEntry := func(group, label, shortcut string, act func()) {
+	addEntry := func(group, label, shortcut string, icon gfx.Icon, act func()) {
 		if q != "" && !strings.Contains(strings.ToLower(label), q) && !strings.Contains(strings.ToLower(group), q) {
 			return
 		}
@@ -100,32 +89,33 @@ func (m *Model) rebuildPalette(query string) {
 			Group:    group,
 			Label:    label,
 			Shortcut: shortcut,
+			Icon:     icon,
 			Action:   act,
 		})
 	}
 
-	addEntry(t.CmdGroupActions, t.AddLink, shortcutLabel("N"), func() { m.OpenAddModal("", "", "") })
-	addEntry(t.CmdGroupActions, t.AddPickTorrent, "", func() { m.pickTorrentFile() })
-	addEntry(t.CmdGroupActions, t.GrabSiteTitle, "", func() { m.OpenGrabModal("") })
-	addEntry(t.CmdGroupActions, t.CtxImport, "", func() { m.importLinksDialog() })
-	addEntry(t.CmdGroupActions, t.CtxExportJSON, "", func() { m.exportDownloadsDialog("json") })
-	addEntry(t.CmdGroupActions, t.CtxExportLinks, "", func() { m.exportDownloadsDialog("txt") })
-	addEntry(t.CmdGroupActions, t.CtxResumeAll, "", func() {
+	addEntry(t.CmdGroupActions, t.AddLink, shortcutLabel("N"), iconPlus, func() { m.OpenAddModal("", "", "") })
+	addEntry(t.CmdGroupActions, t.AddPickTorrent, "", iconLayers, func() { m.pickTorrentFile() })
+	addEntry(t.CmdGroupActions, t.GrabSiteTitle, "", iconGlobe, func() { m.OpenGrabModal("") })
+	addEntry(t.CmdGroupActions, t.CtxImport, "", iconDownload, func() { m.importLinksDialog() })
+	addEntry(t.CmdGroupActions, t.CtxExportJSON, "", iconArchive, func() { m.exportDownloadsDialog("json") })
+	addEntry(t.CmdGroupActions, t.CtxExportLinks, "", iconLink, func() { m.exportDownloadsDialog("txt") })
+	addEntry(t.CmdGroupActions, t.CtxResumeAll, "", iconPlay, func() {
 		if m.Manager != nil {
 			go m.Manager.ResumeAll()
 		}
 	})
-	addEntry(t.CmdGroupActions, t.CtxPauseAll, "", func() {
+	addEntry(t.CmdGroupActions, t.CtxPauseAll, "", iconPause, func() {
 		if m.Manager != nil {
 			go m.Manager.PauseAll()
 		}
 	})
-	addEntry(t.CmdGroupActions, t.QueueStartAll, "", func() {
+	addEntry(t.CmdGroupActions, t.QueueStartAll, "", iconClock, func() {
 		if m.Manager != nil {
 			go m.Manager.StartAllQueues()
 		}
 	})
-	addEntry(t.CmdGroupActions, t.CtxClearCompleted, "", func() {
+	addEntry(t.CmdGroupActions, t.CtxClearCompleted, "", iconCheckCircle, func() {
 		if m.Manager != nil {
 			n := m.Manager.ClearCompleted()
 			m.RefreshFromSnapshot(m.Manager.Snapshot(nil))
@@ -135,23 +125,25 @@ func (m *Model) rebuildPalette(query string) {
 		}
 	})
 	themeToggleLbl := t.ThemeDark
+	themeIcon := iconMoon
 	if m.Dark {
 		themeToggleLbl = t.ThemeLight
+		themeIcon = iconSun
 	}
-	addEntry(t.CmdGroupActions, themeToggleLbl, "", func() { m.ToggleTheme() })
-	addEntry(t.CmdGroupActions, t.Settings, shortcutLabel(","), func() { m.OpenSettingsModal(0) })
-	addEntry(t.CmdGroupActions, t.CheckUpdates, "", func() { m.TriggerUpdateCheck(); m.UpdateModalOpen = true })
-	addEntry(t.CmdGroupActions, t.AboutTitle, "F1", func() { m.OpenAboutModal() })
+	addEntry(t.CmdGroupActions, themeToggleLbl, "", themeIcon, func() { m.ToggleTheme() })
+	addEntry(t.CmdGroupActions, t.Settings, shortcutLabel(","), iconSettings, func() { m.OpenSettingsModal(0) })
+	addEntry(t.CmdGroupActions, t.CheckUpdates, "", iconRefresh, func() { m.TriggerUpdateCheck(); m.UpdateModalOpen = true })
+	addEntry(t.CmdGroupActions, t.AboutTitle, "F1", iconInfo, func() { m.OpenAboutModal() })
 
 	if m.Manager != nil {
 		st := m.Manager.SettingsSnapshot()
-		addEntry(t.CmdGroupProfiles, t.ProfileHeader+": "+t.ProfileAuto, "", func() { m.setProfilePref("") })
+		addEntry(t.CmdGroupProfiles, t.ProfileHeader+": "+t.ProfileAuto, "", iconActivity, func() { m.setProfilePref("") })
 		for _, p := range st.Traffic.Profiles {
 			pid, pname := p.ID, p.Name
 			if pid == "" || pname == "" {
 				continue
 			}
-			addEntry(t.CmdGroupProfiles, t.ProfileHeader+": "+pname, "", func() { m.setProfilePref(pid) })
+			addEntry(t.CmdGroupProfiles, t.ProfileHeader+": "+pname, "", iconActivity, func() { m.setProfilePref(pid) })
 		}
 	}
 
@@ -168,30 +160,15 @@ func (m *Model) rebuildPalette(query string) {
 			continue
 		}
 		limit++
-		addEntry(t.CmdGroupDownloads, name, r.StatusText, func() {
+		addEntry(t.CmdGroupDownloads, name, r.StatusText, iconDownload, func() {
 			m.SelectedID = id
 			m.DetailOpen = true
 			m.ApplyFilter()
 			m.refreshDetailTorrent()
 		})
 	}
-
-	lastGroup := ""
-	itemIdx := 0
-	for _, e := range m.Palette.Entries {
-		if e.Group != lastGroup {
-			cmd.Group(e.Group)
-			lastGroup = e.Group
-		}
-		cmd.Results = append(cmd.Results, command.Result{
-			ID:       gfx.Item(itemIdx + 100),
-			Label:    e.Label,
-			Shortcut: e.Shortcut,
-		})
-		itemIdx++
-	}
-	if len(m.Palette.Entries) == 0 {
-		cmd.Empty(t.CmdPaletteEmpty)
+	if m.Palette.Selected >= len(m.Palette.Entries) {
+		m.Palette.Selected = 0
 	}
 }
 
@@ -200,15 +177,126 @@ func (m *Model) paintPaletteModal() {
 		return
 	}
 	t := m.T()
+	theme := vivaui.PageTheme()
 	w := min(float32(560), max(vivaui.PageBounds().Width-32, 340))
-	h := min(float32(430), max(vivaui.PageBounds().Height-64, 260))
-	bodyH := max(h-92, 200)
+	h := min(float32(460), max(vivaui.PageBounds().Height-64, 280))
+
+	if m.Palette.Query != m.Palette.lastQuery {
+		m.Palette.lastQuery = m.Palette.Query
+		m.Palette.Selected = 0
+		m.rebuildPalette(m.Palette.Query)
+	}
+
+	n := len(m.Palette.Entries)
+	if n > 0 {
+		if vivaui.Shortcut(0, "down") {
+			m.Palette.Selected = (m.Palette.Selected + 1) % n
+		}
+		if vivaui.Shortcut(0, "up") {
+			m.Palette.Selected = (m.Palette.Selected - 1 + n) % n
+		}
+		if vivaui.Shortcut(0, "enter") {
+			m.runPaletteEntry(m.Palette.Selected)
+			return
+		}
+	}
 
 	vivaui.Modal(&m.Palette.Open, t.CmdPaletteTitle, vivaui.ModalSpec{
-		Width:        w,
-		Height:       h,
-		InitialFocus: m.Palette.Cmd.InputID(),
+		Width:  w,
+		Height: h,
 	}, func() {
-		m.Palette.Cmd.View(t.CmdPaletteTitle).FillWidth().Height(bodyH)
+		vivaui.Column().Fill().Gap(10).Children(func() {
+			field := vivaui.TextField(&m.Palette.Query, t.CmdPaletteTitle, t.CmdPaletteHint).
+				Icon(iconSearch).
+				AutoFocus().
+				FillWidth()
+			if field.Submitted() && len(m.Palette.Entries) > 0 {
+				m.runPaletteEntry(m.Palette.Selected)
+				return
+			}
+
+			vivaui.Scroll().
+				Scrollbars().
+				Basis(0).
+				Grow(1).
+				FillWidth().
+				Radius(8).
+				Background(theme.Background).
+				Border(1, theme.Border).
+				Pad(6).
+				Gap(2).
+				Children(func() {
+					if len(m.Palette.Entries) == 0 {
+						vivaui.Column().Fill().Center().PadY(24).Children(func() {
+							vivaui.Text(t.CmdPaletteEmpty).FontSize(13).Muted()
+						})
+						return
+					}
+
+					lastGroup := ""
+					for idx, e := range m.Palette.Entries {
+						idx := idx
+						e := e
+						if e.Group != lastGroup {
+							if lastGroup != "" {
+								vivaui.Divider().MarginY(3)
+							}
+							vivaui.Text(e.Group).
+								FontSize(11).
+								Bold().
+								Muted().
+								PadX(8).
+								PadY(4)
+							lastGroup = e.Group
+						}
+
+						selected := idx == m.Palette.Selected
+						rowBg := gfx.Color{}
+						rowFg := theme.Foreground
+						iconCol := theme.MutedForeground
+						if selected {
+							rowBg = theme.Accent
+							rowFg = theme.AccentForeground
+							iconCol = theme.Primary
+						}
+						vivaui.KeyInt(idx)
+						row := vivaui.Row().
+							FillWidth().
+							Height(34).
+							PadX(8).
+							Gap(8).
+							Radius(theme.Metrics.RadiusControl).
+							Background(rowBg).
+							Items(vivaui.Center).
+							Transition().
+							Hover(vivaui.Look{}.Background(theme.Hover)).
+							Pressed(vivaui.Look{}.Background(theme.Muted)).
+							Focus(vivaui.Look{}.Ring(2, theme.Ring)).
+							HitWith(vivaui.ID(), e.Label, gfx.HitOptions{
+								Role:     gfx.RoleOption,
+								Selected: selected,
+								Cursor:   gfx.PointerCursorHand,
+							})
+						row.Children(func() {
+							vivaui.Icon(e.Icon).Size(15, 15).Shrink(0).Color(iconCol)
+							vivaui.Text(e.Label).FontSize(13).Color(rowFg).Grow(1).Ellipsis()
+							if e.Shortcut != "" {
+								vivaui.Text(e.Shortcut).
+									FontSize(11).
+									Mono().
+									Muted().
+									Background(theme.Muted).
+									Radius(4).
+									PadX(6).
+									PadY(2).
+									Shrink(0)
+							}
+						})
+						if row.Clicked() {
+							m.runPaletteEntry(idx)
+						}
+					}
+				})
+		})
 	}, nil)
 }

@@ -1847,25 +1847,36 @@ func TestCommandPaletteGrabberAndCloudFolderModals(t *testing.T) {
 	}
 	defer driver.Close()
 
-	// 1. Command Palette opens with Ctrl+K / OpenPalette, paints above the Dialog surface (Layer >= 20), and lays out cleanly.
+	// 1. Command Palette opens with Ctrl+K / OpenPalette, renders interactive items on dialog layer, filters & executes on click.
 	m.OpenPalette()
 	m.Invalidator.Invalidate()
 	_ = driver.Pump()
 	if !m.Palette.Open || len(m.Palette.Entries) < 5 {
 		t.Fatalf("expected Command Palette open with populated entries, got open=%v count=%d", m.Palette.Open, len(m.Palette.Entries))
 	}
-	cmdItemHit := false
+	var cmdItemHit gfx.Hit
 	for _, h := range driver.Snapshot().Hits {
-		if h.Label == m.T().AddLink && h.Layer >= 20 {
-			cmdItemHit = true
-			break
+		if !h.IsLabel && h.Label == m.T().AddLink && h.Layer >= 2 {
+			cmdItemHit = h
 		}
 	}
-	if !cmdItemHit {
-		t.Fatal("expected Command Palette item hit on overlay Layer >= 20 above dialog surface")
+	if cmdItemHit.ID.IsZero() {
+		t.Fatal("expected Command Palette interactive item hit inside dialog layer")
 	}
 	assertLayoutClean(t, driver, "command-palette-modal")
-	m.Palette.Open = false
+	if err := driver.Click(cmdItemHit.Bounds.X+cmdItemHit.Bounds.Width/2, cmdItemHit.Bounds.Y+cmdItemHit.Bounds.Height/2); err != nil {
+		t.Fatal(err)
+	}
+	_ = driver.Pump()
+	if m.Palette.Open {
+		t.Fatal("expected Command Palette to close after clicking an action")
+	}
+	if !m.Add.Open {
+		t.Fatal("expected clicking AddLink in Command Palette to open Add Download modal")
+	}
+	m.Add.Open = false
+	m.Invalidator.Invalidate()
+	_ = driver.Pump()
 
 	// 1b. Sidebar bottom Settings & Grabber buttons share equal height (34px), min width >= 244, and no About button in sidebar.
 	var settingsH, grabH float32

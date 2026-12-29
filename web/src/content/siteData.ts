@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.29";
+export const APP_VERSION = "0.4.30";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,26 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.30",
+    date: "2026-12-30",
+    sections: [
+      {
+        headingEn: "Official Flag Icons, Working Command Palette & Android QR Scanner",
+        headingRu: "Флаги языков из flag-icons, Палитра команд и QR-сканер для Android",
+        itemsEn: [
+          "Added crisp 4:3 country flag graphics from lipis/flag-icons across all 24 UI languages on Desktop and Android.",
+          "Rebuilt Desktop Command Palette (Ctrl+K) so clicking commands, live search typing, and arrow/Enter selection all work reliably.",
+          "Added built-in QR Code Scanner to the Android app (CameraX live scanner with flashlight toggle + gallery image scan) for seamless link transfer.",
+        ],
+        itemsRu: [
+          "Добавлены чёткие флаги 4:3 из репозитория lipis/flag-icons для всех 24 языков на ПК и Android.",
+          "Исправлена работа Палитры команд (Ctrl+K) на ПК: мгновенный фокус поиска, фильтрация, клики и управление с клавиатуры.",
+          "Добавлен встроенный сканер QR-кода на Android (камера с фонариком и распознавание с фото из галереи).",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.29",
     date: "2026-12-30",

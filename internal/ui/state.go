@@ -16,7 +16,6 @@ import (
 	vivaui "github.com/vivaui/viva/ui"
 	"github.com/vivaui/viva/ui/alert"
 	"github.com/vivaui/viva/ui/chart"
-	"github.com/vivaui/viva/ui/command"
 	"github.com/vivaui/viva/ui/descriptions"
 	"github.com/vivaui/viva/ui/inputnumber"
 	"github.com/vivaui/viva/ui/inputtag"
@@ -173,14 +172,17 @@ type PaletteEntry struct {
 	Group    string
 	Label    string
 	Shortcut string
+	Icon     gfx.Icon
 	Action   func()
 }
 
 // PaletteState holds Command Palette state across paints.
 type PaletteState struct {
-	Open    bool
-	Cmd     command.State
-	Entries []PaletteEntry
+	Open      bool
+	Query     string
+	lastQuery string
+	Selected  int
+	Entries   []PaletteEntry
 }
 
 // GrabDialogState holds state for the Site Grabber & Browser Page Links modal.

@@ -430,6 +430,15 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.30",
+				Date:    "2026-12-30",
+				Items: []string{
+					"Добавлены официальные флаги 4:3 из flag-icons для всех 24 языков на ПК и Android.",
+					"Полностью переработана и исправлена работа Палитры команд (Ctrl+K) — моментальный поиск, навигация стрелками, Enter и клики по строкам.",
+					"В приложение Android добавлен встроенный сканер QR-кода (через камеру с фонариком или из галереи) для быстрого перехвата ссылок.",
+				},
+			},
+			{
 				Version: "v0.4.29",
 				Date:    "2026-12-30",
 				Items: []string{
@@ -529,6 +538,15 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.30",
+			Date:    "2026-12-30",
+			Items: []string{
+				"Upgraded all 24 language flags on Desktop and Android using official 4:3 SVGs from lipis/flag-icons.",
+				"Rebuilt the Command Palette (Ctrl+K) for instant auto-focus, live filtering, keyboard navigation, and working click activation.",
+				"Added an in-app QR Code Scanner to Android (camera viewfinder with flashlight + gallery QR decoding) for one-tap link transfer.",
+			},
+		},
 		{
 			Version: "v0.4.29",
 			Date:    "2026-12-30",
