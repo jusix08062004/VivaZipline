@@ -133,3 +133,53 @@ func Java_dev_vivazipline_engine_NativeBridge_nativeUpdateSettingsJson(env *C.JN
 func Java_dev_vivazipline_engine_NativeBridge_nativeCheckUpdateJson(env *C.JNIEnv, cls C.jclass) C.jstring {
 	return goToJString(env, core.CheckUpdateJSON())
 }
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeReplaceUrlJson
+func Java_dev_vivazipline_engine_NativeBridge_nativeReplaceUrlJson(env *C.JNIEnv, cls C.jclass, id, newURL C.jstring) C.jstring {
+	return goToJString(env, core.ReplaceURLJSON(jstringToGo(env, id), jstringToGo(env, newURL)))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeRedownload
+func Java_dev_vivazipline_engine_NativeBridge_nativeRedownload(env *C.JNIEnv, cls C.jclass, id C.jstring) {
+	core.Redownload(jstringToGo(env, id))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeClearCompleted
+func Java_dev_vivazipline_engine_NativeBridge_nativeClearCompleted(env *C.JNIEnv, cls C.jclass) C.jint {
+	return C.jint(core.ClearCompleted())
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeClearHistory
+func Java_dev_vivazipline_engine_NativeBridge_nativeClearHistory(env *C.JNIEnv, cls C.jclass, withFiles C.jboolean) C.jint {
+	return C.jint(core.ClearHistory(withFiles != 0))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeToggleTorrentShareJson
+func Java_dev_vivazipline_engine_NativeBridge_nativeToggleTorrentShareJson(env *C.JNIEnv, cls C.jclass, id C.jstring, stop C.jboolean) C.jstring {
+	return goToJString(env, core.ToggleTorrentShareJSON(jstringToGo(env, id), stop != 0))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeUnpackNow
+func Java_dev_vivazipline_engine_NativeBridge_nativeUnpackNow(env *C.JNIEnv, cls C.jclass, id C.jstring) {
+	core.UnpackNow(jstringToGo(env, id))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeSetQueue
+func Java_dev_vivazipline_engine_NativeBridge_nativeSetQueue(env *C.JNIEnv, cls C.jclass, id, qid C.jstring) {
+	core.SetQueue(jstringToGo(env, id), jstringToGo(env, qid))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeStartQueue
+func Java_dev_vivazipline_engine_NativeBridge_nativeStartQueue(env *C.JNIEnv, cls C.jclass, qid C.jstring) {
+	core.StartQueue(jstringToGo(env, qid))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeStopQueue
+func Java_dev_vivazipline_engine_NativeBridge_nativeStopQueue(env *C.JNIEnv, cls C.jclass, qid C.jstring) {
+	core.StopQueue(jstringToGo(env, qid))
+}
+
+//export Java_dev_vivazipline_engine_NativeBridge_nativeEncodeQrJson
+func Java_dev_vivazipline_engine_NativeBridge_nativeEncodeQrJson(env *C.JNIEnv, cls C.jclass, text C.jstring) C.jstring {
+	return goToJString(env, core.EncodeQRJSON(jstringToGo(env, text)))
+}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"vivazipline/internal/engine"
+	"vivazipline/internal/qr"
 )
 
 var (
@@ -101,6 +102,7 @@ type DownloadItem struct {
 	Workers     int32               `json:"workers"`
 	Conns       int                 `json:"conns"`
 	Kind        string              `json:"kind,omitempty"`
+	Queue       string              `json:"queue,omitempty"`
 	Added       int64               `json:"added"`
 	Torrent     *engine.TorrentView `json:"torrent,omitempty"`
 }
@@ -111,6 +113,7 @@ type SnapshotPayload struct {
 	SpeedHistory []float32          `json:"speedHistory,omitempty"`
 	Downloads    []DownloadItem     `json:"downloads"`
 	Queues       []engine.QView     `json:"queues,omitempty"`
+	Profile      engine.ProfileView `json:"profile,omitempty"`
 	Update       *engine.UpdateView `json:"update,omitempty"`
 	ActiveCount  int                `json:"activeCount"`
 	DoneCount    int                `json:"doneCount"`
@@ -158,6 +161,7 @@ func SnapshotJSON() string {
 		SpeedHistory: engine.SpeedHistory(""),
 		Downloads:    make([]DownloadItem, 0, len(snap.Downloads)),
 		Queues:       snap.Queues,
+		Profile:      snap.Profile,
 		Update:       snap.Update,
 	}
 	for _, dl := range snap.Downloads {
@@ -184,6 +188,7 @@ func SnapshotJSON() string {
 			Workers:     dl.Workers,
 			Conns:       dl.Conns,
 			Kind:        dl.Kind,
+			Queue:       dl.Queue,
 			Added:       dl.Added.UnixMilli(),
 			Torrent:     dl.Torrent,
 		})
@@ -241,6 +246,7 @@ func DetailJSON(id string) string {
 			Workers:     dl.Workers,
 			Conns:       dl.Conns,
 			Kind:        dl.Kind,
+			Queue:       dl.Queue,
 			Added:       dl.Added.UnixMilli(),
 			Torrent:     tv,
 		}
@@ -275,6 +281,7 @@ type ProbePayload struct {
 	IsTorrent bool                     `json:"isTorrent"`
 	Variants  []engine.ProbeVariant    `json:"variants,omitempty"`
 	Torrent   *engine.TorrentProbeInfo `json:"torrent,omitempty"`
+	Cloud     *engine.CloudFolderProbe `json:"cloud,omitempty"`
 	Error     string                   `json:"error,omitempty"`
 }
 
@@ -302,6 +309,7 @@ func ProbeJSON(rawURL string) string {
 		IsTorrent: pr.IsTorrent,
 		Variants:  pr.Variants,
 		Torrent:   pr.Torrent,
+		Cloud:     pr.Cloud,
 		Error:     pr.Error,
 	})
 }
@@ -323,17 +331,19 @@ func ProbeTorrentFileJSON(filePath string) string {
 }
 
 type AddRequest struct {
-	URL         string            `json:"url"`
-	TorrentPath string            `json:"torrentPath,omitempty"`
-	Name        string            `json:"name,omitempty"`
-	Dir         string            `json:"dir,omitempty"`
-	Conns       int               `json:"conns,omitempty"`
-	Variant     int               `json:"variant,omitempty"`
-	Start       bool              `json:"start"`
-	Headers     map[string]string `json:"headers,omitempty"`
-	Select      []int             `json:"select,omitempty"`
-	Seq         bool              `json:"seq,omitempty"`
-	Ends        bool              `json:"ends,omitempty"`
+	URL           string            `json:"url"`
+	TorrentPath   string            `json:"torrentPath,omitempty"`
+	Name          string            `json:"name,omitempty"`
+	Dir           string            `json:"dir,omitempty"`
+	QueueID       string            `json:"queueId,omitempty"`
+	Conns         int               `json:"conns,omitempty"`
+	Variant       int               `json:"variant,omitempty"`
+	Start         bool              `json:"start"`
+	Headers       map[string]string `json:"headers,omitempty"`
+	Select        []int             `json:"select,omitempty"`
+	Seq           bool              `json:"seq,omitempty"`
+	Ends          bool              `json:"ends,omitempty"`
+	IsCloudFolder bool              `json:"isCloudFolder,omitempty"`
 }
 
 type AddResult struct {
@@ -404,6 +414,26 @@ func AddDownloadJSON(reqJSON string) string {
 	if req.URL == "" {
 		return marshalJSON(AddResult{Error: "URL is empty"})
 	}
+	if req.IsCloudFolder {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		dls, err := m.AddCloudFolderSelection(ctx, req.URL, engine.AddReq{
+			URL:     req.URL,
+			Name:    req.Name,
+			Dir:     req.Dir,
+			QueueID: req.QueueID,
+			Start:   req.Start,
+			Headers: req.Headers,
+		}, req.Select)
+		if err != nil {
+			return marshalJSON(AddResult{Error: err.Error()})
+		}
+		firstID := ""
+		if len(dls) > 0 && dls[0] != nil {
+			firstID = dls[0].ID
+		}
+		return marshalJSON(AddResult{OK: true, ID: firstID})
+	}
 	low := strings.ToLower(req.URL)
 	if strings.HasPrefix(low, "magnet:") {
 		d, err := m.AddTorrent(engine.TorrentAdd{
@@ -446,6 +476,7 @@ func AddDownloadJSON(reqJSON string) string {
 		URL:     req.URL,
 		Name:    req.Name,
 		Dir:     req.Dir,
+		QueueID: req.QueueID,
 		Start:   req.Start,
 		Variant: req.Variant,
 		Headers: req.Headers,
@@ -549,18 +580,20 @@ func RecheckTorrent(id string) {
 }
 
 type MobileSettings struct {
-	DownloadDir  string  `json:"downloadDir"`
-	Conns        int     `json:"conns"`
-	MaxActive    int     `json:"maxActive"`
-	SpeedLimitOn bool    `json:"speedLimitOn"`
-	SpeedLimitKB int     `json:"speedLimitKB"`
-	Theme        string  `json:"theme"`
-	Lang         string  `json:"lang"`
-	AutoCheck    bool    `json:"autoCheck"`
-	TorMaxPeers  int     `json:"torMaxPeers"`
-	TorUpKB      int     `json:"torUpKB"`
-	TorStopRatio float64 `json:"torStopRatio"`
-	TorNoDHT     bool    `json:"torNoDHT"`
+	DownloadDir     string  `json:"downloadDir"`
+	CategoryFolders bool    `json:"categoryFolders"`
+	UnpackOn        bool    `json:"unpackOn"`
+	Conns           int     `json:"conns"`
+	MaxActive       int     `json:"maxActive"`
+	SpeedLimitOn    bool    `json:"speedLimitOn"`
+	SpeedLimitKB    int     `json:"speedLimitKB"`
+	Theme           string  `json:"theme"`
+	Lang            string  `json:"lang"`
+	AutoCheck       bool    `json:"autoCheck"`
+	TorMaxPeers     int     `json:"torMaxPeers"`
+	TorUpKB         int     `json:"torUpKB"`
+	TorStopRatio    float64 `json:"torStopRatio"`
+	TorNoDHT        bool    `json:"torNoDHT"`
 }
 
 func SettingsJSON() string {
@@ -578,18 +611,20 @@ func SettingsJSON() string {
 		lang = "ru"
 	}
 	return marshalJSON(MobileSettings{
-		DownloadDir:  st.DownloadDir,
-		Conns:        st.Conns,
-		MaxActive:    st.MaxActive,
-		SpeedLimitOn: st.SpeedLimitOn,
-		SpeedLimitKB: st.SpeedLimitKB,
-		Theme:        theme,
-		Lang:         lang,
-		AutoCheck:    st.Updates.Check != "off",
-		TorMaxPeers:  st.Torrent.MaxPeers,
-		TorUpKB:      st.Torrent.UpKB,
-		TorStopRatio: st.Torrent.SeedRatio,
-		TorNoDHT:     st.Torrent.NoDHT,
+		DownloadDir:     st.DownloadDir,
+		CategoryFolders: st.CategoryFolders,
+		UnpackOn:        st.Unpack.On,
+		Conns:           st.Conns,
+		MaxActive:       st.MaxActive,
+		SpeedLimitOn:    st.SpeedLimitOn,
+		SpeedLimitKB:    st.SpeedLimitKB,
+		Theme:           theme,
+		Lang:            lang,
+		AutoCheck:       st.Updates.Check != "off",
+		TorMaxPeers:     st.Torrent.MaxPeers,
+		TorUpKB:         st.Torrent.UpKB,
+		TorStopRatio:    st.Torrent.SeedRatio,
+		TorNoDHT:        st.Torrent.NoDHT,
 	})
 }
 
@@ -607,6 +642,8 @@ func UpdateSettingsJSON(reqJSON string) string {
 		st.DownloadDir = strings.TrimSpace(in.DownloadDir)
 		_ = os.MkdirAll(st.DownloadDir, 0o755)
 	}
+	st.CategoryFolders = in.CategoryFolders
+	st.Unpack.On = in.UnpackOn
 	if in.Conns > 0 {
 		st.Conns = min(max(in.Conns, 1), 32)
 	}
@@ -652,6 +689,114 @@ func CheckUpdateJSON() string {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return marshalJSON(m.CheckUpdate(ctx))
+}
+
+// ReplaceURLJSON updates the source URL of an interrupted HTTP download.
+func ReplaceURLJSON(id, newURL string) string {
+	m := currentManager()
+	if m == nil {
+		return marshalJSON(AddResult{Error: "engine not initialized"})
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := m.ReplaceDownloadURL(ctx, strings.TrimSpace(id), strings.TrimSpace(newURL)); err != nil {
+		return marshalJSON(AddResult{Error: err.Error()})
+	}
+	return marshalJSON(AddResult{OK: true, ID: strings.TrimSpace(id)})
+}
+
+// Redownload restarts a download from scratch.
+func Redownload(id string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(id) != "" {
+		id = strings.TrimSpace(id)
+		m.Redownload([]string{id})
+		m.Start([]string{id})
+	}
+}
+
+// ClearCompleted clears finished downloads and returns the count removed.
+func ClearCompleted() int {
+	if m := currentManager(); m != nil {
+		return m.ClearCompleted()
+	}
+	return 0
+}
+
+// ClearHistory removes all download history (and optionally files) and returns count removed.
+func ClearHistory(withFiles bool) int {
+	if m := currentManager(); m != nil {
+		return m.ClearHistory(withFiles)
+	}
+	return 0
+}
+
+// ToggleTorrentShareJSON stops or resumes seeding on a completed torrent.
+func ToggleTorrentShareJSON(id string, stop bool) string {
+	m := currentManager()
+	if m == nil {
+		return marshalJSON(AddResult{Error: "engine not initialized"})
+	}
+	id = strings.TrimSpace(id)
+	if stop {
+		m.StopSharing(id)
+	} else if err := m.ShareAgain(id); err != nil {
+		return marshalJSON(AddResult{Error: err.Error()})
+	}
+	return marshalJSON(AddResult{OK: true, ID: id})
+}
+
+// UnpackNow extracts completed archives in the background.
+func UnpackNow(id string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(id) != "" {
+		m.UnpackNow([]string{strings.TrimSpace(id)})
+	}
+}
+
+// SetQueue assigns a download to a queue.
+func SetQueue(id, qid string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(id) != "" {
+		m.SetQueue([]string{strings.TrimSpace(id)}, strings.TrimSpace(qid))
+	}
+}
+
+// StartQueue starts a queue immediately.
+func StartQueue(qid string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(qid) != "" {
+		m.StartQueue(strings.TrimSpace(qid), false)
+	}
+}
+
+// StopQueue stops a running queue.
+func StopQueue(qid string) {
+	if m := currentManager(); m != nil && strings.TrimSpace(qid) != "" {
+		m.StopQueue(strings.TrimSpace(qid))
+	}
+}
+
+// EncodeQRJSON generates a QR code boolean matrix for a URL or magnet string.
+func EncodeQRJSON(text string) string {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return `{"ok":false,"error":"empty"}`
+	}
+	code, err := qr.Encode(text)
+	if err != nil {
+		return marshalJSON(map[string]any{"ok": false, "error": err.Error()})
+	}
+	rows := make([]string, code.Size)
+	for y := 0; y < code.Size; y++ {
+		var sb strings.Builder
+		sb.Grow(code.Size)
+		for x := 0; x < code.Size; x++ {
+			if code.Dark(x, y) {
+				sb.WriteByte('1')
+			} else {
+				sb.WriteByte('0')
+			}
+		}
+		rows[y] = sb.String()
+	}
+	return marshalJSON(map[string]any{"ok": true, "size": code.Size, "rows": rows})
 }
 
 func marshalJSON(v any) string {

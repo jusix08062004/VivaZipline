@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/Website-VivaZipline-1447e6?style=flat-square" alt="Сайт проекта" />
   </a>
   <a href="https://github.com/jusix08062004/VivaZipline/releases">
-    <img src="https://img.shields.io/badge/release-v0.4.27-0ea5e9?style=flat-square" alt="Релиз v0.4.27" />
+    <img src="https://img.shields.io/badge/release-v0.4.28-0ea5e9?style=flat-square" alt="Релиз v0.4.28" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="MIT License" />
@@ -68,7 +68,7 @@
 | Компонент | Стек и назначение |
 | :--- | :--- |
 | **Сетевое ядро** | Go `1.26.0` (`internal/engine`): сегментация HTTP/FTP, BitTorrent/DHT/PEX/`uTP`, HLS/DASH, очереди, очистка MOTW |
-| **Интерфейс ПК** | [Viva v0.7.1](https://github.com/vivaui/viva) (`internal/uiapp`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux |
+| **Интерфейс ПК** | [Viva v0.7.1](https://github.com/vivaui/viva) (`internal/ui`, `internal/branding`): D3D11 / Vulkan / Metal, `CGO_ENABLED=0` на Windows и Linux |
 | **Мост браузеров** | `extension/` + `internal/bridge`: Chrome/Edge MV3, Firefox XPI, Native Messaging + защищённый локальный HTTP API |
 | **Android-клиент** | Kotlin Jetpack Compose (`android/`) поверх Go C-shared JNI ядра (`mobile/core`, `mobile/androidbridge`) |
 | **Веб-сайт** | TypeScript + React + Vite + Tailwind CSS (`web/`), публикация на [GitHub Pages](https://jusix08062004.github.io/VivaZipline/) |
@@ -162,7 +162,7 @@ VivaZipline --version
 │   ├── psl/                 # Public Suffix List для безопасной области cookie
 │   ├── qr/ & quickxor/      # Генерация QR-кодов и проверка OneDrive QuickXorHash
 │   ├── sitemap/             # Парсинг sitemap и списков URL
-│   ├── uiapp/               # Нативный GPU-интерфейс Viva, 24 языка, инспектор, трей и настройки
+│   ├── ui/                  # Нативный GPU-интерфейс Viva, 24 языка, инспектор, трей и настройки
 │   ├── unpack/              # Безопасная распаковка архивов (.zip, .tar.gz, .tar.bz2 и др.)
 │   └── utp/                 # Чистый Go транспорт uTP (LEDBAT/UDP) для BitTorrent
 ├── mobile/                  # Go JNI-мост для Android (`core/`, `androidbridge/`)

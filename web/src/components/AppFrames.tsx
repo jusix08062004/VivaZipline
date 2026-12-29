@@ -18,7 +18,7 @@ import {
   Wifi,
 } from "lucide-react";
 
-const VERSION = "0.4.27";
+const VERSION = "0.4.28";
 
 export type AppThemeId = "light" | "dark" | "ocean" | "emerald" | "sunset" | "nord";
 
@@ -406,7 +406,7 @@ export function DesktopWorkspaceFrame({
       className="relative flex h-full w-full select-none flex-col overflow-hidden text-left transition-colors duration-200"
       style={{ backgroundColor: pal.bg, color: pal.fg }}
     >
-      {/* Titlebar (mirrors internal/uiapp/titlebar.go) */}
+      {/* Titlebar (mirrors internal/ui/titlebar.go) */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2"
         style={{ backgroundColor: pal.chrome, borderColor: pal.border }}

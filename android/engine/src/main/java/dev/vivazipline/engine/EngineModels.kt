@@ -94,8 +94,36 @@ data class DownloadItem(
     val workers: Int = 0,
     val conns: Int = 16,
     val kind: String = "",
+    val queue: String = "",
     val added: Long = 0L,
     val torrent: TorrentInfo? = null,
+)
+
+data class QueueItem(
+    val id: String = "",
+    val name: String = "",
+    val count: Int = 0,
+    val running: Boolean = false,
+)
+
+data class CloudFileItem(
+    val name: String = "",
+    val size: Long = -1L,
+)
+
+data class CloudFolderInfo(
+    val name: String = "",
+    val size: Long = -1L,
+    val service: String = "",
+    val more: Boolean = false,
+    val files: List<CloudFileItem> = emptyList(),
+)
+
+data class QrMatrix(
+    val ok: Boolean = false,
+    val size: Int = 0,
+    val rows: List<String> = emptyList(),
+    val error: String = "",
 )
 
 data class UpdateInfo(
@@ -113,6 +141,7 @@ data class SnapshotState(
     val version: String = "",
     val totalSpeed: Double = 0.0,
     val downloads: List<DownloadItem> = emptyList(),
+    val queues: List<QueueItem> = emptyList(),
     val activeCount: Int = 0,
     val doneCount: Int = 0,
     val update: UpdateInfo? = null,
@@ -167,11 +196,14 @@ data class ProbeResult(
     val isTorrent: Boolean = false,
     val variants: List<StreamVariant> = emptyList(),
     val torrent: TorrentProbeInfo? = null,
+    val cloud: CloudFolderInfo? = null,
     val error: String = "",
 )
 
 data class EngineSettings(
     val downloadDir: String = "",
+    val categoryFolders: Boolean = false,
+    val unpackOn: Boolean = false,
     val conns: Int = 16,
     val maxActive: Int = 6,
     val speedLimitOn: Boolean = false,
@@ -206,11 +238,25 @@ object ZiplineEngine {
         for (i in 0 until arr.length()) {
             dls.add(parseDownload(arr.getJSONObject(i)))
         }
+        val queues = mutableListOf<QueueItem>()
+        val qArr = root.optJSONArray("queues") ?: JSONArray()
+        for (i in 0 until qArr.length()) {
+            val q = qArr.optJSONObject(i) ?: continue
+            queues.add(
+                QueueItem(
+                    id = q.optString("id"),
+                    name = q.optString("name"),
+                    count = q.optInt("count", 0),
+                    running = q.optBoolean("running", false),
+                )
+            )
+        }
         val upd = root.optJSONObject("update")?.let { parseUpdate(it) }
         return SnapshotState(
             version = root.optString("version"),
             totalSpeed = root.optDouble("totalSpeed", 0.0),
             downloads = dls,
+            queues = queues,
             activeCount = root.optInt("activeCount", 0),
             doneCount = root.optInt("doneCount", 0),
             update = upd,
@@ -267,6 +313,23 @@ object ZiplineEngine {
                 )
             )
         }
+        val cloudObj = root.optJSONObject("cloud")?.let { co ->
+            val cfFiles = mutableListOf<CloudFileItem>()
+            val cfa = co.optJSONArray("files")
+            if (cfa != null) {
+                for (i in 0 until cfa.length()) {
+                    val f = cfa.optJSONObject(i) ?: continue
+                    cfFiles.add(CloudFileItem(name = f.optString("name"), size = f.optLong("size", -1L)))
+                }
+            }
+            CloudFolderInfo(
+                name = co.optString("name"),
+                size = co.optLong("size", -1L),
+                service = co.optString("service"),
+                more = co.optBoolean("more", false),
+                files = cfFiles,
+            )
+        }
         return ProbeResult(
             url = root.optString("url", rawUrl),
             name = root.optString("name"),
@@ -279,6 +342,7 @@ object ZiplineEngine {
             isTorrent = root.optBoolean("isTorrent", false),
             variants = vars,
             torrent = root.optJSONObject("torrent")?.let { parseTorrentProbe(it) },
+            cloud = cloudObj,
             error = root.optString("error"),
         )
     }
@@ -293,6 +357,7 @@ object ZiplineEngine {
         torrentPath: String = "",
         name: String = "",
         dir: String = "",
+        queueId: String = "",
         conns: Int = 16,
         variant: Int = 0,
         start: Boolean = true,
@@ -300,17 +365,20 @@ object ZiplineEngine {
         selectFiles: List<Int>? = null,
         seq: Boolean = false,
         ends: Boolean = false,
+        isCloudFolder: Boolean = false,
     ): ActionResult {
         val body = JSONObject().apply {
             put("url", url)
             if (torrentPath.isNotBlank()) put("torrentPath", torrentPath)
             if (name.isNotBlank()) put("name", name)
             if (dir.isNotBlank()) put("dir", dir)
+            if (queueId.isNotBlank()) put("queueId", queueId)
             put("conns", conns)
             put("variant", variant)
             put("start", start)
             if (seq) put("seq", true)
             if (ends) put("ends", true)
+            if (isCloudFolder) put("isCloudFolder", true)
             if (selectFiles != null) {
                 val arr = JSONArray()
                 selectFiles.forEach { arr.put(it) }
@@ -365,6 +433,8 @@ object ZiplineEngine {
         val root = JSONObject(NativeBridge.nativeSettingsJson())
         return EngineSettings(
             downloadDir = root.optString("downloadDir"),
+            categoryFolders = root.optBoolean("categoryFolders", false),
+            unpackOn = root.optBoolean("unpackOn", false),
             conns = root.optInt("conns", 16),
             maxActive = root.optInt("maxActive", 6),
             speedLimitOn = root.optBoolean("speedLimitOn", false),
@@ -382,6 +452,8 @@ object ZiplineEngine {
     fun updateSettings(s: EngineSettings): ActionResult {
         val body = JSONObject().apply {
             put("downloadDir", s.downloadDir)
+            put("categoryFolders", s.categoryFolders)
+            put("unpackOn", s.unpackOn)
             put("conns", s.conns)
             put("maxActive", s.maxActive)
             put("speedLimitOn", s.speedLimitOn)
@@ -396,6 +468,42 @@ object ZiplineEngine {
         }
         val res = JSONObject(NativeBridge.nativeUpdateSettingsJson(body.toString()))
         return ActionResult(ok = res.optBoolean("ok", false), error = res.optString("error"))
+    }
+
+    fun replaceUrl(id: String, newUrl: String): ActionResult {
+        val res = JSONObject(NativeBridge.nativeReplaceUrlJson(id, newUrl))
+        return ActionResult(ok = res.optBoolean("ok", false), id = res.optString("id"), error = res.optString("error"))
+    }
+
+    fun redownload(id: String) = NativeBridge.nativeRedownload(id)
+    fun clearCompleted(): Int = NativeBridge.nativeClearCompleted()
+    fun clearHistory(withFiles: Boolean): Int = NativeBridge.nativeClearHistory(withFiles)
+
+    fun toggleTorrentShare(id: String, stop: Boolean): ActionResult {
+        val res = JSONObject(NativeBridge.nativeToggleTorrentShareJson(id, stop))
+        return ActionResult(ok = res.optBoolean("ok", false), id = res.optString("id"), error = res.optString("error"))
+    }
+
+    fun unpackNow(id: String) = NativeBridge.nativeUnpackNow(id)
+    fun setQueue(id: String, qid: String) = NativeBridge.nativeSetQueue(id, qid)
+    fun startQueue(qid: String) = NativeBridge.nativeStartQueue(qid)
+    fun stopQueue(qid: String) = NativeBridge.nativeStopQueue(qid)
+
+    fun encodeQr(text: String): QrMatrix {
+        val root = JSONObject(NativeBridge.nativeEncodeQrJson(text))
+        val rows = mutableListOf<String>()
+        val arr = root.optJSONArray("rows")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                rows.add(arr.optString(i))
+            }
+        }
+        return QrMatrix(
+            ok = root.optBoolean("ok", false),
+            size = root.optInt("size", 0),
+            rows = rows,
+            error = root.optString("error"),
+        )
     }
 
     fun checkUpdate(): UpdateInfo {
@@ -527,6 +635,7 @@ object ZiplineEngine {
         workers = o.optInt("workers", 0),
         conns = o.optInt("conns", 16),
         kind = o.optString("kind"),
+        queue = o.optString("queue"),
         added = o.optLong("added", 0L),
         torrent = o.optJSONObject("torrent")?.let { parseTorrentInfo(it) },
     )

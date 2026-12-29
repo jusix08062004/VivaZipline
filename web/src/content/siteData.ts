@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.27";
+export const APP_VERSION = "0.4.28";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,24 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.28",
+    date: "2026-12-30",
+    sections: [
+      {
+        headingEn: "Command Palette, Site Grabber, Cloud Folders & Full 24-Language Parity",
+        headingRu: "Палитра команд, граббер сайтов, облачные папки и 24 языка",
+        itemsEn: [
+          "Added Command Palette (Ctrl+K), Site Grabber & browser page-link filtering, multi-file cloud folder selection, list import/export, archive extraction, antivirus scan, traffic profiles, quotas, free night hours, and torrent tracker/limit controls.",
+          "Updated Android with QR code viewing, expired link refresh, cloud folders, queues, history cleanup, and full 24-language native localization across desktop and mobile.",
+        ],
+        itemsRu: [
+          "Добавлены палитра команд (Ctrl+K), граббер сайтов, выбор файлов облачных папок, импорт/экспорт списков, распаковка архивов, антивирусная проверка, очереди, профили трафика, квоты, редактор трекеров и лимиты торрентов.",
+          "В Android-приложении добавлены QR-коды, обновление истёкших ссылок, облачные папки, очереди, очистка истории и полная локализация на все 24 языка.",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.27",
     date: "2026-12-29",

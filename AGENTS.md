@@ -19,16 +19,17 @@ After completing any task (code, UI, Android, web, docs, or config fix):
 2. **Update version strings & changelogs across all project files:**
    - `viva.toml` (`version`)
    - `internal/engine/version.go` (`appVersion`)
-   - `internal/uiapp/ids.go` (`AppVersion`)
-   - `internal/uiapp/modal_about.go` (`aboutChangelogEntries` — `ru` and `en`)
+   - `internal/ui/ids.go` (`AppVersion`)
+   - `internal/ui/modal_about.go` (`aboutChangelogEntries` — `ru` and `en`)
    - `README.md` and `README-RU.md` (release badge)
    - `web/package.json` (`version`), `web/src/components/AppFrames.tsx` (`VERSION`), `web/src/content/siteData.ts` (`APP_VERSION` & `CHANGELOG_RELEASES`)
    - `android/app/src/main/java/dev/vivazipline/app/MainActivity.kt` (fallback version & `changelogEntries` for `ru` and `en`)
+   - **Полная локализация (Mandatory):** после каждого изменения интерфейса или текста обязательно заполняй переводы **на все 24 языка** в десктопной (`internal/ui/i18n*.go`) и Android (`android/app/src/main/java/dev/vivazipline/app/Strings.kt`) версиях без пропусков и англоязычных заглушек, и проверяй их тестами.
 3. **Run local pre-release checks matching `.github/workflows/ci.yml` and `.github/workflows/deploy-web.yml`:**
    - `gofmt -w .` and verify `gofmt -l .` is empty
    - `go vet ./...`, `GOOS=linux GOARCH=amd64 go vet ./...`, `GOOS=android GOARCH=arm64 go vet ./internal/engine ./internal/bridge ./mobile/core`, and `go tool viva vet`
    - `go run tools/build_extensions.go`
-   - `go test -count=1 ./...` and `go test -tags vivahead -count=1 . ./internal/uiapp`
+   - `go test -count=1 ./...` and `go test -tags vivahead -count=1 . ./internal/ui`
    - `npm --prefix web run build`
 4. **Commit, tag, and push:**
    - Commit all changes on `main`, create annotated tag `v0.Y.Z`, and run `git push origin main v0.Y.Z`.

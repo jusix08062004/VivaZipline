@@ -55,4 +55,34 @@ object NativeBridge {
 
     @JvmStatic
     external fun nativeCheckUpdateJson(): String
+
+    @JvmStatic
+    external fun nativeReplaceUrlJson(id: String, newUrl: String): String
+
+    @JvmStatic
+    external fun nativeRedownload(id: String)
+
+    @JvmStatic
+    external fun nativeClearCompleted(): Int
+
+    @JvmStatic
+    external fun nativeClearHistory(withFiles: Boolean): Int
+
+    @JvmStatic
+    external fun nativeToggleTorrentShareJson(id: String, stop: Boolean): String
+
+    @JvmStatic
+    external fun nativeUnpackNow(id: String)
+
+    @JvmStatic
+    external fun nativeSetQueue(id: String, qid: String)
+
+    @JvmStatic
+    external fun nativeStartQueue(qid: String)
+
+    @JvmStatic
+    external fun nativeStopQueue(qid: String)
+
+    @JvmStatic
+    external fun nativeEncodeQrJson(text: String): String
 }

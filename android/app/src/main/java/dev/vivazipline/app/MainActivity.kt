@@ -55,11 +55,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Brightness7
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -72,9 +75,11 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -134,10 +139,13 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.vivazipline.engine.CloudFolderInfo
 import dev.vivazipline.engine.DownloadDetail
 import dev.vivazipline.engine.DownloadItem
 import dev.vivazipline.engine.EngineSettings
 import dev.vivazipline.engine.ProbeResult
+import dev.vivazipline.engine.QrMatrix
+import dev.vivazipline.engine.QueueItem
 import dev.vivazipline.engine.SnapshotState
 import dev.vivazipline.engine.UpdateInfo
 import dev.vivazipline.engine.ZiplineEngine
@@ -262,6 +270,7 @@ private fun VivaZiplineMobileApp(
 
     var selectedDetailId by remember { mutableStateOf<String?>(null) }
     var deleteCandidate by remember { mutableStateOf<DownloadItem?>(null) }
+    var clearConfirmOpen by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
 
     var clipboardCandidate by remember { mutableStateOf("") }
@@ -341,9 +350,10 @@ private fun VivaZiplineMobileApp(
         val all = snap.downloads.size
         val act = snap.downloads.count { it.status in listOf("downloading", "connecting", "queued") }
         val done = snap.downloads.count { it.status == "completed" }
+        val queued = snap.downloads.count { it.queue.isNotBlank() }
         val tor = snap.downloads.count { it.isTorrentItem() }
         val vid = snap.downloads.count { it.isVideoItem() }
-        listOf(all, act, done, tor, vid)
+        listOf(all, act, done, queued, tor, vid)
     }
 
     val filtered = remember(snap.downloads, category, query) {
@@ -351,8 +361,9 @@ private fun VivaZiplineMobileApp(
             val catMatch = when (category) {
                 1 -> item.status in listOf("downloading", "connecting", "queued")
                 2 -> item.status == "completed"
-                3 -> item.isTorrentItem()
-                4 -> item.isVideoItem()
+                3 -> item.queue.isNotBlank()
+                4 -> item.isTorrentItem()
+                5 -> item.isVideoItem()
                 else -> true
             }
             val q = query.trim().lowercase(Locale.ROOT)
@@ -456,6 +467,21 @@ private fun VivaZiplineMobileApp(
                                             Icon(Icons.Rounded.PlayArrow, contentDescription = str.resumeAll, modifier = Modifier.size(20.dp))
                                         }
                                     }
+                                    if (snap.doneCount > 0) {
+                                        IconButton(
+                                            onClick = {
+                                                scope.launch(Dispatchers.IO) {
+                                                    val n = ZiplineEngine.clearCompleted()
+                                                    withContext(Dispatchers.Main) {
+                                                        if (n > 0) showNotice("${str.clearCompleted} ($n)")
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(Icons.Rounded.ClearAll, contentDescription = str.clearCompleted, modifier = Modifier.size(20.dp))
+                                        }
+                                    }
                                 }
                                 IconButton(
                                     onClick = {
@@ -549,14 +575,21 @@ private fun VivaZiplineMobileApp(
                                     onQueryChange = { query = it },
                                     category = category,
                                     counts = counts,
+                                    queues = snap.queues,
                                     onCategoryChange = { category = it },
-                                    downloads = filtered,
+                                    onQueueToggle = { q ->
+                                        scope.launch(Dispatchers.IO) {
+                                            if (q.running) ZiplineEngine.stopQueue(q.id) else ZiplineEngine.startQueue(q.id)
+                                        }
+                                    },
+                                    onClearHistoryClick = { clearConfirmOpen = true },
                                     onAddClick = {
                                         addInitialUrl = ""
                                         addInitialTorrent = ""
                                         addInitialName = ""
                                         addOpen = true
                                     },
+                                    downloads = filtered,
                                     onCardClick = { selectedDetailId = it.id },
                                     onToggleAction = { item ->
                                         scope.launch(Dispatchers.IO) {
@@ -645,19 +678,22 @@ private fun VivaZiplineMobileApp(
                     initialName = addInitialName,
                     initialTorrent = addInitialTorrent,
                     defaultConns = settings.conns.coerceIn(1, 32),
+                    queues = snap.queues,
                     onDismiss = { addOpen = false },
-                    onSubmit = { url, torrent, name, conns, variant, startNow, selectFiles, seq, ends ->
+                    onSubmit = { url, torrent, name, queueId, conns, variant, startNow, selectFiles, seq, ends, isCloudFolder ->
                         scope.launch(Dispatchers.IO) {
                             val res = ZiplineEngine.addDownload(
                                 url = url,
                                 torrentPath = torrent,
                                 name = name,
+                                queueId = queueId,
                                 conns = conns,
                                 variant = variant,
                                 start = startNow,
                                 selectFiles = selectFiles,
                                 seq = seq,
                                 ends = ends,
+                                isCloudFolder = isCloudFolder,
                             )
                             withContext(Dispatchers.Main) {
                                 if (!res.ok && res.error.isNotBlank()) {
@@ -668,6 +704,39 @@ private fun VivaZiplineMobileApp(
                                 }
                             }
                         }
+                    },
+                )
+            }
+
+            if (clearConfirmOpen) {
+                var withFiles by remember { mutableStateOf(false) }
+                AlertDialog(
+                    onDismissRequest = { clearConfirmOpen = false },
+                    title = { Text(str.clearHistoryConfirm) },
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { withFiles = !withFiles },
+                        ) {
+                            Checkbox(checked = withFiles, onCheckedChange = { withFiles = it })
+                            Text(str.deleteWithFile, modifier = Modifier.weight(1f))
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                clearConfirmOpen = false
+                                selectedDetailId = null
+                                scope.launch(Dispatchers.IO) { ZiplineEngine.clearHistory(withFiles) }
+                            },
+                        ) {
+                            Text(str.clearHistory)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { clearConfirmOpen = false }) { Text(str.cancel) }
                     },
                 )
             }
@@ -768,14 +837,17 @@ private fun DownloadsTabContent(
     onQueryChange: (String) -> Unit,
     category: Int,
     counts: List<Int>,
+    queues: List<QueueItem>,
     onCategoryChange: (Int) -> Unit,
+    onQueueToggle: (QueueItem) -> Unit,
+    onClearHistoryClick: () -> Unit,
     downloads: List<DownloadItem>,
     onAddClick: () -> Unit,
     onCardClick: (DownloadItem) -> Unit,
     onToggleAction: (DownloadItem) -> Unit,
     onDeleteClick: (DownloadItem) -> Unit,
 ) {
-    val cats = listOf(str.all, str.active, str.completed, str.torrents, str.video)
+    val cats = listOf(str.all, str.active, str.completed, str.queuesLabel, str.torrents, str.video)
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -855,6 +927,45 @@ private fun DownloadsTabContent(
                         )
                     },
                 )
+            }
+            if (downloads.isNotEmpty()) {
+                IconButton(
+                    onClick = onClearHistoryClick,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.Delete,
+                        contentDescription = str.clearHistory,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        if (category == 3 && queues.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                queues.forEach { q ->
+                    OutlinedButton(
+                        onClick = { onQueueToggle(q) },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            if (q.running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("${q.name} (${q.count})", fontSize = 12.sp)
+                    }
+                }
             }
         }
 
@@ -1147,6 +1258,8 @@ private fun SettingsTabContent(
     var speedLimitOn by remember(settings.speedLimitOn) { mutableStateOf(settings.speedLimitOn) }
     var speedLimitKB by remember(settings.speedLimitKB) { mutableStateOf(settings.speedLimitKB.toString()) }
     var autoCheck by remember(settings.autoCheck) { mutableStateOf(settings.autoCheck) }
+    var categoryFolders by remember(settings.categoryFolders) { mutableStateOf(settings.categoryFolders) }
+    var unpackOn by remember(settings.unpackOn) { mutableStateOf(settings.unpackOn) }
     var torMaxPeers by remember(settings.torMaxPeers) { mutableStateOf(settings.torMaxPeers.coerceAtLeast(10).toString()) }
     var torUpKB by remember(settings.torUpKB) { mutableStateOf(settings.torUpKB.toString()) }
     var torStopRatio by remember(settings.torStopRatio) { mutableStateOf(if (settings.torStopRatio > 0) String.format(Locale.US, "%.2f", settings.torStopRatio) else "0") }
@@ -1502,6 +1615,16 @@ private fun SettingsTabContent(
                     Switch(checked = autoCheck, onCheckedChange = { autoCheck = it })
                 }
 
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str.autoGroupLabel, modifier = Modifier.weight(1f))
+                    Switch(checked = categoryFolders, onCheckedChange = { categoryFolders = it })
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str.autoUnpackLabel, modifier = Modifier.weight(1f))
+                    Switch(checked = unpackOn, onCheckedChange = { unpackOn = it })
+                }
+
                 HorizontalDivider(color = spec.scheme.outlineVariant)
                 Text(str.torSettingsTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
@@ -1543,6 +1666,8 @@ private fun SettingsTabContent(
                                 speedLimitOn = speedLimitOn,
                                 speedLimitKB = speedLimitKB.toIntOrNull()?.coerceAtLeast(16) ?: settings.speedLimitKB,
                                 autoCheck = autoCheck,
+                                categoryFolders = categoryFolders,
+                                unpackOn = unpackOn,
                                 torMaxPeers = torMaxPeers.toIntOrNull()?.coerceIn(5, 500) ?: settings.torMaxPeers,
                                 torUpKB = torUpKB.toIntOrNull()?.coerceAtLeast(0) ?: settings.torUpKB,
                                 torStopRatio = torStopRatio.toDoubleOrNull()?.coerceAtLeast(0.0) ?: settings.torStopRatio,
@@ -1609,7 +1734,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.27" }}",
+                            text = "v${version.ifBlank { "0.4.28" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1733,6 +1858,14 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.28",
+                            "2026-12-30",
+                            listOf(
+                                "Добавлены QR-коды для ссылок и magnet, обновление истёкших HTTP-ссылок, облачные папки, очереди, очистка истории и авто-распаковка архивов.",
+                                "Заполнена полная локализация всех экранов на 24 языка; на ПК добавлены палитра команд (Ctrl+K) и граббер сайтов.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.27",
                             "2026-12-29",
                             listOf(
@@ -1809,6 +1942,14 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.28",
+                            "2026-12-30",
+                            listOf(
+                                "Added QR code viewer, expired HTTP link refresh, cloud folder file selection, queues, history cleanup, and archive extraction.",
+                                "Completed full 24-language localization on Android and desktop alongside Command Palette (Ctrl+K) and Site Grabber on desktop.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.27",
                             "2026-12-29",
@@ -1992,8 +2133,9 @@ private fun AddDownloadDialog(
     initialName: String,
     initialTorrent: String,
     defaultConns: Int,
+    queues: List<QueueItem>,
     onDismiss: () -> Unit,
-    onSubmit: (url: String, torrent: String, name: String, conns: Int, variant: Int, startNow: Boolean, selectFiles: List<Int>?, seq: Boolean, ends: Boolean) -> Unit,
+    onSubmit: (url: String, torrent: String, name: String, queueId: String, conns: Int, variant: Int, startNow: Boolean, selectFiles: List<Int>?, seq: Boolean, ends: Boolean, isCloudFolder: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2005,6 +2147,9 @@ private fun AddDownloadDialog(
     var probing by remember { mutableStateOf(false) }
     var probeRes by remember { mutableStateOf<ProbeResult?>(null) }
     var torrentProbe by remember { mutableStateOf<dev.vivazipline.engine.TorrentProbeInfo?>(null) }
+    var cloudFolder by remember { mutableStateOf<CloudFolderInfo?>(null) }
+    var skippedCloud by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var selectedQueueId by remember { mutableStateOf("") }
     var selectedVariant by remember { mutableIntStateOf(0) }
     var skippedFiles by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var torSeq by remember { mutableStateOf(false) }
@@ -2061,12 +2206,17 @@ private fun AddDownloadDialog(
         }
     }
 
-    val isTorrentMode = torrentPath.isNotBlank() ||
+    val isCloudMode = cloudFolder != null && cloudFolder!!.files.isNotEmpty()
+    val isTorrentMode = !isCloudMode && (torrentPath.isNotBlank() ||
         torrentProbe != null ||
         url.trim().startsWith("magnet:", ignoreCase = true) ||
-        url.trim().endsWith(".torrent", ignoreCase = true)
+        url.trim().endsWith(".torrent", ignoreCase = true))
 
     fun currentSelectedFiles(): List<Int>? {
+        cloudFolder?.let { cf ->
+            if (cf.files.isEmpty()) return null
+            return cf.files.indices.filter { it !in skippedCloud }
+        }
         val tp = torrentProbe ?: return null
         if (tp.files.isEmpty()) return null
         return tp.files.filter { it.index !in skippedFiles }.map { it.index }
@@ -2114,6 +2264,8 @@ private fun AddDownloadDialog(
                                 withContext(Dispatchers.Main) {
                                     probing = false
                                     probeRes = res
+                                    cloudFolder = res.cloud
+                                    skippedCloud = emptySet()
                                     if (res.name.isNotBlank() && name.isBlank()) {
                                         name = res.name
                                     }
@@ -2397,7 +2549,88 @@ private fun AddDownloadDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (!isTorrentMode) {
+                cloudFolder?.let { cf ->
+                    if (cf.files.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, str.cloudFolderFmt, cf.service, cf.files.size),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    TextButton(onClick = { skippedCloud = emptySet() }) { Text(str.torSelectAll, fontSize = 11.sp) }
+                                    TextButton(onClick = { skippedCloud = cf.files.indices.toSet() }) { Text(str.torSelectNone, fontSize = 11.sp) }
+                                }
+                                cf.files.take(24).forEachIndexed { idx, f ->
+                                    val checked = idx !in skippedCloud
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                skippedCloud = if (checked) skippedCloud + idx else skippedCloud - idx
+                                            }
+                                            .padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Checkbox(
+                                            checked = checked,
+                                            onCheckedChange = { on ->
+                                                skippedCloud = if (on) skippedCloud - idx else skippedCloud + idx
+                                            },
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Text(
+                                            text = f.name,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (f.size >= 0L) {
+                                            Text(
+                                                text = formatBytes(f.size, str),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (queues.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        queues.forEach { q ->
+                            FilterChip(
+                                selected = selectedQueueId == q.id,
+                                onClick = { selectedQueueId = if (selectedQueueId == q.id) "" else q.id },
+                                label = { Text(q.name, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                }
+
+                if (!isTorrentMode && !isCloudMode) {
                     Column {
                         Text(String.format(Locale.US, str.threadsFmt, conns.roundToInt()), style = MaterialTheme.typography.labelLarge)
                         Slider(
@@ -2417,7 +2650,7 @@ private fun AddDownloadDialog(
             ) {
                 TextButton(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, false, currentSelectedFiles(), torSeq, torEnds)
+                        onSubmit(url.trim(), torrentPath, name.trim(), selectedQueueId, conns.roundToInt(), selectedVariant, false, currentSelectedFiles(), torSeq, torEnds, isCloudMode)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -2426,7 +2659,7 @@ private fun AddDownloadDialog(
                 }
                 Button(
                     onClick = {
-                        onSubmit(url.trim(), torrentPath, name.trim(), conns.roundToInt(), selectedVariant, true, currentSelectedFiles(), torSeq, torEnds)
+                        onSubmit(url.trim(), torrentPath, name.trim(), selectedQueueId, conns.roundToInt(), selectedVariant, true, currentSelectedFiles(), torSeq, torEnds, isCloudMode)
                     },
                     enabled = url.isNotBlank() || torrentPath.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -2459,6 +2692,10 @@ private fun DetailBottomSheet(
     val scope = rememberCoroutineScope()
     var detail by remember { mutableStateOf<DownloadDetail?>(null) }
     var activeTorTab by remember { mutableIntStateOf(0) }
+    var qrMatrix by remember { mutableStateOf<QrMatrix?>(null) }
+    var qrTargetUrl by remember { mutableStateOf("") }
+    var refreshDialogOpen by remember { mutableStateOf(false) }
+    var refreshUrlInput by remember { mutableStateOf("") }
 
     LaunchedEffect(downloadId) {
         while (true) {
@@ -2529,6 +2766,177 @@ private fun DetailBottomSheet(
                         Text(str.exportDownloads, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+
+            // Extra actions row: QR Code, Redownload, Refresh URL, Extract archive
+            val qrSource = tv?.magnet?.takeIf { it.isNotBlank() } ?: item.url
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (qrSource.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                val mat = ZiplineEngine.encodeQr(qrSource)
+                                withContext(Dispatchers.Main) {
+                                    if (mat.ok) {
+                                        qrTargetUrl = qrSource
+                                        qrMatrix = mat
+                                    } else {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("url", qrSource))
+                                        onCopyToast(str.linkCopied)
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(str.showQr, fontSize = 12.sp)
+                    }
+                }
+                if (tv == null && item.status != "completed") {
+                    OutlinedButton(
+                        onClick = {
+                            refreshUrlInput = item.url
+                            refreshDialogOpen = true
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(str.refreshLink, fontSize = 12.sp)
+                    }
+                }
+                if (item.status == "completed" && item.name.lowercase(Locale.ROOT).let { n ->
+                        n.endsWith(".zip") || n.endsWith(".tar") || n.endsWith(".tar.gz") || n.endsWith(".tgz") || n.endsWith(".tar.bz2")
+                    }) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) { ZiplineEngine.unpackNow(item.id) }
+                            onCopyToast(str.unpackingToast)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(str.unpackNow, fontSize = 12.sp)
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) { ZiplineEngine.redownload(item.id) }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(str.redownload, fontSize = 12.sp)
+                }
+            }
+
+            qrMatrix?.let { mat ->
+                AlertDialog(
+                    onDismissRequest = { qrMatrix = null },
+                    title = { Text(str.showQr, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = str.qrDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White,
+                                modifier = Modifier.size(220.dp),
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+                                    val n = mat.size.coerceAtLeast(1)
+                                    val cell = size.minDimension / n.toFloat()
+                                    mat.rows.forEachIndexed { y, row ->
+                                        for (x in row.indices) {
+                                            if (row[x] == '1') {
+                                                drawRect(
+                                                    color = Color.Black,
+                                                    topLeft = Offset(x * cell, y * cell),
+                                                    size = Size(cell + 0.5f, cell + 0.5f),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText("url", qrTargetUrl))
+                                onCopyToast(str.linkCopied)
+                                qrMatrix = null
+                            },
+                        ) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str.copyLink)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { qrMatrix = null }) { Text(str.close) }
+                    },
+                )
+            }
+
+            if (refreshDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { refreshDialogOpen = false },
+                    title = { Text(str.refreshLink, fontWeight = FontWeight.Bold) },
+                    text = {
+                        OutlinedTextField(
+                            value = refreshUrlInput,
+                            onValueChange = { refreshUrlInput = it },
+                            label = { Text(str.refreshLinkHint) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val target = refreshUrlInput.trim()
+                                refreshDialogOpen = false
+                                scope.launch(Dispatchers.IO) {
+                                    val r = ZiplineEngine.replaceUrl(item.id, target)
+                                    withContext(Dispatchers.Main) {
+                                        if (r.ok) onCopyToast(str.refreshLinkDone) else if (r.error.isNotBlank()) onCopyToast(r.error)
+                                    }
+                                }
+                            },
+                            enabled = refreshUrlInput.isNotBlank(),
+                        ) {
+                            Text(str.save)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { refreshDialogOpen = false }) { Text(str.cancel) }
+                    },
+                )
             }
 
             if (tv != null) {
@@ -2616,6 +3024,21 @@ private fun DetailBottomSheet(
                                     shape = RoundedCornerShape(12.dp),
                                 ) {
                                     Text(str.torCopyMagnet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (item.status == "completed") {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch(Dispatchers.IO) { ZiplineEngine.toggleTorrentShare(item.id, tv.seeding) }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text(
+                                        text = if (tv.seeding) str.stopSharing else str.shareAgain,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                             OutlinedButton(

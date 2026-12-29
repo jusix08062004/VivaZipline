@@ -87,6 +87,7 @@ type ProbeResult struct {
 	IsTorrent   bool
 	TorrentHash string
 	Torrent     *TorrentProbeInfo
+	Cloud       *CloudFolderProbe
 	Variants    []ProbeVariant
 	Audios      []*streamTrack
 	Error       string
@@ -138,6 +139,7 @@ func (m *Manager) ProbeURL(ctx context.Context, rawURL, title string, headers ma
 			Resumable: true,
 			Kind:      "cloud_folder",
 			Mime:      cf.Service + " folder",
+			Cloud:     cf,
 		}
 	}
 	if err != nil {
@@ -485,6 +487,21 @@ func (m *Manager) SetDownloadConns(id string, conns int) {
 	notifyUIChange()
 }
 
+// SetDownloadSpeedLimit sets a per-download speed limit in KB/s (0 = unlimited).
+func (m *Manager) SetDownloadSpeedLimit(id string, kb int) {
+	if kb < 0 {
+		kb = 0
+	}
+	m.mu.Lock()
+	if d := m.byID[id]; d != nil {
+		d.LimitKB = kb
+		d.lim.SetRate(int64(kb) * 1024)
+		m.dirty = true
+	}
+	m.mu.Unlock()
+	notifyUIChange()
+}
+
 // OpenDownloadFile opens the completed file with the OS default application.
 func (m *Manager) OpenDownloadFile(id string) error {
 	m.mu.Lock()
@@ -624,4 +641,139 @@ func ParseHTTPURL(s string) (string, bool) {
 		return s, true
 	}
 	return "", false
+}
+
+// GrabJobView is an immutable UI-friendly snapshot of a site grabber or page-links job.
+type GrabJobView struct {
+	ID       string      `json:"id"`
+	URL      string      `json:"url"`
+	Title    string      `json:"title,omitempty"`
+	State    string      `json:"state"`
+	Error    string      `json:"error,omitempty"`
+	Pages    int         `json:"pages"`
+	Queued   int         `json:"queued"`
+	Skipped  int         `json:"skipped"`
+	Failed   int         `json:"failed"`
+	FromPage bool        `json:"fromPage,omitempty"`
+	Project  string      `json:"project,omitempty"`
+	Files    []GrabFile  `json:"files"`
+	Opts     GrabOptions `json:"opts"`
+}
+
+func grabJobToView(j *GrabJob) *GrabJobView {
+	if j == nil {
+		return nil
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	files := make([]GrabFile, len(j.Files))
+	copy(files, j.Files)
+	return &GrabJobView{
+		ID:       j.ID,
+		URL:      j.Opts.URL,
+		Title:    j.Title,
+		State:    j.State,
+		Error:    j.Error,
+		Pages:    j.Pages,
+		Queued:   j.Queued,
+		Skipped:  j.Skipped,
+		Failed:   j.Failed,
+		FromPage: j.FromPage,
+		Project:  j.Project,
+		Files:    files,
+		Opts:     j.Opts.withoutLogins(),
+	}
+}
+
+// StartGrab launches a site-grabber crawl and returns its initial job snapshot.
+func (m *Manager) StartGrab(o GrabOptions, project string) (*GrabJobView, error) {
+	if m.grab == nil {
+		return nil, errors.New("grabber unavailable")
+	}
+	j, err := m.grab.Start(o, project)
+	if err != nil {
+		return nil, err
+	}
+	return grabJobToView(j), nil
+}
+
+// GrabJobSnapshot returns a snapshot of a grabber or page-links job by ID.
+func (m *Manager) GrabJobSnapshot(id string) (*GrabJobView, bool) {
+	if m.grab == nil {
+		return nil, false
+	}
+	j := m.grab.Job(id)
+	if j == nil {
+		return nil, false
+	}
+	return grabJobToView(j), true
+}
+
+// StopGrab cancels a running site-grabber scan.
+func (m *Manager) StopGrab(id string) {
+	if m.grab == nil {
+		return
+	}
+	if j := m.grab.Job(id); j != nil {
+		j.stop()
+	}
+}
+
+// ResumeGrab resumes a stopped site-grabber scan from remaining pages.
+func (m *Manager) ResumeGrab(id string) (*GrabJobView, error) {
+	if m.grab == nil {
+		return nil, errors.New("grabber unavailable")
+	}
+	j, err := m.grab.Resume(id)
+	if err != nil {
+		return nil, err
+	}
+	return grabJobToView(j), nil
+}
+
+// AddGrabFiles adds selected URLs from a grabber job into the download queue.
+func (m *Manager) AddGrabFiles(r GrabAddReq) (int, error) {
+	if m.grab == nil {
+		return 0, errors.New("grabber unavailable")
+	}
+	n, err := m.grab.AddFiles(r)
+	if err == nil {
+		notifyUIChange()
+	}
+	return n, err
+}
+
+// GrabProjects returns saved recurring site-grabber projects.
+func (m *Manager) GrabProjects() []*GrabProject {
+	if m.grab == nil {
+		return nil
+	}
+	return m.grab.Projects()
+}
+
+// SaveGrabProject persists a recurring grabber project.
+func (m *Manager) SaveGrabProject(p GrabProject, jobID string) (*GrabProject, error) {
+	if m.grab == nil {
+		return nil, errors.New("grabber unavailable")
+	}
+	return m.grab.SaveProject(p, jobID)
+}
+
+// DeleteGrabProject deletes a saved grabber project by ID.
+func (m *Manager) DeleteGrabProject(id string) {
+	if m.grab != nil {
+		m.grab.DeleteProject(id)
+	}
+}
+
+// RunGrabProject triggers a saved grabber project immediately.
+func (m *Manager) RunGrabProject(id string) (*GrabJobView, error) {
+	if m.grab == nil {
+		return nil, errors.New("grabber unavailable")
+	}
+	j, err := m.grab.RunProject(id, false)
+	if err != nil {
+		return nil, err
+	}
+	return grabJobToView(j), nil
 }

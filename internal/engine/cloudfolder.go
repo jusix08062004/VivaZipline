@@ -209,3 +209,45 @@ func folderParts(p string) []string {
 	}
 	return out
 }
+
+// AddCloudFolderSelection adds selected indices (or all files when indices is nil) from a shared cloud folder URL.
+func (m *Manager) AddCloudFolderSelection(ctx context.Context, rawURL string, r AddReq, indices []int) ([]*Download, error) {
+	cf := cachedCloudFolder(rawURL)
+	if cf == nil {
+		var err error
+		cf, err = listCloudFolder(ctx, rawURL)
+		if err != nil {
+			return nil, err
+		}
+		if len(cf.Files) == 0 {
+			return nil, errors.New("that shared folder is empty")
+		}
+		cacheCloudFolder(rawURL, cf)
+	}
+	if len(cf.Files) == 0 {
+		return nil, errors.New("that shared folder is empty")
+	}
+	subset := &cloudFolder{
+		Service: cf.Service,
+		Name:    cf.Name,
+		More:    cf.More,
+	}
+	if indices == nil {
+		subset.Files = append([]cloudFile(nil), cf.Files...)
+	} else {
+		seen := make(map[int]bool, len(indices))
+		for _, idx := range indices {
+			if idx >= 0 && idx < len(cf.Files) && !seen[idx] {
+				seen[idx] = true
+				subset.Files = append(subset.Files, cf.Files[idx])
+			}
+		}
+	}
+	if len(subset.Files) == 0 {
+		return nil, errors.New("no files selected")
+	}
+	r.MetaFile = -1
+	out := m.AddCloudFolder(r, subset)
+	notifyUIChange()
+	return out, nil
+}

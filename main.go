@@ -11,7 +11,7 @@ import (
 
 	"vivazipline/internal/bridge"
 	"vivazipline/internal/engine"
-	"vivazipline/internal/uiapp"
+	"vivazipline/internal/ui"
 )
 
 func init() {
@@ -96,7 +96,7 @@ func main() {
 	}
 
 	startHidden := req.NoWindow || silentOnly
-	if err := uiapp.Run(mgr, srv, startHidden); err != nil {
+	if err := ui.Run(mgr, srv, startHidden); err != nil {
 		fmt.Fprintln(os.Stderr, "VivaZipline UI error:", err)
 		mgr.Shutdown()
 	}

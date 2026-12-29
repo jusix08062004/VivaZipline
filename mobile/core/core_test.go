@@ -215,6 +215,33 @@ func TestMobileCoreTorrentProbeAndOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	if st.TorMaxPeers != 75 || st.TorUpKB != 256 || !st.TorNoDHT {
-		t.Fatalf("unexpected persisted torrent mobile settings: %+v", st)
+		t.Fatalf("unexpected persisted torrent mobile settings: %+v", st.TorMaxPeers)
+	}
+
+	qrRaw := EncodeQRJSON("magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567")
+	var qrOut struct {
+		OK   bool     `json:"ok"`
+		Size int      `json:"size"`
+		Rows []string `json:"rows"`
+	}
+	if err := json.Unmarshal([]byte(qrRaw), &qrOut); err != nil || !qrOut.OK || qrOut.Size <= 0 || len(qrOut.Rows) != qrOut.Size {
+		t.Fatalf("EncodeQRJSON failed: %s", qrRaw)
+	}
+
+	sRes := UpdateSettingsJSON(`{"categoryFolders":true,"unpackOn":true}`)
+	var sOut AddResult
+	if err := json.Unmarshal([]byte(sRes), &sOut); err != nil || !sOut.OK {
+		t.Fatalf("UpdateSettingsJSON category/unpack failed: %s", sRes)
+	}
+	var st2 MobileSettings
+	if err := json.Unmarshal([]byte(SettingsJSON()), &st2); err != nil {
+		t.Fatal(err)
+	}
+	if !st2.CategoryFolders || !st2.UnpackOn {
+		t.Fatalf("expected categoryFolders=true and unpackOn=true, got %+v", st2)
+	}
+
+	if n := ClearHistory(false); n < 1 {
+		t.Fatalf("expected ClearHistory(false) >= 1, got %d", n)
 	}
 }

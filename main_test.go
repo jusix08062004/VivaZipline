@@ -7,14 +7,14 @@ import (
 	"github.com/vivaui/viva/app"
 	"github.com/vivaui/viva/gfx"
 
-	"vivazipline/internal/uiapp"
+	"vivazipline/internal/ui"
 )
 
 func TestMainWindowBootstrapsHeadless(t *testing.T) {
-	m := uiapp.NewModel(nil, nil)
+	m := ui.NewModel(nil, nil)
 	m.SetLanguage("ru")
 	var canvas gfx.Canvas
-	driver, err := app.NewDriver(uiapp.NewMainConfig(m), &canvas)
+	driver, err := app.NewDriver(ui.NewMainConfig(m), &canvas)
 	if err != nil {
 		t.Fatal(err)
 	}
