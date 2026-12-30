@@ -1,7 +1,7 @@
 export type Lang = "en" | "ru";
 export type RouteName = "home" | "docs" | "download" | "changelog" | "compare";
 
-export const APP_VERSION = "0.4.30";
+export const APP_VERSION = "0.4.31";
 export const REPO_URL = "https://github.com/jusix08062004/VivaZipline";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
@@ -473,6 +473,22 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: "v0.4.31",
+    date: "2026-12-30",
+    sections: [
+      {
+        headingEn: "Pure SVG Vector Language Flags",
+        headingRu: "Векторные SVG-флаги языков",
+        itemsEn: [
+          "Replaced raster flag PNGs with native vector SVG rendering across Desktop (GPU vector paths compiled from lipis/flag-icons SVGs) and Android (direct SVG rendering from assets).",
+        ],
+        itemsRu: [
+          "Заменены растровые PNG-флаги на чисто векторный рендеринг SVG на ПК (GPU-векторы из SVG lipis/flag-icons) и Android (прямой рендеринг SVG из ассетов).",
+        ],
+      },
+    ],
+  },
   {
     version: "v0.4.30",
     date: "2026-12-30",

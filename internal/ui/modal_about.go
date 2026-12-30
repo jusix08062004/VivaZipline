@@ -430,6 +430,13 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 	if lang == "ru" {
 		return []aboutChangelogEntry{
 			{
+				Version: "v0.4.31",
+				Date:    "2026-12-30",
+				Items: []string{
+					"Иконки флагов языков теперь используются напрямую как чистая векторная графика SVG на ПК и Android без растровых PNG.",
+				},
+			},
+			{
 				Version: "v0.4.30",
 				Date:    "2026-12-30",
 				Items: []string{
@@ -538,6 +545,13 @@ func aboutChangelogEntries(lang string) []aboutChangelogEntry {
 		}
 	}
 	return []aboutChangelogEntry{
+		{
+			Version: "v0.4.31",
+			Date:    "2026-12-30",
+			Items: []string{
+				"Switched all 24 language flags on Desktop and Android to pure SVG vector rendering without raster PNG conversions.",
+			},
+		},
 		{
 			Version: "v0.4.30",
 			Date:    "2026-12-30",

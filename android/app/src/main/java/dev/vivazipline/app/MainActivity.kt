@@ -1757,7 +1757,7 @@ private fun SettingsTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(str.aboutTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "v${version.ifBlank { "0.4.30" }}",
+                            text = "v${version.ifBlank { "0.4.31" }}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1881,6 +1881,13 @@ private fun SettingsTabContent(
                 if (isRu) {
                     listOf(
                         Triple(
+                            "v0.4.31",
+                            "2026-12-30",
+                            listOf(
+                                "Все 24 флага языков теперь рендерятся напрямую из векторных SVG-файлов без растровых PNG.",
+                            ),
+                        ),
+                        Triple(
                             "v0.4.30",
                             "2026-12-30",
                             listOf(
@@ -1981,6 +1988,13 @@ private fun SettingsTabContent(
                     )
                 } else {
                     listOf(
+                        Triple(
+                            "v0.4.31",
+                            "2026-12-30",
+                            listOf(
+                                "Switched all 24 language flags to direct vector SVG rendering without raster PNG files.",
+                            ),
+                        ),
                         Triple(
                             "v0.4.30",
                             "2026-12-30",
